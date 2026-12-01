@@ -7,6 +7,12 @@ const apiOrigin = process.env.IC_API_URL || "http://127.0.0.1:8080";
 
 const nextConfig = {
   reactStrictMode: true,
+  // ESLint is newly introduced; pre-existing issues in the codebase are
+  // reported by `npm run lint` but do not block the build. Follow-up work
+  // will address them incrementally. New code should be ESLint-clean.
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   // Development only: the sandbox preview serves the dev server through a
   // proxied host, and Next refuses cross-origin dev asset requests it has not
   // been told about. Production builds are unaffected.
