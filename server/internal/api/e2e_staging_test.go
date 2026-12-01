@@ -36,8 +36,8 @@ func TestE2EStagingCriticalPath(t *testing.T) {
 
 	// ── 3. Create a personal confession ──────────────────────────────────
 	code, out = a.do("POST", "/v1/me/confessions", token, map[string]string{
-		"title":     "E2E staging test confession",
-		"text":      "This is a private confession created by the E2E staging test to verify the full stack works end to end.",
+		"title":      "E2E staging test confession",
+		"text":       "This is a private confession created by the E2E staging test to verify the full stack works end to end.",
 		"visibility": "private",
 	})
 	if code != http.StatusCreated {
@@ -49,13 +49,9 @@ func TestE2EStagingCriticalPath(t *testing.T) {
 	}
 
 	// ── 4. List confessions: the created one must appear ─────────────────
-	code, out = a.do("GET", "/v1/me/confessions", token, nil)
+	code, list := a.doList("GET", "/v1/me/confessions", token)
 	if code != http.StatusOK {
-		t.Fatalf("GET /v1/me/confessions: %d %v", code, out)
-	}
-	list, ok := out.([]any)
-	if !ok {
-		t.Fatalf("/v1/me/confessions did not return a list: %T", out)
+		t.Fatalf("GET /v1/me/confessions: %d %v", code, list)
 	}
 	found := false
 	for _, item := range list {
