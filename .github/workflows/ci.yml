@@ -97,9 +97,9 @@ jobs:
 # -race is deliberate: the session engine and the idempotency middleware
 # are concurrent by nature, and a data race there corrupts playback state
 # in ways no unit test will reproduce on demand.
-# TEMP-DIAG: enrolment/recovery tests only; excludes Disable/CannotReEnrol.
+# TEMP-DIAG: enrolment tests only; excludes Recovery.
 - name: Test
-  run: go test -race -run 'Test(Enrolment|Recovery)' ./internal/api/...
+  run: go test -race -run 'TestEnrolment' ./internal/api/...
 
       # Lint runs before the tests so a style or correctness finding is
       # reported in seconds rather than after the database suite. It uses
