@@ -345,6 +345,10 @@ jobs:
         id: dependencies
         run: ../scripts/ci-check.sh npm ci
 
+      - name: Lint
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: ../scripts/ci-check.sh npm run lint
+
       - name: Typecheck
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: ../scripts/ci-check.sh npm run typecheck
