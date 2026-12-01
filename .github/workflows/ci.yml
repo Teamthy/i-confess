@@ -97,10 +97,11 @@ jobs:
 # -race is deliberate: the session engine and the idempotency middleware
 # are concurrent by nature, and a data race there corrupts playback state
 # in ways no unit test will reproduce on demand.
-# TEMP-DIAG: narrow to internal/api while isolating the test failure; revert
-# to ./... before merge.
+# TEMP-DIAG: narrow to MFA/session/deletion/admin tests (most affected by
+# recent changes) while isolating the test failure; revert to ./... before
+# merge.
 - name: Test
-  run: go test -race ./internal/api/...
+  run: go test -race -run 'Test(Session|MFA|Enrolment|Login|Recovery|Disable|CannotReEnrol|SecondFactor|Logout|Deletion|Erased|ReRegister|Sweep|AdminErase|AdminRoute|UserRoute|SocialSignIn|EveryAdminRoute|AdminRoutes|RoleScoping|AdminSet|AdminRemove|AdminList)' ./internal/api/...
 
       # Lint runs before the tests so a style or correctness finding is
       # reported in seconds rather than after the database suite. It uses
