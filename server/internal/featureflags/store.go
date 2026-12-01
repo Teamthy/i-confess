@@ -2,7 +2,6 @@ package featureflags
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 
 	"github.com/Teamthy/i-confess/internal/db"
