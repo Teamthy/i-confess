@@ -178,7 +178,7 @@ func TestSocialSignInOfEnrolledUserReturnsMFARequired(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("social sign-in of enrolled user did not return 200: got %d; body=%v", code, out)
 	}
-	if out["mfa_required"] != true {
+	if mfaRequired, ok := out["mfa_required"].(bool); !ok || !mfaRequired {
 		t.Fatalf("social sign-in of enrolled user did not request MFA: %v", out)
 	}
 }

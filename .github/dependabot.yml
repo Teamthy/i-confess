@@ -1,0 +1,116 @@
+version: 2
+updates:
+
+  # Go backend dependencies (server/go.mod)
+  - package-ecosystem: "gomod"
+    directory: "/server"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    groups:
+      go-core:
+        patterns:
+          - "github.com/*"
+          - "golang.org/*"
+          - "google.golang.org/*"
+    reviewers:
+      - "olusanyatimothy"
+    labels:
+      - "dependencies"
+      - "backend"
+
+  # Dart/Flutter mobile client (apps/mobile/pubspec.yaml)
+  - package-ecosystem: "pub"
+    directory: "/apps/mobile"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:30"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "olusanyatimothy"
+    labels:
+      - "dependencies"
+      - "mobile"
+
+  # Dart SDK client (clients/dart/pubspec.yaml)
+  - package-ecosystem: "pub"
+    directory: "/clients/dart"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "10:00"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "olusanyatimothy"
+    labels:
+      - "dependencies"
+      - "client"
+
+  # Node.js/web frontend (web/package.json)
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    groups:
+      web-deps:
+        patterns:
+          - "*"
+    reviewers:
+      - "olusanyatimothy"
+    labels:
+      - "dependencies"
+      - "frontend"
+
+  # Python voice engine (voice-engine/requirements.txt)
+  - package-ecosystem: "pip"
+    directory: "/voice-engine"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    groups:
+      voice-engine-deps:
+        patterns:
+          - "numpy"
+          - "scipy"
+          - "*"
+    reviewers:
+      - "olusanyatimothy"
+    labels:
+      - "dependencies"
+      - "voice-engine"
+
+  # GitHub Actions (.github/workflows/*.yml)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "thursday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "olusanyatimothy"
+    labels:
+      - "dependencies"
+      - "ci"
+
+  # Docker images (server/Dockerfile)
+  - package-ecosystem: "docker"
+    directory: "/server"
+    schedule:
+      interval: "weekly"
+      day: "thursday"
+      time: "10:00"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "olusanyatimothy"
+    labels:
+      - "dependencies"
+      - "docker"
