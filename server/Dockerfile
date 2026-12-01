@@ -7,7 +7,7 @@ COPY . .
 RUN CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/iconfess-server ./cmd/server \
  && CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/iconfess-bible-import ./cmd/bible-import
 
-FROM alpine:3.20
+FROM alpine:3.24
 RUN apk add --no-cache ca-certificates tzdata \
  && addgroup -g 10001 -S iconfess \
  && adduser -u 10001 -S -D -H -G iconfess iconfess \
