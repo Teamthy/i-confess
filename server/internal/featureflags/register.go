@@ -17,11 +17,11 @@ const (
 
 // Feature is a single feature flag row from the database.
 type Feature struct {
-	Key           string
-	Enabled       bool
+	Key            string
+	Enabled        bool
 	RolloutPercent int
-	Platforms     string
-	MinVersion    string
+	Platforms      string
+	MinVersion     string
 }
 
 // Register is the feature-status register: the single source of truth for
