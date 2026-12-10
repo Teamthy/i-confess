@@ -33,7 +33,7 @@ Make the audio system and voice orchestrator production ready, building on the e
 
 - **Go 1.26.0 with PostgreSQL 16 and Redis:**
   - `go build`, `go vet` and golangci-lint v2.13 all pass (0 issues).
-  - `go test -race ./...`: every package passes except 3 tests that also fail on `main`. `TestE2EStagingCriticalPath` and `TestPostgresSchemaLoads` are fixed by PR #124 from the review thread. `TestDBStoreLoadsSeedFlags` also fails on a clean `main` checkout; it was not investigated here.
+  - `go test -race ./...`: every package passes, after merging `main` with PR #124. Before that merge, 3 tests that also failed on `main` were red here. PR #124 fixed all three, including the feature-flag NULL scan.
   - New tests:
     - `resilience_test.go`: busy retry, budget exhaustion, bulkhead, breaker open/fast-fail/probe/reopen, non-faults, control timeout, stream slot release, busy decoding, nil result
     - `voice_resilience_test.go`: a busy worker completes on attempt 1 through the real queue path and shows in metrics; a job deadline leaves the render QUEUED
@@ -45,15 +45,13 @@ Make the audio system and voice orchestrator production ready, building on the e
 - **Web:** `tsc --noEmit` passes. eslint on `voice-studio.tsx` reports 0 errors and 1 existing warning.
 - **Not run:**
   - No real GPU worker or engine weights here, and no staging. The pool settings need tuning against real replica counts.
-  - CI is broken on `main` until PR #124 merges, so a green PR before then means nothing.
 
 ## Open items
 
 - Minister-voice licensing and `production_allowed: false` in `docs/model_licenses.json` are still release blockers. They are legal decisions, not code.
 - Automated speaker-similarity scoring needs a licensed speaker-embedding model (`voice-bench -scorer`). Until then, "sounds like the minister" is decided by the blind test.
 - Set `VOICE_ENGINE_CONCURRENCY` to ceil(GPU worker replicas ÷ backend replicas) at deploy time.
-- `TestDBStoreLoadsSeedFlags` fails on `main`; it belongs to the review thread.
 
 ## Picking it up
 
-After PR #124 merges, merge `main` into this branch and confirm CI is green. Then run one render on staging with a real worker and check `/v1/admin/voice-metrics` `engines`.
+Confirm CI is green on PR #125, then run one render on staging with a real worker and check `/v1/admin/voice-metrics` `engines`.
