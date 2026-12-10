@@ -30,74 +30,90 @@ class MeScreen extends ConsumerWidget {
           }
           return ListView(
             children: [
-              // Header
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundImage: bootstrap.profile.avatarUrl.isNotEmpty
-                        ? NetworkImage(bootstrap.profile.avatarUrl)
-                        : null,
-                    child: bootstrap.profile.avatarUrl.isEmpty
-                        ? Text(bootstrap.profile.displayName.isNotEmpty
-                            ? bootstrap.profile.displayName[0].toUpperCase()
-                            : 'U')
-                        : null,
-                  ),
-                  const SizedBox(width: IConfess.space4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          bootstrap.profile.displayName.isNotEmpty
-                              ? bootstrap.profile.displayName
-                              : bootstrap.account.email,
-                          style: IConfess.subheading.copyWith(color: surfaces.textPrimary),
-                        ),
-                        Text(bootstrap.account.email,
-                            style: IConfess.bodySm.copyWith(color: surfaces.textSecondary)),
-                        if (bootstrap.completion.total > 0)
-                          Padding(
-                            padding: const EdgeInsets.only(top: IConfess.space1),
-                            child: LinearProgressIndicator(
-                              value: bootstrap.completion.fraction,
-                              backgroundColor: surfaces.surfaceRaised,
-                              color: IConfess.colorBrand500,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: IConfess.space5),
-              // Entitlements summary
-              Container(
-                padding: const EdgeInsets.all(IConfess.space4),
-                decoration: BoxDecoration(
-                  color: surfaces.surfaceRaised,
-                  borderRadius: BorderRadius.circular(IConfess.radiusMd),
-                ),
-                child: Row(
+              // Header, as in the wireframe: the avatar sits over a tinted
+              // bar that carries two facts about the account.
+              SizedBox(
+                height: 126,
+                child: Stack(
+                  alignment: Alignment.topCenter,
                   children: [
-                    Icon(
-                      bootstrap.entitlements.isPremium
-                          ? Icons.workspace_premium_rounded
-                          : Icons.person_rounded,
-                      color: bootstrap.entitlements.isPremium
-                          ? IConfess.colorAccentGold
-                          : surfaces.textSecondary,
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 72,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        decoration: BoxDecoration(
+                          color: surfaces.surfaceRaised,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _Stat(
+                              value: bootstrap.entitlements.isPremium ? 'Premium' : 'Free',
+                              label: 'Plan',
+                            ),
+                            _Stat(
+                              value: '${bootstrap.entitlements.maxSessionSeconds ~/ 60} min',
+                              label: 'Longest session',
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: IConfess.space3),
-                    Text('Plan: ${bootstrap.entitlements.plan}',
-                        style: IConfess.body.copyWith(color: surfaces.textPrimary)),
-                    const Spacer(),
-                    Text('${bootstrap.entitlements.maxSessionSeconds ~/ 60} min max',
-                        style: IConfess.caption.copyWith(color: surfaces.textSecondary)),
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          width: 5,
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 50,
+                        backgroundColor: IConfess.colorBrand800,
+                        foregroundColor: IConfess.colorNeutral0,
+                        backgroundImage: bootstrap.profile.avatarUrl.isNotEmpty
+                            ? NetworkImage(bootstrap.profile.avatarUrl)
+                            : null,
+                        child: bootstrap.profile.avatarUrl.isEmpty
+                            ? Text(
+                                bootstrap.profile.displayName.isNotEmpty
+                                    ? bootstrap.profile.displayName[0].toUpperCase()
+                                    : 'U',
+                                style: IConfess.display
+                                    .copyWith(color: IConfess.colorNeutral0),
+                              )
+                            : null,
+                      ),
+                    ),
                   ],
                 ),
               ),
+              const SizedBox(height: IConfess.space4),
+              Text(
+                bootstrap.profile.displayName.isNotEmpty
+                    ? bootstrap.profile.displayName
+                    : bootstrap.account.email,
+                textAlign: TextAlign.center,
+                style: IConfess.subheading.copyWith(color: surfaces.textPrimary),
+              ),
+              Text(
+                bootstrap.account.email,
+                textAlign: TextAlign.center,
+                style: IConfess.caption.copyWith(color: surfaces.textSecondary),
+              ),
+              if (bootstrap.completion.total > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(60, IConfess.space2, 60, 0),
+                  child: LinearProgressIndicator(
+                    value: bootstrap.completion.fraction,
+                    backgroundColor: surfaces.surfaceRaised,
+                    color: IConfess.colorBrand500,
+                  ),
+                ),
               const SizedBox(height: IConfess.space5),
               _SectionHeader(label: 'Your library'),
               ListTile(
@@ -164,6 +180,32 @@ class MeScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = AppSurfaces.of(context);
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          value,
+          style: IConfess.bodySm.copyWith(
+            color: surfaces.textPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 16,
+          ),
+        ),
+        Text(label, style: IConfess.caption.copyWith(color: surfaces.textSecondary)),
+      ],
     );
   }
 }

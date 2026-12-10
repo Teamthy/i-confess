@@ -119,3 +119,40 @@ Owner asked for best-fit icons and images and a UI that "should not look AI-ish"
   avatar, sheets and splash; slide CTA icons match their action.
 - Checks: web tsc, next build, eslint 0 errors; Flutter analyze 0 errors/warnings, 251/251 tests,
   welcome golden re-rendered and reviewed.
+
+## Round 5: phone bugs, then the owner's two wireframes
+
+**Phone bugs (owner's Android screenshot of the Bible reader on the Vercel preview).**
+- `html{text-size-adjust:100%}`: Chrome on Android was inflating text inside fixed-size controls.
+- Bible toolbar is a two-row grid at ≤720px; mini player hides previous/next at ≤560px.
+- Admin console stacks at ≤900px (sidebar becomes a top strip with a scrolling section list).
+- `.app-main .container*` no longer doubles the phone gutters; single-column grids use `minmax(0,1fr)`.
+- `CatalogNotice` is a designed state card (photo, plain words, two actions); user-facing copy no
+  longer mentions "the API".
+- The round button over "Genesis 2" in the screenshot is not in this codebase (no fixed element
+  matches); it is most likely the Vercel preview toolbar. Not verified on the owner's device.
+- The preview deployment has no API, so Bible text, admin and real sign-in cannot work there
+  (login falls back to a device-only demo session). That is deployment setup, not design.
+- Tools used: `/tmp/scripts/overlap.js` and `wide.js` (Playwright, 360px) over all routes; after
+  the fixes they report only the home carousel track (expected) — then the carousel was removed.
+
+**Wireframes (owner: "use this exact wireframes ... without drift").** Two references: a
+marketplace app (home with search + filter, banner, 2-column product cards; tile grid; detail;
+thumbnail list rows; profile with avatar over a stat bar; flat 4-tab bar) and a food app (splash,
+stat cards, chips, settings as stacked fields + chevron lines, empty state, flat 5-tab bar).
+This supersedes the earlier dark floating dock and hero carousel.
+- Web (`components/app.tsx`, "v9 — WIREFRAME LAYOUT" block in globals.css): phone top bar is
+  menu + greeting + bell on home, back + centred title + search elsewhere (`barTitle`); the menu
+  opens the sidebar as a drawer. New `WfCard`, `WfTile`, `WfRow`. Home = search + filter, banner,
+  "Featured confessions" grid. Categories = photo tiles. Category/confessions/saved = card grid.
+  Confession detail = photo, words, scripture, related squares, sticky full-width Play.
+  Sessions/history = thumbnail rows. Profile = avatar over stat bar + chevron lines. Account
+  settings = stacked fields + lines + "Delete account" link. `EmptyState` = big icon, line, button.
+  Bottom nav is a flat white bar, five icon + label tabs.
+- Mobile: `core/widgets/wf.dart` (`WfCard`, `WfLine`, `WfPhoto`, `categoryPhoto`); 39 category
+  photos bundled at 480px (assets/images/cat, ~1 MB total); home = top bar (menu sheet, greeting,
+  bell), search + filter, banner, 2-column category grid; flat labelled tab bar; Me header is the
+  avatar over a stat bar.
+- Not yet converted to the wireframes: web Explore (moments/moods), journal, builder, player,
+  community, Bible pages; mobile Explore, category detail, library and settings screens.
+- Checks: web tsc, build, eslint 0 errors; design test passes; Flutter analyze clean, 251/251.
