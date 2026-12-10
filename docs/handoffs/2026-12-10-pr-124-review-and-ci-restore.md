@@ -34,12 +34,12 @@ web player/sound code). Web UI files are owned by the redesign thread
 - `trivy-action@master` pinned to the v0.36.0 commit in `ci.yml` and
   `publish.yml` (CVE-2026-33634 tag hijack). `publish.yml` now scans before
   pushing instead of after.
-- **Feature flags never loaded.** \`featureflags.NewDBStore\` scanned the
-  nullable \`min_version\` into a string; every seeded row is NULL, so every
+- **Feature flags never loaded.** `featureflags.NewDBStore` scanned the
+  nullable `min_version` into a string; every seeded row is NULL, so every
   row failed and was silently skipped and all flags read as disabled. Fixed
-  with \`sql.NullString\` and a log line. \`TestDBStoreLoadsSeedFlags\` used a
+  with `sql.NullString` and a log line. `TestDBStoreLoadsSeedFlags` used a
   hard-coded passwordless DSN on the shared database (skips in CI, passes or
-  fails locally by accident); it now uses \`dbtest.New\` and fails without the
+  fails locally by accident); it now uses `dbtest.New` and fails without the
   fix. No handler reads the flag store yet, so no user-visible effect today.
   Reported by the voice orchestrator thread.
 - Docs: new env vars in `docs/PLATFORM_SERVICES.md`; its stale "still
