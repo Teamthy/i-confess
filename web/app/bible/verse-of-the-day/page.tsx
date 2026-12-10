@@ -4,7 +4,7 @@ import { BibleVerseOfDayPage } from "@/components/bible-pages";
 export const metadata: Metadata = {
   title: "Bible verse of the day",
   description:
-    "Today's reviewed verse, served by the API — read it in context, reflect on it, or confess from it.",
+    "Today's reviewed verse. Read it in context, reflect on it, or confess from it.",
   alternates: { canonical: "/bible/verse-of-the-day" },
 };
 

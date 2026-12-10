@@ -91,7 +91,7 @@ export default function AuthPage({ kind }: { kind: string }) {
     // status 0 is "no API reachable", which is the demo deployment.
     if (result.error && /couldn't reach the service/i.test(result.error)) {
       localSession(email);
-      toast("No API here — opened a local demo session");
+      toast("Demo mode: this account lives on this device only");
       router.push("/app");
       return;
     }

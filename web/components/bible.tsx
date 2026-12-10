@@ -176,13 +176,22 @@ export function useCatalog(preferred?: string): Catalog {
 
 export function CatalogNotice({ catalog }: { catalog: Catalog }) {
   if (catalog.status !== "empty" && catalog.status !== "unreachable") return null;
-  const message = catalog.status === "empty"
-    ? "No approved translation is available right now. Verse text is not bundled with this website, so a passage can only appear after an edition is approved and served by the API."
-    : `${CATALOG_UNAVAILABLE} We’ll keep checking when you return.`;
+  const empty = catalog.status === "empty";
   return (
-    <div className="bible-note bible-catalog-notice" role="status">
-      <p>{message}</p>
-      <button className="btn btn-ghost btn-sm" type="button" onClick={catalog.retry}>Check again</button>
+    <div className="state-card" role="status">
+      <img className="sc-photo" src="/assets/cat-prayer.jpg" alt="" aria-hidden="true" />
+      <div className="sc-body">
+        <h3>{empty ? "No translation is available yet" : "Scripture is taking a moment to load"}</h3>
+        <p>
+          {empty
+            ? "Bible text appears here once a translation has been approved for I CONFESS. Your reading place is saved."
+            : "We couldn’t reach the Bible library just now. Your place is saved, and we’ll try again when you come back."}
+        </p>
+        <div className="sc-actions">
+          <button className="btn btn-primary btn-sm" type="button" onClick={catalog.retry}>Try again</button>
+          <a className="btn btn-ghost btn-sm" href="/app/confessions">Listen to a confession</a>
+        </div>
+      </div>
     </div>
   );
 }
@@ -197,7 +206,7 @@ export function TranslationSelect({
   label?: string;
 }) {
   const emptyLabel = catalog.status === "unreachable"
-    ? "Catalogue unavailable"
+    ? "Unavailable right now"
     : catalog.status === "empty"
       ? "No approved translation"
       : "Loading translations…";
@@ -691,7 +700,7 @@ export function BiblePage() {
                 {catalog.status === "empty"
                   ? "No approved translation is available, so there is no verse to display yet. Text is not bundled with this site."
                   : catalog.status === "unreachable" || votdError
-                    ? "The reviewed verse is temporarily unavailable from the API. Nothing is substituted; we will check again when you return."
+                    ? "Today’s verse couldn’t load just now. We’ll try again when you come back."
                     : "Loading today's reviewed verse…"}
               </p>
               {votdError && catalog.currentID && <button className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => setVotdRetry((value) => value + 1)}>Try again</button>}
