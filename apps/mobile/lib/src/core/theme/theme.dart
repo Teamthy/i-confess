@@ -81,8 +81,9 @@ abstract final class AppTheme {
         color: p.surfaceRaised,
         elevation: 0,
         margin: EdgeInsets.zero,
+        // 12pt, the corner the reference wireframes use for every block.
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(IConfess.radiusXl),
+          borderRadius: BorderRadius.circular(IConfess.radiusMd),
           side: BorderSide(color: p.border),
         ),
       ),
@@ -116,9 +117,10 @@ abstract final class AppTheme {
           minimumSize: const Size(0, 52),
           textStyle: IConfess.subheading.copyWith(fontWeight: FontWeight.w600),
           padding: const EdgeInsets.symmetric(horizontal: IConfess.space6),
-          // Pill, like every button on the web: one shape language across
-          // the site, the web app and the phone.
-          shape: const StadiumBorder(),
+          // Rounded rectangle, as in the reference wireframes and the web app.
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -127,7 +129,9 @@ abstract final class AppTheme {
           minimumSize: const Size(0, 52),
           side: BorderSide(color: p.border),
           padding: const EdgeInsets.symmetric(horizontal: IConfess.space6),
-          shape: const StadiumBorder(),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -135,7 +139,9 @@ abstract final class AppTheme {
           foregroundColor: p.primary,
           // A text button still has to be tappable with a thumb.
           minimumSize: const Size(0, 44),
-          shape: const StadiumBorder(),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          ),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -144,12 +150,31 @@ abstract final class AppTheme {
           minimumSize: const Size(44, 44),
         ),
       ),
+      // Settings-style lines: icon, label, chevron, a hairline underneath.
       listTileTheme: ListTileThemeData(
-        contentPadding: const EdgeInsets.symmetric(horizontal: IConfess.space4),
+        contentPadding: const EdgeInsets.symmetric(horizontal: IConfess.space1),
         iconColor: p.textSecondary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(IConfess.radiusLg),
+        titleTextStyle: IConfess.bodySm.copyWith(
+          color: p.textPrimary,
+          fontWeight: FontWeight.w600,
         ),
+        subtitleTextStyle: IConfess.caption.copyWith(color: p.textSecondary),
+        shape: Border(bottom: BorderSide(color: p.border)),
+      ),
+      // Tabs read as the wireframe's segmented control: a filled block for
+      // the selected tab on a tinted track.
+      tabBarTheme: TabBarThemeData(
+        indicator: BoxDecoration(
+          color: p.primary,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        labelColor: p.onPrimary,
+        unselectedLabelColor: p.textSecondary,
+        labelStyle: IConfess.bodySm.copyWith(fontWeight: FontWeight.w600),
+        unselectedLabelStyle: IConfess.bodySm.copyWith(fontWeight: FontWeight.w500),
+        splashFactory: NoSplash.splashFactory,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: p.surfaceRaised,
@@ -189,7 +214,7 @@ abstract final class AppTheme {
         secondaryLabelStyle: IConfess.bodySm.copyWith(color: p.onPrimary),
         checkmarkColor: p.onPrimary,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(IConfess.radiusFull),
+          borderRadius: BorderRadius.circular(IConfess.radiusSm),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -237,7 +262,7 @@ abstract final class AppTheme {
 
   static OutlineInputBorder _inputBorder(Color color, {double width = 1}) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(IConfess.radiusLg),
+        borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: color, width: width),
       );
 

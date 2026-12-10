@@ -41,17 +41,23 @@ class LibraryScreen extends ConsumerWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TabBar(
-              labelColor: surfaces.primary,
-              unselectedLabelColor: surfaces.textSecondary,
-              indicatorColor: surfaces.primary,
-              labelStyle: IConfess.bodySm.copyWith(fontWeight: FontWeight.w600),
-              unselectedLabelStyle: IConfess.bodySm,
-              tabs: const [
-                Tab(key: ValueKey('tab-collections'), text: 'Collections'),
-                Tab(key: ValueKey('tab-favorites'), text: 'Favorites'),
-                Tab(key: ValueKey('tab-my-confessions'), text: 'Mine'),
-              ],
+            // The wireframe's segmented control: a tinted track with the
+            // selected tab filled.
+            Container(
+              height: 44,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: surfaces.surface,
+                border: Border.all(color: surfaces.border),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const TabBar(
+                tabs: [
+                  Tab(key: ValueKey('tab-collections'), text: 'Collections'),
+                  Tab(key: ValueKey('tab-favorites'), text: 'Favorites'),
+                  Tab(key: ValueKey('tab-my-confessions'), text: 'Mine'),
+                ],
+              ),
             ),
             const SizedBox(height: IConfess.space4),
             const Expanded(

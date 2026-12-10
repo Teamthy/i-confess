@@ -84,7 +84,7 @@ void main() {
       final card = (theme.cardTheme.shape as RoundedRectangleBorder).borderRadius
           as BorderRadius;
       // Cards use the largest step, matching the 20px web cards.
-      expect(card.topLeft.x, IConfess.radiusXl);
+      expect(card.topLeft.x, IConfess.radiusMd);
     });
 
     test('spacing follows the 4-point scale', () {

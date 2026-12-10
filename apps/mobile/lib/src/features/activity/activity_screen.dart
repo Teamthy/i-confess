@@ -65,11 +65,8 @@ class ActivityScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: IConfess.space5),
-            TabBar(
-              labelColor: IConfess.colorBrand600,
-              unselectedLabelColor: surfaces.textSecondary,
-              indicatorColor: IConfess.colorBrand600,
-              tabs: const [
+            const TabBar(
+              tabs: [
                 Tab(text: 'Continue'),
                 Tab(text: 'History'),
                 Tab(text: 'Schedules'),

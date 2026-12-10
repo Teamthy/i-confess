@@ -234,3 +234,159 @@ class WfLine extends StatelessWidget {
     );
   }
 }
+
+/// A tall photo tile with its label at the bottom left, as on the wireframe's
+/// category grid.
+class WfTile extends StatelessWidget {
+  const WfTile({required this.label, required this.onTap, this.photo, super.key});
+
+  final String label;
+  final String? photo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = AppSurfaces.of(context);
+    final onPhoto = photo != null;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(wfRadius),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            WfPhoto(asset: photo),
+            if (onPhoto)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.center,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      IConfess.colorBrand900.withValues(alpha: 0),
+                      IConfess.colorBrand900.withValues(alpha: 0.78),
+                    ],
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 12,
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: IConfess.bodySm.copyWith(
+                  color: onPhoto ? IConfess.colorNeutral0 : surfaces.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(onTap: onTap),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A list row: thumbnail on the left, a title, two lines, and a small action.
+class WfRow extends StatelessWidget {
+  const WfRow({
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.photo,
+    this.action = 'Read details',
+    this.trailing,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? photo;
+  final String action;
+  final Widget? trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = AppSurfaces.of(context);
+    return Material(
+      color: surfaces.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(wfRadius),
+        side: BorderSide(color: surfaces.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: 92, child: WfPhoto(asset: photo)),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: IConfess.bodySm.copyWith(
+                          color: surfaces.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (subtitle != null && subtitle!.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: IConfess.caption
+                              .copyWith(color: surfaces.textSecondary),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: IConfess.colorBrand800,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              action,
+                              style: IConfess.label.copyWith(
+                                color: IConfess.colorNeutral0,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          ?trailing,
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

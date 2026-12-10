@@ -156,3 +156,26 @@ This supersedes the earlier dark floating dock and hero carousel.
 - Not yet converted to the wireframes: web Explore (moments/moods), journal, builder, player,
   community, Bible pages; mobile Explore, category detail, library and settings screens.
 - Checks: web tsc, build, eslint 0 errors; design test passes; Flutter analyze clean, 251/251.
+
+**Round 6: remaining screens brought to the wireframes.** Closes the "not yet converted" list above.
+- Web: Explore is now chip tabs (Moments, Moods, Categories, Sessions) over thumbnail rows or
+  photo tiles (`ExploreWf`; `MomentCard`/`MoodCard` removed). Recommendations is the 2-column card
+  grid. A "flat pass" block at the end of globals.css, scoped to `.app-shell`, gives journal,
+  session builder, community, player, Bible pages, settings and subscription the same surface:
+  12px corners, 1px border, no shadows, 10px fields, 8px chips (navy when selected), eyebrow labels
+  hidden, full-width primary buttons and 1 or 2 column grids at phone width.
+- Mobile: `WfTile` and `WfRow` added to `core/widgets/wf.dart`. Explore = bordered search, flat
+  featured card, photo tile grid. Category detail = thumbnail rows. Theme: cards 12px, buttons and
+  inputs 10px rounded rectangles (were pills), list tiles are hairline rows, tab bars are a
+  segmented control (library, activity, community lost their per-screen colour overrides).
+  `welcome.png` golden regenerated because the button shape changed.
+- Checks run: web tsc, `next build`, eslint (0 errors, 129 warnings); `design/test_design.py`
+  passes; 360px Playwright scans of all non-admin routes report no horizontal overflow and only the
+  intended overlaps (favourite button on card art, password toggles); Flutter analyze clean,
+  251/251 tests.
+- Not verified: no run on a real phone or the Flutter app on a device/emulator (widget renders
+  only); admin pages were not restyled to the wireframes; mobile settings still shows section
+  dividers doubling the row hairlines.
+- Leftovers: unused `HomeHero`, `QuickChips`, `TopPicks`, `PracticeStrip` in `components/app.tsx`
+  (lint warnings only); globals.css version layers (v3 to v9) should be folded into one pass once
+  the look is approved.

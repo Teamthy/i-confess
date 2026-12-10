@@ -236,36 +236,33 @@ const MOODS = [
   { name: "Courage", hint: "Meet the hard thing with hope.", icon: "shield", cats: ["confidence", "overcoming-fear", "breakthrough"] },
 ];
 
-function MomentCard({ moment, index }: { moment: (typeof MOMENTS)[number]; index: number }) {
+/** Explore, as the wireframe's tabbed list: a chip row on top, thumbnail rows or tiles below. */
+function ExploreWf() {
+  const [tab, setTab] = useState<"moments" | "moods" | "categories" | "sessions">("moments");
+  const tabs: [typeof tab, string][] = [["moments", "Moments"], ["moods", "Moods"], ["categories", "Categories"], ["sessions", "Sessions"]];
   return (
-    <article className={`moment-card moment-${moment.id}`}>
-      <div className="moment-card-meta"><span className="moment-number">{String(index + 1).padStart(2, "0")}</span><span>For this moment</span></div>
-      <h4>{moment.title}</h4>
-      <p>{moment.desc}</p>
-      <div className="moment-card-categories" aria-label="Related categories">
-        {moment.cats.slice(0, 3).map((slug) => {
-          const category = catBySlug(slug);
-          return category ? <span key={slug}>{category.name}</span> : null;
-        })}
+    <>
+      <Head title="Explore" sub="Choose a moment, a mood, or a path through the library." right={<Link className="btn btn-primary btn-sm" href="/app/session-builder"><Icon n="plus" s={13} /> Build a session</Link>} />
+      <div className="wf-chips" role="tablist" aria-label="Explore">
+        {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={"wf-chip" + (tab === id ? " on" : "")} onClick={() => setTab(id)}>{label}</button>)}
       </div>
-      <MixBtn cats={moment.cats} label="Queue moment" />
-    </article>
-  );
-}
-
-function MoodCard({ mood }: { mood: (typeof MOODS)[number] }) {
-  return (
-    <article className={`mood-card mood-${mood.name.toLowerCase()}`}>
-      <div className="mood-card-top"><span className="mood-icon"><Icon n={mood.icon} s={18} /></span><span className="mood-overline">A mood to meet</span></div>
-      <h4>{mood.name}</h4>
-      <p>{mood.hint}</p>
-      <div className="mood-categories" aria-label={`${mood.name} categories`}>
-        {mood.cats.map((slug) => {
-          const category = catBySlug(slug);
-          return category ? <Link className="mood-chip" key={slug} href={`/app/categories/${slug}`}>{category.name}</Link> : null;
-        })}
-      </div>
-    </article>
+      {tab === "moments" && <div className="wf-rows">{MOMENTS.map((m) => (
+        <div className="wf-row" key={m.id}>
+          <span className="wf-thumb">{CAT_IMAGES[m.cats[0]] && <img src={`/assets/${CAT_IMAGES[m.cats[0]]}`} alt="" loading="lazy" />}</span>
+          <div className="wf-row-main"><span className="wf-row-title">{m.title}</span><p>{m.desc}</p><MixBtn cats={m.cats} label="Queue moment" /></div>
+        </div>
+      ))}</div>}
+      {tab === "moods" && <div className="wf-rows">{MOODS.map((mood) => (
+        <div className="wf-row" key={mood.name}>
+          <span className="wf-thumb">{CAT_IMAGES[mood.cats[0]] && <img src={`/assets/${CAT_IMAGES[mood.cats[0]]}`} alt="" loading="lazy" />}</span>
+          <div className="wf-row-main"><span className="wf-row-title">{mood.name}</span><p>{mood.hint}</p>
+            <div className="wf-row-links">{mood.cats.map((slug) => { const c = catBySlug(slug); return c ? <Link className="wf-row-cta" key={slug} href={`/app/categories/${slug}`}>{c.name}</Link> : null; })}</div>
+          </div>
+        </div>
+      ))}</div>}
+      {tab === "categories" && <div className="wf-tiles">{CATEGORIES.map((c) => <WfTile key={c.slug} c={c} />)}</div>}
+      {tab === "sessions" && <div className="wf-rows">{ALL_SESSIONS.map((s) => <WfRow key={s.slug} img={CAT_IMAGES[s.category]} title={s.title} sub={`${catBySlug(s.category)?.name || s.category} · ${s.minutes} min. ${s.description}`} href={`/app/sessions/${s.slug}`} cta="Open session" />)}</div>}
+    </>
   );
 }
 
@@ -311,19 +308,7 @@ function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token
   const st = useApp();
   switch (kind) {
     case "home": return <AppHome />;
-    case "explore": return <>
-      <Head title="Explore" sub="Choose a moment, a mood, or a path through the library." right={<Link className="btn btn-primary btn-sm" href="/app/session-builder"><Icon n="plus" s={13} /> Build a session</Link>} />
-      <section className="app-section explore-section" aria-labelledby="moments-title">
-        <div className="explore-section-head"><div><span className="explore-overline">Start where you are</span><h3 id="moments-title">Moments</h3></div><p>Short, ready-made queues for the point you are at today.</p></div>
-        <div className="moment-grid">{MOMENTS.map((moment, index) => <MomentCard key={moment.id} moment={moment} index={index} />)}</div>
-      </section>
-      <section className="app-section explore-section" aria-labelledby="moods-title">
-        <div className="explore-section-head"><div><span className="explore-overline">Follow a feeling</span><h3 id="moods-title">Moods</h3></div><p>Open a category that fits what you need more of.</p></div>
-        <div className="mood-grid">{MOODS.map((mood) => <MoodCard key={mood.name} mood={mood} />)}</div>
-      </section>
-      <div className="app-section"><div className="section-head"><h3>Categories</h3><Link className="textlink" href="/app/categories">View all <Icon n="arrow" s={12} /></Link></div><div className="tgrid snap">{CATEGORIES.slice(0, 8).map((c) => <TCard key={c.slug} c={c} />)}</div></div>
-      <div className="app-section"><div className="section-head"><h3>Sessions</h3><Link className="textlink" href="/app/sessions">View all <Icon n="arrow" s={12} /></Link></div><div className="card-row three snap">{ALL_SESSIONS.slice(0, 6).map((s) => <SessionTile key={s.slug} s={s} />)}</div></div>
-    </>;
+    case "explore": return <ExploreWf />;
     case "categories": return <><Head title="Categories" sub="39 areas of life" /><div className="wf-tiles">{CATEGORIES.map((c) => <WfTile key={c.slug} c={c} />)}</div></>;
     case "category": return <AppCategory slug={slug!} />;
     case "confessions": return <><Head title="Confessions" sub="The reviewed library" /><div className="wf-grid">{CONFESSIONS.map((c) => <WfCard key={c.slug} c={c} />)}</div></>;
@@ -373,7 +358,7 @@ function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token
     case "subscription": return <Sub manage={false} />;
     case "subscriptionManage": return <Sub manage />;
     case "search": return <SearchPage />;
-    case "recommendations": { const rec = (st.user!.interests?.length ? st.user!.interests : ["peace", "healing", "faith", "finance"]).map(catBySlug); const gentle = isGentleTime(st); return <><div className="rec-band rv in" style={{ marginBottom: 24 }}><img src="/assets/immersive.jpg" alt="" loading="lazy" /><div className="rec-in"><Head title="Recommended for you" sub="Based on the categories you follow — never on hidden guesses." />{gentle && <span className="tag shared" style={{ marginTop: 8, display: "inline-block" }}>Gentler words for tonight</span>}</div></div><div className="grid4 snap">{rec.flatMap((c) => CONFESSIONS.filter((x) => x.category === c!.name && (!gentle || x.intensity <= 2)).slice(0, 2)).map((c) => <div key={c.slug} className="reason-wrap"><span className="reason-chip">because you follow {c.category}</span><ConfTile c={c} /></div>)}</div></>; }
+    case "recommendations": { const rec = (st.user!.interests?.length ? st.user!.interests : ["peace", "healing", "faith", "finance"]).map(catBySlug); const gentle = isGentleTime(st); return <><Head title="For you" sub="Based on the categories you follow, never on hidden guesses." />{gentle && <span className="tag shared" style={{ marginBottom: 12, display: "inline-block" }}>Gentler words for tonight</span>}<div className="wf-grid">{rec.flatMap((c) => CONFESSIONS.filter((x) => x.category === c!.name && (!gentle || x.intensity <= 2)).slice(0, 2)).map((c) => <WfCard key={c.slug} c={c} />)}</div></>; }
     case "daily": { const hr = new Date().getHours(); const morning = hr >= 5 && hr < 17; const poolM = ["confidence", "purpose", "discipline", "favor", "career", "success", "direction", "leadership"]; const poolE = ["peace", "rest", "hope", "forgiveness", "gratitude", "family", "love", "prayer"]; const pool = CONFESSIONS.filter((c) => (morning ? poolM : poolE).includes(slugOfName(c.category))); const t = pool[new Date().getDate() % Math.max(pool.length, 1)] || CONFESSIONS[0]; return <><Head title="Today" sub={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} /><div className="big-tile rv in"><div><span className="eyebrow on-dark">{morning ? "Morning liturgy" : "Evening liturgy"}</span><h3 style={{ marginTop: 8 }}>{t.title}</h3><p>“{t.medium}”</p><p className="small" style={{ marginTop: 8, color: "var(--tint2)" }}>{morning ? "Words to walk out with — spoken before the day speaks to you." : "Words to set the day down with — quieter, closer, kept."}</p></div><PlayBtn slug={t.slug} /></div><div className="form-card" style={{ marginTop: 16 }}>{t.scriptures.map((sc, i) => <div className="scripture" key={i}><b>{sc.book} {sc.chapter}:{sc.verse}</b> · {sc.translation}</div>)}</div></>; }
     case "streaks": { const days = [...new Set(st.history.map((h) => new Date(h.at).toDateString()))]; const counts: Record<string, number> = {}; st.history.forEach((h) => { const k = new Date(h.at).toDateString(); counts[k] = (counts[k] || 0) + 1; }); const cells = Array.from({ length: 84 }, (_, i) => { const d = new Date(Date.now() - (83 - i) * 864e5); const n = counts[d.toDateString()] || 0; return <span key={i} className={"rm-cell l" + Math.min(n, 3)} title={d.toDateString() + (n ? " · " + n : "")} />; }); return <><Head title="Streaks" sub="Returning is the practice — missing is human, and unpunished." /><div className="card-row snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}><div className="tile"><span className="t-meta">Current</span><h4 style={{ fontSize: 30 }}>{st.streak.count}d</h4></div><div className="tile"><span className="t-meta">Days played</span><h4 style={{ fontSize: 30 }}>{days.length}</h4></div><div className="tile"><span className="t-meta">This week</span><h4 style={{ fontSize: 30 }}>{days.slice(-7).length}</h4></div></div>
       <div className="form-card rv in" style={{ marginTop: 16, maxWidth: 640 }}><h3 className="h4" style={{ marginBottom: 12 }}>Returns map — last 12 weeks</h3><div className="returns-map">{cells}</div><p className="small" style={{ marginTop: 10 }}>A map, not a score. Empty squares are rest days, not failures.</p></div>

@@ -38,13 +38,8 @@ class CommunityScreen extends ConsumerWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TabBar(
-              labelColor: surfaces.primary,
-              unselectedLabelColor: surfaces.textSecondary,
-              indicatorColor: surfaces.primary,
-              labelStyle: IConfess.bodySm.copyWith(fontWeight: FontWeight.w600),
-              unselectedLabelStyle: IConfess.bodySm,
-              tabs: const [
+            const TabBar(
+              tabs: [
                 Tab(text: 'Stories'),
                 Tab(text: 'Testimonies'),
               ],

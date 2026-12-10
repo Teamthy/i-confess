@@ -2839,3 +2839,41 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (max-width:900px){[data-theme="dark"] .app-mobilebar{background:var(--deep)}}
 .wf-empty .e-ic svg{width:72px;height:72px;stroke-width:1.4}
 @media (max-width:900px){.settings-layout>.settings-nav{display:none}}
+
+/* v9.1 — remaining screens on the wireframe system */
+.wf-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding-bottom:2px}
+.wf-chips::-webkit-scrollbar{display:none}
+.wf-chip{flex:none;padding:8px 14px;border-radius:8px;border:0;background:var(--light);color:var(--n600);font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:0}
+.wf-chip.on,.wf-chip[aria-selected="true"]{background:var(--navy);color:var(--white)}
+.wf-row-links{display:flex;flex-wrap:wrap;gap:6px}
+.wf-row-main .btn{padding:5px 10px;border-radius:6px;font-size:11px;min-height:0;box-shadow:none}
+span.wf-thumb{display:block}
+
+/* Flat pass for every remaining app screen: forms, tiles, rows and chips take
+   the wireframe's shapes (12px blocks, 10px fields, 8px chips, no shadows). */
+.app-shell .form-card,.app-shell .tile,.app-shell .list-row,.app-shell .icon-tile,.app-shell .ach-card,.app-shell .ach-summary,.app-shell .moment-card,.app-shell .mood-card,.app-shell .side-promo,.app-shell .bible-book,.app-shell .bible-structure,.app-shell .bible-translation-card,.app-shell .bible-note,.app-shell .price-card{border-radius:12px;box-shadow:none;border:1px solid var(--n100);background:var(--white);backdrop-filter:none;-webkit-backdrop-filter:none;transform:none}
+.app-shell .tile:hover,.app-shell .icon-tile:hover,.app-shell .list-row:hover{transform:none;box-shadow:none;border-color:var(--n200)}
+.app-shell .field input,.app-shell .field textarea,.app-shell .field select,.app-shell .form-card input:not([type=checkbox]):not([type=radio]):not([type=range]),.app-shell .form-card textarea,.app-shell .form-card select,.app-shell .bible-search-bar,.app-shell .bible-filter-row input,.app-shell .bible-filter-row select{border-radius:10px;border:1px solid var(--n200);box-shadow:none;background:var(--white)}
+.app-shell .field label{font-size:12px;color:var(--n500);font-weight:600}
+.app-shell .chip,.app-shell .bible-quick a,.app-shell .mood-chip,.app-shell .bs-filter{border-radius:8px;border:0;background:var(--light);color:var(--n600);box-shadow:none;font-weight:600}
+.app-shell .chip[aria-pressed="true"],.app-shell .chip.on,.app-shell .bs-filter[aria-pressed="true"]{background:var(--navy);color:var(--white)}
+.app-shell .big-tile,.app-shell .rec-band{border-radius:12px;box-shadow:none;background:var(--light);color:var(--deep)}
+.app-shell .big-tile p{color:var(--n600)!important}
+.app-shell .section-head h3{font-size:16px}
+.app-shell .icon-btn{border-radius:10px;box-shadow:none}
+.app-shell .tag{border-radius:6px}
+.app-shell .btn-lg{height:50px;padding:0 22px;font-size:15px}
+.app-shell .it-ic,.app-shell .ach-ic{border-radius:10px;background:var(--light);color:var(--navy);box-shadow:none}
+.app-shell .bible-search-bar{padding:4px 4px 4px 12px}
+.app-shell .bible-hero h1{font-size:clamp(24px,4vw,36px)}
+.app-shell .eyebrow{display:none}
+@media (max-width:900px){
+  .app-shell .form-card{padding:16px}
+  .app-shell .form-card .btn-lg{width:100%;justify-content:center}
+  .app-shell .tgrid,.app-shell .grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:visible}
+  .app-shell .card-row,.app-shell .card-row.three,.app-shell .icon-tile-grid,.app-shell .ach-grid,.app-shell .moment-grid,.app-shell .mood-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow:visible}
+  .app-shell .card-row>*{min-width:0;width:auto;flex:none}
+}
+[data-theme="dark"] .app-shell .form-card,[data-theme="dark"] .app-shell .tile,[data-theme="dark"] .app-shell .list-row,[data-theme="dark"] .app-shell .icon-tile,[data-theme="dark"] .app-shell .bible-book,[data-theme="dark"] .app-shell .bible-note{background:var(--n50);border-color:var(--n200)}
+[data-theme="dark"] .app-shell .chip,[data-theme="dark"] .app-shell .bible-quick a,[data-theme="dark"] .wf-chip,[data-theme="dark"] .wf-bar-btn{background:var(--n50);color:var(--tint1)}
+.app-shell .scripture-eyebrow,.app-shell .section-eyebrow,.app-shell .pill-eyebrow{display:none}
