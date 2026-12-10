@@ -1,6 +1,6 @@
 # Handoff — UI/UX refresh across site, web app and mobile
 
-**Date:** 2026-12-10 · **Branch:** `claude/project-thread-49evrt` · **Commits:** `760aa97` (+ this) · **PR:** see branch
+**Date:** 2026-12-10 · **Branch:** `claude/project-thread-49evrt` · **Commits:** `760aa97` (+ handoff, merge of main c1cb414) · **PR:** [#126](https://github.com/Teamthy/i-confess/pull/126)
 
 ## Goal
 
@@ -39,6 +39,7 @@ Inter + Space Grotesk on web, the I CONFESS mark, and the navy ramp are unchange
 ## Verification
 
 - `python3 design/test_design.py`: passed (132 tokens; contrast 30/30 AA).
+- After merging main (#124, lint now blocking): `npx eslint .` in web/ gives 0 errors, 120 warnings.
 - Web: `tsc --noEmit` clean; `next build` succeeds; eslint on touched files reports the same 30
   pre-existing problems before and after.
 - Flutter 3.50.2 stable (downloaded into the sandbox): `flutter analyze` 0 errors/warnings;
