@@ -82,6 +82,10 @@ type Handler struct {
 	// vorch is the multi-engine TTS orchestrator. Nil when no voice-engine
 	// workers are configured; generation then reports 503.
 	vorch *voiceengine.Orchestrator
+	// voiceJobTimeout bounds one queued render (all candidates and capacity
+	// waits). It must stay below the queue's stale-claim threshold, or a slow
+	// render is reclaimed while still running and rendered twice. 0 = none.
+	voiceJobTimeout time.Duration
 	// vthresholds are the promotion quality thresholds.
 	vthresholds voiceeval.Thresholds
 	// vworker runs intake and training; nil disables those endpoints (503).

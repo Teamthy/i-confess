@@ -381,6 +381,8 @@ def test_busy_worker_refuses_overlap_without_entering_engine(active):
                     with pytest.raises(urllib.error.HTTPError) as exc:
                         call(base + path, single)
                     assert exc.value.code == 503
+                    # Retry-After tells the API this is capacity, not a fault.
+                    assert exc.value.headers.get("Retry-After") == "1"
                     assert json.loads(exc.value.read())["error"]["class"] == "transient"
                 assert calls == ["First chunk.", "Second chunk."]
             finally:

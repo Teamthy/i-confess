@@ -133,6 +133,19 @@ func (r *Registry) Register(e Engine, p VoiceProvider) error {
 	return nil
 }
 
+// Status reports every registered pool that can describe its health, in
+// engine order, for the voice metrics endpoint.
+func (r *Registry) Status() []EngineStatus {
+	out := []EngineStatus{}
+	for _, p := range r.providers {
+		if sr, ok := p.(StatusReporter); ok {
+			out = append(out, sr.Status())
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Engine < out[j].Engine })
+	return out
+}
+
 // Provider returns the provider for e.
 func (r *Registry) Provider(e Engine) (VoiceProvider, bool) {
 	p, ok := r.providers[e.Canonical()]
@@ -420,6 +433,9 @@ func (o *Orchestrator) Generate(ctx context.Context, grant *voicegov.Grant, mode
 			return nil, nil, err
 		}
 		res, err := rp.provider.Generate(ctx, plan.Request)
+		if err == nil && res == nil {
+			err = &Error{Class: ClassModel, Engine: m.Engine, Msg: "provider returned no result"}
+		}
 		if err == nil {
 			var actual WorkerIdentity
 			if res != nil {
@@ -590,6 +606,9 @@ func (o *Orchestrator) Stream(ctx context.Context, grant *voicegov.Grant, models
 	st, err := sp.GenerateStream(ctx, rp.Request)
 	if err != nil {
 		return nil, nil, err
+	}
+	if st == nil {
+		return nil, nil, &Error{Class: ClassModel, Engine: primary.Engine, Msg: "provider returned no stream"}
 	}
 	var actual WorkerIdentity
 	if st != nil {

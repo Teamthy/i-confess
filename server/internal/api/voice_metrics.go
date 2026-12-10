@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Teamthy/i-confess/internal/httpx"
+	"github.com/Teamthy/i-confess/internal/voiceengine"
 )
 
 // voiceMetricsSet is the in-process voice telemetry (§58, §82). It is
@@ -274,12 +275,54 @@ func round2(f float64) float64 { return float64(int64(f*100+0.5)) / 100 }
 func round4(f float64) float64 { return float64(int64(f*1e4+0.5)) / 1e4 }
 func round6(f float64) float64 { return float64(int64(f*1e6+0.5)) / 1e6 }
 
+// engineStatus is the live state of each worker pool's resilience wrapper:
+// breaker, capacity in use and waiting, busy retries and fast refusals.
+func (h *Handler) engineStatus() []voiceengine.EngineStatus {
+	if h.vorch == nil || h.vorch.Registry == nil {
+		return []voiceengine.EngineStatus{}
+	}
+	return h.vorch.Registry.Status()
+}
+
+// enginePrometheus renders the pool gauges and counters.
+func enginePrometheus(st []voiceengine.EngineStatus) string {
+	var b strings.Builder
+	series := func(name, kind, help string, v func(voiceengine.EngineStatus) float64) {
+		fmt.Fprintf(&b, "# HELP %s %s\n# TYPE %s %s\n", name, help, name, kind)
+		for _, s := range st {
+			fmt.Fprintf(&b, "%s{engine=%q} %g\n", name, string(s.Engine), v(s))
+		}
+	}
+	series("icf_voice_engine_circuit_open", "gauge", "1 when the pool's circuit breaker is open or half-open (probing).",
+		func(s voiceengine.EngineStatus) float64 {
+			if s.Breaker == voiceengine.BreakerClosed {
+				return 0
+			}
+			return 1
+		})
+	series("icf_voice_engine_capacity", "gauge", "Concurrent renders this process may send the pool.",
+		func(s voiceengine.EngineStatus) float64 { return float64(s.Capacity) })
+	series("icf_voice_engine_in_flight", "gauge", "Renders this process has in flight on the pool.",
+		func(s voiceengine.EngineStatus) float64 { return float64(s.InFlight) })
+	series("icf_voice_engine_waiting", "gauge", "Renders waiting for a slot on the pool.",
+		func(s voiceengine.EngineStatus) float64 { return float64(s.Waiting) })
+	series("icf_voice_engine_busy_retries_total", "counter", "Retries after the worker answered busy.",
+		func(s voiceengine.EngineStatus) float64 { return float64(s.BusyRetries) })
+	series("icf_voice_engine_capacity_timeouts_total", "counter", "Renders that found no capacity within the busy-wait budget.",
+		func(s voiceengine.EngineStatus) float64 { return float64(s.CapacityTimeouts) })
+	series("icf_voice_engine_short_circuited_total", "counter", "Calls refused immediately because the breaker was open.",
+		func(s voiceengine.EngineStatus) float64 { return float64(s.ShortCircuited) })
+	series("icf_voice_engine_breaker_opened_total", "counter", "Times the breaker opened.",
+		func(s voiceengine.EngineStatus) float64 { return float64(s.BreakerOpened) })
+	return b.String()
+}
+
 func (h *Handler) adminVoiceMetrics(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("format") == "prometheus" {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-		_, _ = w.Write([]byte(voiceMetrics.prometheus()))
+		_, _ = w.Write([]byte(voiceMetrics.prometheus() + enginePrometheus(h.engineStatus())))
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"metrics": voiceMetrics.snapshot(),
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"metrics": voiceMetrics.snapshot(), "engines": h.engineStatus(),
 		"note": "Per-process counters since start. Scrape each instance (format=prometheus) and aggregate."})
 }

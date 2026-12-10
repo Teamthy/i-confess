@@ -316,6 +316,7 @@ func main() {
 	// separate processes; the API only ever talks HTTP to them.
 	if orch := buildVoiceOrchestrator(cfg.IsProduction()); orch != nil {
 		h.SetVoiceOrchestrator(orch)
+		h.SetVoiceJobTimeout(voiceJobTimeout(time.Duration(envFloat("JOB_STALE_AFTER_MINUTES", 15) * float64(time.Minute))))
 		h.SetVoiceThresholds(voiceeval.Thresholds{
 			MinScore:      envFloat("VOICE_GATE_MIN_SCORE", 0),
 			MinCoverage:   envFloat("VOICE_GATE_MIN_COVERAGE", 0.8),
@@ -593,10 +594,24 @@ func buildVoiceOrchestrator(production bool) *voiceengine.Orchestrator {
 		if url == "" {
 			continue
 		}
-		if err := reg.Register(e.engine, e.mk(url, token)); err != nil {
+		// Each pool is wrapped for production load: a per-pool concurrency
+		// limit sized to its replicas, bounded waiting on a busy worker, a
+		// circuit breaker and short control-plane timeouts (resilience.go).
+		// VOICE_ENGINE_<NAME>_CONCURRENCY overrides VOICE_ENGINE_CONCURRENCY.
+		name := strings.TrimSuffix(strings.TrimPrefix(e.env, "VOICE_ENGINE_"), "_URL")
+		concurrency := int(envFloat("VOICE_ENGINE_"+name+"_CONCURRENCY", envFloat("VOICE_ENGINE_CONCURRENCY", 1)))
+		provider := voiceengine.NewResilientProvider(e.engine, e.mk(url, token).WithTimeout(envSeconds("VOICE_ENGINE_TIMEOUT_SECONDS", 0)), voiceengine.ResilienceConfig{
+			MaxConcurrent:    concurrency,
+			BusyWait:         envSeconds("VOICE_ENGINE_BUSY_WAIT_SECONDS", voiceengine.DefaultBusyWait),
+			ControlTimeout:   envSeconds("VOICE_ENGINE_CONTROL_TIMEOUT_SECONDS", voiceengine.DefaultControlTimeout),
+			BreakerThreshold: int(envFloat("VOICE_ENGINE_BREAKER_THRESHOLD", voiceengine.DefaultBreakerThreshold)),
+			BreakerCooldown:  envSeconds("VOICE_ENGINE_BREAKER_COOLDOWN_SECONDS", voiceengine.DefaultBreakerCooldown),
+		})
+		if err := reg.Register(e.engine, provider); err != nil {
 			log.Printf("voice: %s ignored: %v", e.env, err)
 			continue
 		}
+		log.Printf("voice: %s pool at concurrency %d", e.engine, max(concurrency, 1))
 		n++
 	}
 	if n == 0 {
@@ -615,6 +630,31 @@ func buildVoiceOrchestrator(production bool) *voiceengine.Orchestrator {
 			MaxScoreDrop: envFloat("VOICE_FALLBACK_MAX_DROP", 0.03),
 		},
 	}
+}
+
+// envSeconds reads a duration in seconds, keeping def when unset or invalid.
+func envSeconds(key string, def time.Duration) time.Duration {
+	if v, err := strconv.ParseFloat(os.Getenv(key), 64); err == nil && v > 0 {
+		return time.Duration(v * float64(time.Second))
+	}
+	return def
+}
+
+// voiceJobTimeout bounds one queued render. It must stay below the queue's
+// stale-claim threshold: a render still running when ReclaimStale fires is
+// handed to a second worker and rendered (and billed) twice. A value at or
+// above the threshold is lowered to leave a minute's margin.
+func voiceJobTimeout(staleAfter time.Duration) time.Duration {
+	d := envSeconds("VOICE_JOB_TIMEOUT_SECONDS", 12*time.Minute)
+	if staleAfter > 0 && d >= staleAfter-time.Minute {
+		lowered := staleAfter - time.Minute
+		if lowered <= 0 {
+			lowered = staleAfter / 2
+		}
+		log.Printf("voice: VOICE_JOB_TIMEOUT_SECONDS (%s) must be below JOB_STALE_AFTER_MINUTES (%s); using %s", d, staleAfter, lowered)
+		d = lowered
+	}
+	return d
 }
 
 func envFloat(key string, def float64) float64 {

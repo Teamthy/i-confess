@@ -67,6 +67,15 @@ func NewHTTPProvider(c HTTPProviderConfig) *HTTPProvider {
 	}
 }
 
+// WithTimeout sets the per-call timeout for synthesis and cloning (streams
+// are bounded by their context instead). d <= 0 leaves it unchanged.
+func (p *HTTPProvider) WithTimeout(d time.Duration) *HTTPProvider {
+	if d > 0 {
+		p.client.Timeout = d
+	}
+	return p
+}
+
 // Generate implements VoiceProvider.
 // maxWorkerAudioBytes caps one rendered file read from a worker.
 var maxWorkerAudioBytes = 512 << 20
@@ -247,7 +256,19 @@ func (p *HTTPProvider) decodeError(resp *http.Response) error {
 	if msg == "" {
 		msg = fmt.Sprintf("worker returned HTTP %d", resp.StatusCode)
 	}
-	return &Error{Class: class, Engine: p.engine, Msg: msg}
+	e := &Error{Class: class, Engine: p.engine, Msg: msg}
+	// A worker that is already rendering answers 503 with Retry-After (older
+	// workers: the literal "synthesis worker busy"). That is a capacity signal,
+	// not a fault, and must not open the breaker or trigger a fallback early.
+	retryAfter := strings.TrimSpace(resp.Header.Get("Retry-After"))
+	if class == ClassTransient && (resp.StatusCode == http.StatusTooManyRequests ||
+		(resp.StatusCode == http.StatusServiceUnavailable && (retryAfter != "" || msg == "synthesis worker busy"))) {
+		e.Busy = true
+		if s, err := strconv.Atoi(retryAfter); err == nil && s > 0 && s <= 60 {
+			e.RetryAfter = time.Duration(s) * time.Second
+		}
+	}
+	return e
 }
 
 // ---------------------------------------------------------------------------
