@@ -221,3 +221,74 @@ def test_ingest_endpoint_and_errors(worker, store):
     with pytest.raises(urllib.error.HTTPError) as e:
         post(worker + "/v1/ingest", {"audio_key": "voice-private/nope.wav", "segment_prefix": "voice-private/x"})
     assert e.value.code == 404
+
+
+def _encode_media(x, rate, ext, tmp_path, video=False):
+    """Encode a test signal into a lossy media file, as a rights holder's
+    sermon video or podcast episode would arrive."""
+    import subprocess
+
+    from icf_worker.encode import ffmpeg_path
+
+    exe = ffmpeg_path()
+    if not exe:
+        pytest.skip("ffmpeg not available")
+    src = tmp_path / "src.wav"
+    src.write_bytes(wav.encode(x, rate))
+    out = tmp_path / f"media{ext}"
+    cmd = [exe, "-y", "-loglevel", "error"]
+    if video:
+        # A still frame plus the audio track: a talking-head video in miniature.
+        cmd += ["-f", "lavfi", "-i", "color=c=black:s=64x64:r=5"]
+    cmd += ["-i", str(src)]
+    if video:
+        cmd += ["-shortest", "-c:v", "mpeg4", "-c:a", "aac", "-b:a", "128k"]
+    else:
+        cmd += ["-c:a", "libmp3lame" if ext == ".mp3" else "aac", "-b:a", "128k"]
+    cmd += [str(out)]
+    r = subprocess.run(cmd, capture_output=True)
+    if r.returncode != 0:
+        pytest.skip("this ffmpeg build cannot encode the test media: " + r.stderr.decode()[-200:])
+    return out.read_bytes()
+
+
+@pytest.mark.parametrize("ext,video", [(".mp3", False), (".m4a", False), (".mp4", True)])
+def test_ingest_existing_media_extracts_audio_and_flags_lossy_source(store, tmp_path, ext, video):
+    rng = np.random.default_rng(3)
+    main, other = 110, 260
+    x = recording(rng, [(main, 4), (main, 5), (other, 4), (main, 6)])
+    key = f"voice-private/voices/v/recordings/sermon{ext}"
+    store.put(key, _encode_media(x, RATE, ext, tmp_path, video))
+    store.put("voice-private/voices/v/refs/ref.wav", wav.encode(voice(main, 6, rng), RATE))
+    res = ingest.ingest({"audio_key": key, "reference_key": "voice-private/voices/v/refs/ref.wav",
+                         "segment_prefix": "voice-private/voices/v/segments/m", "language": "en"})
+    # The audio track was found and segmented at the decode rate.
+    assert res.report["source_media"] == {"container": ext.lstrip("."), "lossy": True, "decoder": "ffmpeg",
+                                          "decoded_sample_rate": 48000}
+    assert abs(res.duration_ms - 1000 * x.size / RATE) < 250
+    assert len(res.segments) >= 4
+    # Segments are written as lossless WAV for review and training.
+    first = store.local_path(res.segments[0]["audio_key"]).read_bytes()
+    assert first[:4] == b"RIFF"
+    # The other speaker in the "video" is still the least like the reference.
+    other_seg = min(res.segments, key=lambda s: abs(s["start_ms"] - 12600))
+    assert other_seg["speaker_confidence"] == min(s["speaker_confidence"] for s in res.segments)
+
+
+def test_media_without_audio_track_is_refused(store, tmp_path):
+    import subprocess
+
+    from icf_worker.encode import ffmpeg_path
+
+    exe = ffmpeg_path()
+    if not exe:
+        pytest.skip("ffmpeg not available")
+    out = tmp_path / "silent.mp4"
+    r = subprocess.run([exe, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:r=5:d=1",
+                        "-c:v", "mpeg4", str(out)], capture_output=True)
+    if r.returncode != 0:
+        pytest.skip("cannot build test video")
+    store.put("voice-private/voices/v/recordings/silent.mp4", out.read_bytes())
+    with pytest.raises(ValueError, match="no audio track"):
+        ingest.ingest({"audio_key": "voice-private/voices/v/recordings/silent.mp4",
+                       "segment_prefix": "voice-private/voices/v/segments/s", "language": "en"})

@@ -39,7 +39,49 @@ ANALYSIS_RATE = 16000
 
 # ----------------------------------------------------------------- loading
 
+# Existing media a rights holder supplies: sermon videos, podcast episodes,
+# broadcast masters, their own downloads from YouTube Studio. These are lossy
+# and often video containers, so the audio track is decoded with ffmpeg. The
+# intake that follows is unchanged: VAD, the speaker check (against a verified
+# reference clip when one is on file, which is what keeps an interviewer, a
+# choir or a congregation out of the dataset), ASR draft and human review.
+MEDIA_EXTENSIONS = (".mp3", ".m4a", ".aac", ".ogg", ".opus", ".webm", ".mp4", ".mov", ".mkv")
+LOSSLESS_EXTENSIONS = (".wav", ".flac")
+MEDIA_DECODE_RATE = 48000
+
+
+def is_media(path) -> bool:
+    return str(path).lower().endswith(MEDIA_EXTENSIONS)
+
+
+def decode_media(path, rate: int = MEDIA_DECODE_RATE) -> tuple[np.ndarray, int]:
+    """Decode the first audio stream of a media file to mono float64 at rate."""
+    import subprocess
+
+    from .encode import ffmpeg_path
+
+    exe = ffmpeg_path()
+    if not exe:
+        raise ValueError("decoding media needs ffmpeg (ICF_FFMPEG, PATH or the imageio-ffmpeg wheel)")
+    cmd = [exe, "-nostdin", "-hide_banner", "-loglevel", "error", "-i", str(path),
+           "-map", "0:a:0", "-vn", "-sn", "-dn", "-ac", "1", "-ar", str(rate), "-f", "s16le", "-acodec", "pcm_s16le", "-"]
+    try:
+        out = subprocess.run(cmd, capture_output=True, timeout=float(os.environ.get("ICF_MEDIA_DECODE_TIMEOUT", "1800")))
+    except subprocess.TimeoutExpired:
+        raise ValueError("media decode timed out")
+    if out.returncode != 0:
+        msg = out.stderr.decode("utf-8", "replace").strip().splitlines()
+        # A video with no audio track fails on -map 0:a:0: say so plainly.
+        if any("matches no streams" in m for m in msg):
+            raise ValueError("the file has no audio track")
+        raise ValueError("could not decode media: " + (msg[-1] if msg else f"ffmpeg exit {out.returncode}"))
+    x = np.frombuffer(out.stdout, dtype="<i2").astype(np.float64) / 32768.0
+    return x, rate
+
+
 def load_audio(path) -> tuple[np.ndarray, int]:
+    if is_media(path):
+        return decode_media(path)
     data = open(path, "rb").read()
     if str(path).lower().endswith(".flac"):
         try:
@@ -287,4 +329,14 @@ def ingest(req: dict, asr: ASR | None = None, vad_cfg: VADConfig | None = None) 
               "speaker_check": speaker_mode, "asr": asr.name, "cleaning": "dc_removal+highpass_70hz",
               "quality": "heuristic: snr .4, clipping .2, duration .2, level .2",
               "source_sample_rate": rate, "segments_found": len(segs)}
+    if is_media(req["audio_key"]):
+        # Recorded so a reviewer and the dataset freeze can tell compressed
+        # source audio from a studio master; codec artefacts end up in a model
+        # trained on them, so prefer the best-quality original available.
+        report["source_media"] = {"container": os.path.splitext(req["audio_key"])[1].lower().lstrip("."),
+                                  "lossy": True, "decoder": "ffmpeg", "decoded_sample_rate": rate}
+    if not req.get("reference_key"):
+        report["speaker_check_note"] = ("no verified reference clip: segments were compared to the recording's majority "
+                                        "voice. For sermons, interviews or services with other speakers, add a reference "
+                                        "clip first so other voices are not mistaken for the minister.")
     return IngestResult(duration_ms=int(1000 * raw.size / rate), segments=segs, report=report)
