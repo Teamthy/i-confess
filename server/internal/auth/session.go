@@ -140,6 +140,12 @@ func RequirePermission(secret string, v SessionValidator, perm Permission) func(
 					return
 				}
 				role = state.Role
+				// Same rule as RequireRoleWithSessions: privileged work
+				// needs a session that passed a second factor.
+				if role != "" && !state.MFAVerified {
+					forbiddenCode(w, "AUTH_MFA_REQUIRED", "this action requires a second factor")
+					return
+				}
 			}
 			if role == "" {
 				forbidden(w, "admin access required")
@@ -172,6 +178,12 @@ func RequireAnyPermission(secret string, v SessionValidator, perms ...Permission
 					return
 				}
 				role = state.Role
+				// Same rule as RequireRoleWithSessions: privileged work
+				// needs a session that passed a second factor.
+				if role != "" && !state.MFAVerified {
+					forbiddenCode(w, "AUTH_MFA_REQUIRED", "this action requires a second factor")
+					return
+				}
 			}
 			if role == "" {
 				forbidden(w, "admin access required")
