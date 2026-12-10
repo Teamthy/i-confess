@@ -48,11 +48,7 @@ class AppShell extends StatelessWidget {
                 height: barHeight,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [IConfess.colorBrand800, IConfess.colorBrand900],
-                    ),
+                    color: IConfess.colorBrand900,
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
                       color: IConfess.colorNeutral0.withValues(alpha: 0.06),
@@ -193,7 +189,7 @@ class _Tab extends StatelessWidget {
   }
 }
 
-/// The centre action: a raised gradient circle, ringed in the page colour so it
+/// The centre action: a raised brand circle, ringed in the page colour so it
 /// reads as cut into the dock.
 ///
 /// It navigates rather than switching a branch: the session builder is a flow,
@@ -224,19 +220,8 @@ class _ConfessAction extends StatelessWidget {
               padding: const EdgeInsets.all(5),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [IConfess.colorBrand400, IConfess.colorBrand700],
-                  ),
+                  color: IConfess.colorBrand500,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: IConfess.colorBrand500.withValues(alpha: 0.45),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
                 ),
                 child: Material(
                   color: Colors.transparent,

@@ -29,6 +29,7 @@ class WelcomeScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: IConfess.colorBrand900,
       body: BrandBackdrop(
+        photo: 'assets/images/listening.jpg',
         child: Column(
           children: [
             Expanded(
@@ -37,7 +38,7 @@ class WelcomeScreen extends ConsumerWidget {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(
                     IConfess.space5,
-                    IConfess.space8,
+                    IConfess.space6,
                     IConfess.space5,
                     IConfess.space6,
                   ),

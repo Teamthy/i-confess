@@ -9,17 +9,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="auth-split">
       <aside className="auth-brand">
         <Link className="ab-logo" href="/" aria-label="I CONFESS home"><Mark s={34} /><b>I CONFESS</b></Link>
+        <img className="ab-photo" src="/assets/immersive.jpg" alt="" aria-hidden="true" />
         <div className="ab-copy">
-          <span className="ab-eyebrow">Speak it. Believe it. Live it.</span>
           <h2>A few honest minutes, every day.</h2>
-          <ul>
-            <li><span>01</span>Reviewed confessions across 39 areas of life</li>
-            <li><span>02</span>The Scripture each one stands on, one tap away</li>
-            <li><span>03</span>Sessions sized to the time you actually have</li>
-          </ul>
-        </div>
-        <div className="ab-art" aria-hidden="true">
-          <img src="/assets/cat-peace.jpg" alt="" /><img src="/assets/cat-faith.jpg" alt="" /><img src="/assets/cat-hope.jpg" alt="" />
+          <p>Confessions grounded in Scripture, spoken aloud in a voice you choose. Listen over coffee, on the drive, or before sleep.</p>
         </div>
         <Link className="ab-back" href="/">← Back to the site</Link>
       </aside>

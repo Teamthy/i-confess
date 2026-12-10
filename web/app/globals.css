@@ -2585,3 +2585,30 @@ html,body{overflow-x:clip}
 @media (max-width:640px){.quick-chips{scroll-padding-inline:16px}}
 @media (max-width:900px){body:has(.bottom-nav) .toast{bottom:calc(104px + env(safe-area-inset-bottom))}}
 .auth-split .auth-card > .logo:first-child,.auth-split .auth-card > a.logo:first-child{display:none}
+
+/* v8 — less generic: real photography, flat surfaces, solid buttons.
+   Overrides the glowing gradients and decorative blobs from v7. */
+.auth-brand{background:var(--deep)}
+.auth-brand::after{content:"";position:absolute;inset:0;right:0;bottom:0;width:auto;height:auto;border-radius:0;background:linear-gradient(180deg,rgba(0,7,45,.55) 0%,rgba(0,7,45,.15) 35%,rgba(0,7,45,.88) 78%,rgba(0,7,45,.96) 100%);z-index:0}
+.ab-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;z-index:0}
+.ab-logo{position:relative;z-index:1}
+.ab-copy p{margin-top:14px;max-width:40ch;font-size:15px;line-height:1.6;color:var(--tint1)}
+@media (max-width:900px){.ab-copy p{display:none}.auth-brand{min-height:220px}}
+
+/* Buttons: one solid brand colour with a quiet shadow, no glow. */
+.btn-primary{background:var(--navy);box-shadow:0 1px 2px rgba(0,7,45,.2)}
+.btn-primary:hover{background:var(--deep);box-shadow:0 6px 16px -8px rgba(0,7,45,.45)}
+.site-main::before{display:none}
+
+/* Modal icon: a flat tinted circle rather than a glowing gradient tile. */
+.modal-ic{background:rgba(18,52,153,.08);color:var(--navy);box-shadow:none;border-radius:50%}
+.tone-success .modal-ic{background:rgba(18,52,153,.08);color:var(--navy)}
+.tone-danger .modal-ic{background:rgba(179,64,47,.1);color:var(--err)}
+/* Home banner: the photo fills the right side and fades into the navy, like a
+   printed card, instead of sitting in a floating blob. */
+.home-hero{background:var(--deep)}
+.hh-slide{position:relative}
+.hh-copy{position:relative;z-index:1}
+.hh-art{position:absolute;top:0;right:0;bottom:0;width:58%;max-width:none;aspect-ratio:auto;border-radius:0;box-shadow:none;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 45%);mask-image:linear-gradient(90deg,transparent 0%,#000 45%)}
+.hh-art img{transform:none}
+@media (max-width:640px){.hh-art{width:62%;box-shadow:none}.hh-slide{grid-template-columns:minmax(0,1fr) 0}}

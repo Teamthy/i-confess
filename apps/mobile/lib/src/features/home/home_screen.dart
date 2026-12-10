@@ -275,11 +275,7 @@ class _Greeting extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(IConfess.radiusLg),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [IConfess.colorBrand500, IConfess.colorBrand800],
-            ),
+            color: IConfess.colorBrand800,
           ),
           child: const ExcludeSemantics(
             child: BrandMarkGlyph(color: IConfess.colorNeutral0, size: 26),

@@ -61,3 +61,7 @@ flutter:
 
   uses-material-design: true
 
+  # Photography shared with the web app (web/public/assets), resized for phones.
+  assets:
+    - assets/images/
+

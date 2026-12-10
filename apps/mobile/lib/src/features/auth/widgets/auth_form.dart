@@ -177,28 +177,29 @@ class _AuthBand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [IConfess.colorBrand600, IConfess.colorBrand900],
-        ),
-      ),
+      decoration: const BoxDecoration(color: IConfess.colorBrand900),
       child: Stack(
         children: [
-          // A soft glow, the same light the web hero uses.
-          Positioned(
-            right: -60,
-            top: -40,
-            child: Container(
-              width: 200,
-              height: 200,
+          // A real photograph under a navy wash: someone listening at home,
+          // which is what the product is for.
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/listening.jpg',
+              fit: BoxFit.cover,
+              alignment: const Alignment(0.3, -0.4),
+              excludeFromSemantics: true,
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                   colors: [
-                    IConfess.colorBrand400.withValues(alpha: 0.45),
-                    IConfess.colorBrand400.withValues(alpha: 0),
+                    IConfess.colorBrand900.withValues(alpha: 0.78),
+                    IConfess.colorBrand900.withValues(alpha: 0.55),
+                    IConfess.colorBrand900.withValues(alpha: 0.92),
                   ],
                 ),
               ),
@@ -310,14 +311,10 @@ Future<T?> showAuthSheet<T>(
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [IConfess.colorBrand500, IConfess.colorBrand800],
-                    ),
-                    borderRadius: BorderRadius.circular(IConfess.radiusLg),
+                    color: surfaces.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: IConfess.colorNeutral0),
+                  child: Icon(icon, color: surfaces.primary),
                 ),
               ),
               const SizedBox(height: IConfess.space4),
@@ -843,41 +840,54 @@ class BrandMark extends StatelessWidget {
 }
 
 /// The navy brand backdrop behind the splash and welcome screens: the brand
-/// gradient with two soft glows. Static on purpose; see [SplashScreen].
+/// navy, optionally with a photograph faded in at the top. Static on purpose;
+/// see [SplashScreen].
 class BrandBackdrop extends StatelessWidget {
-  const BrandBackdrop({required this.child, super.key});
+  const BrandBackdrop({required this.child, this.photo, super.key});
 
   final Widget child;
 
+  /// An optional photograph for the top of the screen, faded into the navy.
+  final String? photo;
+
   @override
   Widget build(BuildContext context) {
-    Widget glow(double size, double alpha) => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [
-                IConfess.colorBrand400.withValues(alpha: alpha),
-                IConfess.colorBrand400.withValues(alpha: 0),
-              ],
-            ),
-          ),
-        );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [IConfess.colorBrand700, IConfess.colorBrand900],
-          ),
-        ),
+      child: ColoredBox(
+        color: IConfess.colorBrand900,
         child: Stack(
           children: [
-            Positioned(top: -80, right: -80, child: glow(300, 0.5)),
-            Positioned(bottom: 60, left: -120, child: glow(280, 0.25)),
+            if (photo != null) ...[
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: MediaQuery.sizeOf(context).height * 0.62,
+                child: Image.asset(
+                  photo!,
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0.3, -0.2),
+                  excludeFromSemantics: true,
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, 0.3, 0.62],
+                      colors: [
+                        IConfess.colorBrand900.withValues(alpha: 0.6),
+                        IConfess.colorBrand900.withValues(alpha: 0.72),
+                        IConfess.colorBrand900,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
             Positioned.fill(child: child),
           ],
         ),

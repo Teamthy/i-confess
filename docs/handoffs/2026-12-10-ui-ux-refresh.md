@@ -102,3 +102,20 @@ Playwright screenshots of `/app`, auth screens and modals, pricing, contact, pri
 profile, settings, achievements at 1280 and 390. Flutter: analyze 0 errors/warnings, test 251/251.
 Mobile screens previewed via temporary golden renders (test font shows icons as boxes). Not run on
 a real device. Screenshots: project files `ui-redesign/round3/`.
+
+## Round 4: real images, fitting icons, less generic look
+
+Owner asked for best-fit icons and images and a UI that "should not look AI-ish".
+- Web: the sparkle icon had been reused for streaks, routines, subscription, feedback and "For you".
+  Added flame, repeat, card, msg, mail, star, layers, headphones to `Icon` and used them
+  (admin billing too). Login/sign-up brand panel is now a full photo (`immersive.jpg`) with a navy
+  wash instead of numbered bullets and glow blobs. Home banner photo fills the right side and fades
+  into navy (was a floating blob). Primary buttons are solid navy (v8 block at the end of
+  globals.css overrides v7 gradients/glows); modal icons are flat tinted circles. Top Picks shows
+  one confession per category first so photos don't repeat.
+- Mobile: bundled 4 photos from web/public/assets, resized (~250 KB total) in
+  `apps/mobile/assets/images/`, declared in pubspec. Used on the hero slides (faded right side),
+  the auth header band and the welcome screen. Removed gradients/glows from the dock, chips,
+  avatar, sheets and splash; slide CTA icons match their action.
+- Checks: web tsc, next build, eslint 0 errors; Flutter analyze 0 errors/warnings, 251/251 tests,
+  welcome golden re-rendered and reviewed.

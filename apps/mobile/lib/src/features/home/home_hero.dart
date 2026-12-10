@@ -36,7 +36,8 @@ class _HomeHeroCarouselState extends State<HomeHeroCarousel> {
         title: 'Set aside a few minutes',
         line: 'Build a session for the time you have.',
         cta: 'Start',
-        icon: Icons.graphic_eq_rounded,
+        icon: Icons.play_arrow_rounded,
+        photo: 'assets/images/peace.jpg',
         onTap: () => context.go(AppRoutes.confess),
       ),
       _Slide(
@@ -45,6 +46,7 @@ class _HomeHeroCarouselState extends State<HomeHeroCarousel> {
         line: 'Every confession stands on a verse. Read it in full.',
         cta: 'Read',
         icon: Icons.menu_book_rounded,
+        photo: 'assets/images/scripture.jpg',
         onTap: () => context.push(AppRoutes.bible),
       ),
       _Slide(
@@ -53,6 +55,7 @@ class _HomeHeroCarouselState extends State<HomeHeroCarousel> {
         line: 'From anxiety to gratitude, find the words you need.',
         cta: 'Browse',
         icon: Icons.explore_rounded,
+        photo: 'assets/images/hope.jpg',
         onTap: () => context.go(AppRoutes.explore),
       ),
     ];
@@ -109,9 +112,11 @@ class _Slide {
     required this.line,
     required this.cta,
     required this.icon,
+    required this.photo,
     required this.onTap,
   });
 
+  final String photo;
   final String eyebrow;
   final String title;
   final String line;
@@ -134,49 +139,34 @@ class _HeroSlide extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [IConfess.colorBrand600, IConfess.colorBrand900],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: IConfess.colorBrand900.withValues(alpha: 0.25),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
+            color: IConfess.colorBrand900,
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(26),
             onTap: slide.onTap,
             child: Stack(
               children: [
-                // The art: a glowing disc carrying the slide's icon, standing in
-                // for the product photo in the reference without shipping images.
+                // The photo fills the right side and fades into the navy.
                 Positioned(
-                  right: -18,
-                  top: 18,
-                  child: Container(
-                    width: 150,
-                    height: 150,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          IConfess.colorBrand400.withValues(alpha: 0.9),
-                          IConfess.colorBrand600.withValues(alpha: 0.2),
-                        ],
-                      ),
-                      border: Border.all(
-                        color: IConfess.colorNeutral0.withValues(alpha: 0.12),
-                        width: 6,
-                      ),
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  width: 210,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.horizontal(
+                      right: Radius.circular(26),
                     ),
-                    child: Icon(
-                      slide.icon,
-                      size: 54,
-                      color: IConfess.colorNeutral0.withValues(alpha: 0.92),
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (rect) => const LinearGradient(
+                        colors: [Colors.transparent, IConfess.colorBrand900],
+                        stops: [0, 0.55],
+                      ).createShader(rect),
+                      child: Image.asset(
+                        slide.photo,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                      ),
                     ),
                   ),
                 ),
@@ -221,9 +211,9 @@ class _HeroSlide extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.play_arrow_rounded,
-                              size: 18,
+                            Icon(
+                              slide.icon,
+                              size: 17,
                               color: IConfess.colorBrand800,
                             ),
                             const SizedBox(width: 4),
@@ -305,14 +295,7 @@ class _Chip extends StatelessWidget {
           width: 72,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            gradient: filled
-                ? const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [IConfess.colorBrand700, IConfess.colorBrand900],
-                  )
-                : null,
-            color: filled ? null : surfaces.surfaceRaised,
+            color: filled ? IConfess.colorBrand800 : surfaces.surfaceRaised,
             border: filled ? null : Border.all(color: surfaces.border),
           ),
           child: InkWell(
