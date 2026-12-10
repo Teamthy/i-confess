@@ -60,3 +60,45 @@ Inter + Space Grotesk on web, the I CONFESS mark, and the navy ramp are unchange
 
 Open the PR's screenshots, then run `npm run dev:api` + `IC_API_URL=http://127.0.0.1:8081 npm run dev`
 in `web/` and walk `/`, `/app`, `/login` at phone width.
+
+---
+
+## Round 2 and 3 (same day): every page, the reference home, dock and auth screens
+
+The owner said pages were not all up to standard, then sent a reference (a mobile shop UI: rounded
+hero banner with dots, a row of icon chips with the first filled dark, a card rail, a dark rounded
+bottom bar with a raised centre button). Asked for: home and all navigation in that style with the
+brand kept; responsive, nothing cut off by notches or rounded corners; load, login and sign-up
+screens; sign-up stateful with modals. "Hot screens" was read as these app/auth screens.
+
+**Web** (commit `e85942e`)
+- Home: `HomeHero` carousel (3 slides, swipe, dots, 7s rotate paused on hover/reduced motion),
+  `QuickChips`, `TopPicks` rail, avatar greeting. Phone dock: dark navy, icons only (labels kept as
+  visually hidden text), active dot, raised 62px centre Create button.
+- `viewport-fit=cover` + safe-area insets; `html,body{overflow-x:clip}`; fixed a pre-existing bug
+  where `.section.container` pages (journal, confessions, sessions) touched the screen edge.
+- Auth: `(auth)/layout.tsx` is a split brand panel + form (brand band on phones). New
+  `components/modal.tsx` (portalled to body, focus trap-lite, Escape, bottom sheet on phones):
+  sign-in failure, consent "What this means", sign-up error and "You're all set" success.
+- `BrandLoader` + `loading.tsx` for root, app and auth.
+- Rebuilt: footer, legal pages, contact, pricing (no hard-coded prices), mission, help, profile,
+  settings (side nav), achievements, empty states.
+
+**Mobile**
+- `app_shell.dart`: dark navy dock, icons only with semantics labels and tooltips, active dot, raised
+  centre circle ringed in the page colour. Still keyed `app-shell-bar`, 5 InkWells ≥44pt.
+- `home_hero.dart` (new): swipeable hero carousel + quick chips; home greeting has a brand avatar.
+  The old `_DailySessionCard` and Bible button are now hero slides.
+- Splash and welcome on a navy `BrandBackdrop`; `AuthScaffold` now has a navy header band with
+  the form on an overlapping rounded sheet (applies to every auth screen).
+- Modals: `showAuthSheet` + `SheetPoint`. Sign-in "Trouble signing in?" sheet; sign-up
+  "What happens to my data?" sheet. Form errors stay in the inline banner on purpose (tests and
+  accessibility rely on it).
+- Tests: tab lookups moved from visible text to semantics labels scoped to the dock
+  (`navigation_test`, `auth_flow_test`). Golden re-rendered and checked by eye.
+
+**Verification (round 3):** web `tsc` ok, `next build` ok, `npx eslint .` 0 errors / 120 warnings;
+Playwright screenshots of `/app`, auth screens and modals, pricing, contact, privacy, mission,
+profile, settings, achievements at 1280 and 390. Flutter: analyze 0 errors/warnings, test 251/251.
+Mobile screens previewed via temporary golden renders (test font shows icons as boxes). Not run on
+a real device. Screenshots: project files `ui-redesign/round3/`.

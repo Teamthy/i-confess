@@ -2,90 +2,108 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/routing/routes.dart';
-import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 
 /// The five-destination shell.
 ///
-/// The centre action is the confession builder and is rendered differently from
-/// its neighbours, because it is the primary action of the product. The emphasis
-/// is a filled circle at the same height as the other targets rather than a
-/// floating button: a FAB would cover content, sit outside the bar's rhythm, and
-/// read as a platform default rather than a decision.
+/// A dark, rounded dock lifted off the screen edge, with the confession builder
+/// as a raised circle in the middle. Icons only, because five labels at this
+/// size crowd the bar; every target still carries its name for screen readers.
+/// The dock sits inside the safe area, so a home indicator or a rounded screen
+/// corner never cuts into it.
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
 
+  /// Bar height, and how far the centre button rises above it.
+  static const double barHeight = 66;
+  static const double rise = 24;
+
   @override
   Widget build(BuildContext context) {
-    final surfaces = AppSurfaces.of(context);
+    final background = Theme.of(context).scaffoldBackgroundColor;
     return Scaffold(
       body: navigationShell,
-      // A floating dock, matching the web app's mobile layout: rounded, lifted
-      // off the edge, with the selected tab marked by a soft pill.
       bottomNavigationBar: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(
-          IConfess.space3,
+          IConfess.space4,
           0,
-          IConfess.space3,
+          IConfess.space4,
           IConfess.space3,
         ),
-        child: DecoratedBox(
+        child: SizedBox(
           // Keyed so tests can scope "the tab targets" to the bar now that real
           // screens (home) contribute their own InkWells to the tree.
           key: const ValueKey('app-shell-bar'),
-          decoration: BoxDecoration(
-            color: surfaces.surfaceRaised,
-            borderRadius: BorderRadius.circular(IConfess.radiusXl),
-            border: Border.all(color: surfaces.border),
-            boxShadow: [
-              BoxShadow(
-                color: IConfess.colorBrand900.withValues(alpha: 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+          height: barHeight + rise,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: barHeight,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [IConfess.colorBrand800, IConfess.colorBrand900],
+                    ),
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                      color: IConfess.colorNeutral0.withValues(alpha: 0.06),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: IConfess.colorBrand900.withValues(alpha: 0.28),
+                        blurRadius: 28,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _Tab(
+                      index: 0,
+                      icon: Icons.home_outlined,
+                      activeIcon: Icons.home_rounded,
+                      label: 'Home',
+                      shell: navigationShell,
+                    ),
+                    _Tab(
+                      index: 1,
+                      icon: Icons.explore_outlined,
+                      activeIcon: Icons.explore_rounded,
+                      label: 'Explore',
+                      shell: navigationShell,
+                    ),
+                    _ConfessAction(ring: background),
+                    _Tab(
+                      index: 3,
+                      icon: Icons.insights_outlined,
+                      activeIcon: Icons.insights_rounded,
+                      label: 'Activity',
+                      shell: navigationShell,
+                    ),
+                    _Tab(
+                      index: 4,
+                      icon: Icons.person_outline,
+                      activeIcon: Icons.person_rounded,
+                      label: 'Me',
+                      shell: navigationShell,
+                    ),
+                  ],
+                ),
               ),
             ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(IConfess.radiusXl),
-            child: SizedBox(
-              height: 64,
-              child: Row(
-                children: [
-                  _Tab(
-                    index: 0,
-                    icon: Icons.home_outlined,
-                    activeIcon: Icons.home_rounded,
-                    label: 'Home',
-                    shell: navigationShell,
-                  ),
-                  _Tab(
-                    index: 1,
-                    icon: Icons.explore_outlined,
-                    activeIcon: Icons.explore_rounded,
-                    label: 'Explore',
-                    shell: navigationShell,
-                  ),
-                  const _ConfessAction(index: 2),
-                  _Tab(
-                    index: 3,
-                    icon: Icons.insights_outlined,
-                    activeIcon: Icons.insights_rounded,
-                    label: 'Activity',
-                    shell: navigationShell,
-                  ),
-                  _Tab(
-                    index: 4,
-                    icon: Icons.person_outline,
-                    activeIcon: Icons.person_rounded,
-                    label: 'Me',
-                    shell: navigationShell,
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),
@@ -110,53 +128,63 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surfaces = AppSurfaces.of(context);
     final selected = shell.currentIndex == index;
-    final color = selected ? surfaces.primary : surfaces.textSecondary;
 
     return Expanded(
       child: Semantics(
         button: true,
         selected: selected,
         label: label,
-        child: InkWell(
-          onTap: () => shell.goBranch(
-            index,
-            initialLocation: index == shell.currentIndex,
-          ),
-          // 44pt is the practical minimum for a thumb; the bar is 64 tall so
-          // there is room to be generous.
-          child: SizedBox(
-            height: 64,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  width: selected ? 52 : 40,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? surfaces.primary.withValues(alpha: 0.12)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(IConfess.radiusFull),
+        excludeSemantics: true,
+        child: Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => shell.goBranch(
+              index,
+              initialLocation: index == shell.currentIndex,
+            ),
+            child: SizedBox(
+              height: AppShell.barHeight,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    width: 44,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? IConfess.colorNeutral0.withValues(alpha: 0.12)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(IConfess.radiusFull),
+                    ),
+                    child: Icon(
+                      selected ? activeIcon : icon,
+                      size: 23,
+                      color: selected
+                          ? IConfess.colorNeutral0
+                          : IConfess.colorBrand200,
+                    ),
                   ),
-                  child: Icon(
-                    selected ? activeIcon : icon,
-                    size: 22,
-                    color: color,
+                  const SizedBox(height: 4),
+                  // The active marker: a small dot, as in the reference.
+                  AnimatedOpacity(
+                    duration: const Duration(milliseconds: 240),
+                    opacity: selected ? 1 : 0,
+                    child: Container(
+                      width: 5,
+                      height: 5,
+                      decoration: const BoxDecoration(
+                        color: IConfess.colorNeutral0,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: IConfess.label.copyWith(
-                    color: color,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -165,66 +193,67 @@ class _Tab extends StatelessWidget {
   }
 }
 
-/// The centre action.
+/// The centre action: a raised gradient circle, ringed in the page colour so it
+/// reads as cut into the dock.
 ///
-/// Filled, circular, and the same 64pt row height as its neighbours so the bar
-/// stays one rhythm. It navigates rather than switching a branch: the session
-/// builder is a flow, not a destination the listener lives in.
+/// It navigates rather than switching a branch: the session builder is a flow,
+/// not a destination the listener lives in.
 class _ConfessAction extends StatelessWidget {
-  const _ConfessAction({required this.index});
+  const _ConfessAction({required this.ring});
 
-  final int index;
+  final Color ring;
 
   @override
   Widget build(BuildContext context) {
-    final surfaces = AppSurfaces.of(context);
-    final selected = index == 2;
-
     return Expanded(
       child: Semantics(
         button: true,
         label: 'Create a confession session',
-        child: InkWell(
-          onTap: () => context.goNamed(AppRouteNames.confess),
-          child: SizedBox(
-            height: 64,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    // The brand gradient used by primary buttons on the web.
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [IConfess.colorBrand500, IConfess.colorBrand800],
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: Center(
+            heightFactor: 1,
+            child: Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: ring,
+              ),
+              padding: const EdgeInsets.all(5),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [IConfess.colorBrand400, IConfess.colorBrand700],
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: IConfess.colorBrand500.withValues(alpha: 0.45),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: IConfess.colorBrand500.withValues(alpha: 0.4),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
+                  ],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => context.goNamed(AppRouteNames.confess),
+                    child: const Center(
+                      child: Icon(
+                        Icons.add_rounded,
+                        color: IConfess.colorNeutral0,
+                        size: 28,
                       ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.graphic_eq_rounded,
-                    color: IConfess.colorNeutral0,
-                    size: 22,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'Confess',
-                  style: IConfess.label.copyWith(
-                    color: selected ? surfaces.primary : surfaces.textSecondary,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

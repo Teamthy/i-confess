@@ -8,6 +8,8 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/category_card.dart';
 import '../../core/widgets/screen.dart';
+import '../../core/brand/brand_mark.dart';
+import 'home_hero.dart';
 import 'home_providers.dart';
 import 'trial_card.dart';
 
@@ -40,18 +42,12 @@ class HomeScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _Greeting(),
-          const SizedBox(height: IConfess.space6),
+          const SizedBox(height: IConfess.space5),
+          const HomeHeroCarousel(),
+          const SizedBox(height: IConfess.space5),
+          const QuickChips(),
+          const SizedBox(height: IConfess.space4),
           const TrialTodayCard(),
-          const _DailySessionCard(),
-          const SizedBox(height: IConfess.space3),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              onPressed: () => context.push(AppRoutes.bible),
-              icon: const Icon(Icons.menu_book_outlined),
-              label: const Text('Open the Bible'),
-            ),
-          ),
           if (live.isNotEmpty) ...[
             const SizedBox(height: IConfess.space7),
             _RailHeader(label: 'Continue listening'),
@@ -271,67 +267,38 @@ class _Greeting extends StatelessWidget {
                 ? 'Good afternoon'
                 : 'Good evening';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Text(part, style: IConfess.heading.copyWith(color: surfaces.textPrimary)),
-        const SizedBox(height: IConfess.space1),
-        Text(
-          'Take a moment. Speak it aloud.',
-          style: IConfess.bodySm.copyWith(color: surfaces.textSecondary),
+        Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(IConfess.radiusLg),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [IConfess.colorBrand500, IConfess.colorBrand800],
+            ),
+          ),
+          child: const ExcludeSemantics(
+            child: BrandMarkGlyph(color: IConfess.colorNeutral0, size: 26),
+          ),
         ),
-      ],
-    );
-  }
-}
-
-/// The one primary action on the screen: begin a session.
-///
-/// It routes to the confession builder rather than playing anything itself.
-/// The home never mints audio — that is the builder's job, and keeping the CTA
-/// a navigation means the home stays correct while the builder is still a
-/// placeholder.
-class _DailySessionCard extends ConsumerWidget {
-  const _DailySessionCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: IConfess.colorBrand500,
-        borderRadius: BorderRadius.circular(IConfess.radiusLg),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(IConfess.radiusLg),
-        onTap: () => context.go(AppRoutes.confess),
-        child: Padding(
-          padding: const EdgeInsets.all(IConfess.space5),
-          child: Row(
+        const SizedBox(width: IConfess.space3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.graphic_eq_rounded, color: IConfess.colorNeutral0),
-              const SizedBox(width: IConfess.space4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Set aside a few minutes',
-                      style: IConfess.subheading.copyWith(color: IConfess.colorNeutral0),
-                    ),
-                    Text(
-                      'Build a session for the time you have.',
-                      style: IConfess.bodySm.copyWith(
-                        color: IConfess.colorNeutral0.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
-                ),
+              Text(part, style: IConfess.heading.copyWith(color: surfaces.textPrimary)),
+              Text(
+                'Take a moment. Speak it aloud.',
+                style: IConfess.bodySm.copyWith(color: surfaces.textSecondary),
               ),
-              const Icon(Icons.chevron_right_rounded, color: IConfess.colorNeutral0),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/routing/routes.dart';
-import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import 'widgets/auth_form.dart';
 
@@ -25,87 +24,106 @@ class WelcomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final surfaces = AppSurfaces.of(context);
+    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
+      backgroundColor: IConfess.colorBrand900,
+      body: BrandBackdrop(
         child: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  IConfess.space5,
-                  IConfess.space9,
-                  IConfess.space5,
-                  IConfess.space6,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const BrandMark(large: true),
-                    const SizedBox(height: IConfess.space8),
-                    Text(
-                      'Speak it. Believe it.',
-                      style: IConfess.heading.copyWith(color: surfaces.textPrimary),
-                    ),
-                    const SizedBox(height: IConfess.space4),
-                    Text(
-                      'Confessions, Scripture meditation and prayer — spoken aloud, '
-                      'in the voice you choose, for as long as you have.',
-                      style: IConfess.body.copyWith(
-                        color: surfaces.textSecondary,
-                        height: 1.6,
+              child: SafeArea(
+                bottom: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    IConfess.space5,
+                    IConfess.space8,
+                    IConfess.space5,
+                    IConfess.space6,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const BrandMark(large: true, onDark: true),
+                      const SizedBox(height: IConfess.space8),
+                      Text(
+                        'Speak it. Believe it.',
+                        style: IConfess.heading.copyWith(
+                          color: IConfess.colorNeutral0,
+                          fontSize: 28,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: IConfess.space8),
-                    const _WelcomePoint(
-                      icon: Icons.auto_stories_rounded,
-                      text: 'Thirty-nine categories, from anxiety to gratitude.',
-                    ),
-                    const _WelcomePoint(
-                      icon: Icons.schedule_rounded,
-                      text: 'Sessions planned for the time you actually have.',
-                    ),
-                    const _WelcomePoint(
-                      icon: Icons.record_voice_over_rounded,
-                      text: 'Spoken, not scrolled — listen while you do anything else.',
-                    ),
-                  ],
+                      const SizedBox(height: IConfess.space3),
+                      Text(
+                        'Confessions, Scripture meditation and prayer — spoken aloud, '
+                        'in the voice you choose, for as long as you have.',
+                        style: IConfess.body.copyWith(
+                          color: IConfess.colorBrand100,
+                          height: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: IConfess.space7),
+                      const _WelcomePoint(
+                        icon: Icons.auto_stories_rounded,
+                        text: 'Thirty-nine categories, from anxiety to gratitude.',
+                      ),
+                      const _WelcomePoint(
+                        icon: Icons.schedule_rounded,
+                        text: 'Sessions planned for the time you actually have.',
+                      ),
+                      const _WelcomePoint(
+                        icon: Icons.record_voice_over_rounded,
+                        text: 'Spoken, not scrolled — listen while you do anything else.',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                IConfess.space5,
-                IConfess.space3,
-                IConfess.space5,
-                IConfess.space5,
+            // The actions sit on a light sheet, so the choice reads as the
+            // thing to do next rather than more of the poster.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.scaffoldBackgroundColor,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
-              child: Column(
-                children: [
-                  PrimaryActionButton(
-                    label: 'Create your account',
-                    onPressed: () => context.go(AppRoutes.onboarding),
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.only(bottom: IConfess.space4),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    IConfess.space5,
+                    IConfess.space6,
+                    IConfess.space5,
+                    0,
                   ),
-                  const SizedBox(height: IConfess.space2),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: () => context.go(AppRoutes.signIn),
-                      child: const Text('I already have an account'),
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PrimaryActionButton(
+                        label: 'Create your account',
+                        onPressed: () => context.go(AppRoutes.onboarding),
+                      ),
+                      const SizedBox(height: IConfess.space2),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: () => context.go(AppRoutes.signIn),
+                          child: const Text('I already have an account'),
+                        ),
+                      ),
+                      // Browsing is a real path, so it is a real button — but it
+                      // is the third one, because an account is what makes a
+                      // session possible and the app should say what it wants.
+                      Center(
+                        child: TextButton(
+                          onPressed: () => context.go(AppRoutes.home),
+                          child: const Text('Just look around for now'),
+                        ),
+                      ),
+                    ],
                   ),
-                  // Browsing is a real path, so it is a real button — but it is
-                  // the third one, because an account is what makes a session
-                  // possible and the app should say what it wants.
-                  Center(
-                    child: TextButton(
-                      onPressed: () => context.go(AppRoutes.home),
-                      child: const Text('Just look around for now'),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -123,19 +141,28 @@ class _WelcomePoint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surfaces = AppSurfaces.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: IConfess.space4),
+      padding: const EdgeInsets.only(bottom: IConfess.space3),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: surfaces.primary),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: IConfess.colorNeutral0.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(IConfess.radiusMd),
+              border: Border.all(
+                color: IConfess.colorNeutral0.withValues(alpha: 0.14),
+              ),
+            ),
+            child: Icon(icon, size: 20, color: IConfess.colorNeutral0),
+          ),
           const SizedBox(width: IConfess.space3),
           Expanded(
             child: Text(
               text,
               style: IConfess.bodySm.copyWith(
-                color: surfaces.textPrimary,
+                color: IConfess.colorNeutral0,
                 height: 1.5,
               ),
             ),

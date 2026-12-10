@@ -147,16 +147,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with AuthFormState 
               autofillHints: const [AutofillHints.password],
               enabled: !busy,
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: busy ? null : _showHelp,
+                  child: const Text('Trouble signing in?'),
+                ),
+                TextButton(
                 onPressed: busy
                     ? null
                     : () => context.go(
                           '${AppRoutes.forgotPassword}?email=${Uri.encodeComponent(_email.text.trim())}',
                         ),
-                child: const Text('Forgot your password?'),
-              ),
+                  child: const Text('Forgot your password?'),
+                ),
+              ],
             ),
           ] else ...[
             AuthTextField(
@@ -192,6 +198,53 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with AuthFormState 
           onPressed: _submit,
         ),
       ),
+    );
+  }
+
+  /// The help sheet: the three reasons people get stuck here, each with the
+  /// way out, so nobody has to guess which screen fixes their problem.
+  Future<void> _showHelp() async {
+    final email = _email.text.trim();
+    await showAuthSheet<void>(
+      context,
+      icon: Icons.support_agent_rounded,
+      title: 'Trouble signing in?',
+      children: const [
+        SheetPoint(
+          lead: 'Forgotten password.',
+          text: 'We email a link to set a new one. It works once and expires.',
+        ),
+        SheetPoint(
+          lead: 'Lost your authenticator.',
+          text: 'Enter one of your recovery codes where the six-digit code goes.',
+        ),
+        SheetPoint(
+          lead: 'New here.',
+          text: 'Create an account. Browsing works without one.',
+        ),
+      ],
+      actions: [
+        Builder(
+          builder: (sheet) => PrimaryActionButton(
+            label: 'Reset my password',
+            onPressed: () {
+              Navigator.of(sheet).pop();
+              context.go(
+                '${AppRoutes.forgotPassword}?email=${Uri.encodeComponent(email)}',
+              );
+            },
+          ),
+        ),
+        Builder(
+          builder: (sheet) => OutlinedButton(
+            onPressed: () {
+              Navigator.of(sheet).pop();
+              context.go(AppRoutes.signUp);
+            },
+            child: const Text('Create an account'),
+          ),
+        ),
+      ],
     );
   }
 
