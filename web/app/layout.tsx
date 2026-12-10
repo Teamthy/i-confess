@@ -15,7 +15,9 @@ export const metadata: Metadata = {
   description: "Turn the words you believe in into an experience you can return to every day. 39 categories, reviewed confessions, curated voices and guided sessions.",
   openGraph: { siteName: "I CONFESS", type: "website", images: [{ url: "/brand/og-mark.png", width: 1200, height: 630, alt: "I CONFESS" }] },
 };
-export const viewport = { themeColor: "#051650" };
+// viewportFit "cover" lets iPhone notch and home-indicator insets reach env(safe-area-inset-*),
+// which the dock, app bar and mini player pad against.
+export const viewport = { themeColor: "#051650", width: "device-width", initialScale: 1, viewportFit: "cover" as const };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

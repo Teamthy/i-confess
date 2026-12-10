@@ -139,3 +139,19 @@ export function Reveal({ children, className, as }: any) {
   const Tag = as || "div";
   return <Tag className={"rv in " + (className || "")}>{children}</Tag>;
 }
+
+/** A navigation card: icon chip, title, one line of context and an arrow.
+ *  Used wherever a page is mostly a list of places to go next. */
+export function IconTile({ href, icon, title, sub, meta }: { href: string; icon: string; title: string; sub?: string; meta?: string }) {
+  return (
+    <Link className="icon-tile" href={href}>
+      <span className="it-ic" aria-hidden="true"><Icon n={icon} s={18} /></span>
+      <span className="it-body">
+        {meta && <span className="it-meta">{meta}</span>}
+        <b>{title}</b>
+        {sub && <span className="it-sub">{sub}</span>}
+      </span>
+      <span className="it-arrow" aria-hidden="true"><Icon n="arrow" s={14} /></span>
+    </Link>
+  );
+}

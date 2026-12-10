@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Icon, SessionTile, ArticleCard, SectionHead, PhoneMock, EmptyState, Logo, Mark } from "./ui";
+import { Icon, IconTile, SessionTile, ArticleCard, SectionHead, PhoneMock, EmptyState, Logo, Mark } from "./ui";
 import { PlayChip, PlayBtn, PlaySessionBtn, FavBtn, ShareBtn, VoicePreviewBtn, ConfTile, ConfessionFilter, ConfDetailTabs, FaqList, NewsletterForm, ContactForm, RailScroll, SearchBtn, HeroCtas, AuthLink, ReviewLog, RadioBtn, SnippetBtn, Annotations, SnippetAuto } from "./islands";
 import { CATEGORIES, CONFESSIONS, ARTICLES, VOICES, PLANS, FAQS, catBySlug, confBySlug, artBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, motifStyle, CAT_IMAGES, confessionsFor } from "@/lib/data";
 import { ART_W, ART_H, shapeCentre, shapeForIndex, shapePaths } from "@/lib/card-shapes";
@@ -711,7 +711,14 @@ export function Mission() {
   return (
     <section className="section container" style={{ paddingTop: "calc(var(--header-h) + 56px)" }}>
       <SectionHead as="h1" eyebrow="Mission" title={<>Orientation, <span className="accent">not hype.</span></>} />
-      <div className="prose rv in"><p>A sentence you have said thirty times stops being an affirmation and starts being a description — of who you are choosing to be. That is the quiet ambition of this product: not hype, but orientation.</p><p>We measure ourselves by returns, not reaches: did the words meet you where you were, on the fortieth morning as on the first?</p></div>
+      <div className="mission-split">
+        <div className="prose rv in"><p>A sentence you have said thirty times stops being an affirmation and starts being a description — of who you are choosing to be. That is the quiet ambition of this product: not hype, but orientation.</p><p>We measure ourselves by returns, not reaches: did the words meet you where you were, on the fortieth morning as on the first?</p></div>
+        <div className="icon-tile-grid mission-points">
+          {([["check", "Reviewed, not generated", "Every confession is read by a person and stands on Scripture you can check."], ["mic", "Voices with consent", "A narration voice ships only after its rights are cleared in writing."], ["lock", "Private by default", "Your words stay yours. Nothing is shared unless you choose to share it."], ["clock", "Sized to real days", "Five, ten or fifteen minutes. A short practice is a complete practice."]] as [string, string, string][]).map(([ic, t, d]) => (
+            <div className="icon-tile static" key={t}><span className="it-ic" aria-hidden="true"><Icon n={ic} s={18} /></span><span className="it-body"><b>{t}</b><span className="it-sub">{d}</span></span></div>
+          ))}
+        </div>
+      </div>
       <CtaBand title="Orientation starts with one spoken sentence." />
     </section>
   );
@@ -786,29 +793,43 @@ export function Legal({ kind }: { kind: string }) {
     policy: ["Content Policy", ["Every confession is drafted, edited and checked against the Scripture it claims to stand on. Quotations must quote; allusions must allude honestly.", "The pipeline is one-way: draft → review → published, enforced by the platform, not by habit."]],
   };
   const [title, paras] = L[kind] || L.privacy;
+  const others: [string, string][] = [["/privacy", "Privacy"], ["/terms", "Terms"], ["/cookies", "Cookies"], ["/community-guidelines", "Community Guidelines"], ["/content-policy", "Content Policy"]];
   return (
-    <section className="container detail-hero">
-      <span className="eyebrow">Legal</span>
-      <h1 className="h1" style={{ marginTop: 14 }}>{title}</h1>
-      <div className="prose rv in">{paras.map((p, i) => <p key={i}>{p}</p>)}</div>
+    <section className="section container legal-page" style={{ paddingTop: "calc(var(--header-h) + 56px)" }}>
+      <SectionHead as="h1" eyebrow="Legal" title={title} lede="Written to be read. If anything here is unclear, ask us and a person will answer." />
+      <div className="legal-grid">
+        <aside className="legal-nav" aria-label="Policies">
+          <span className="legal-nav-title">Policies</span>
+          {others.map(([h, l]) => <Link key={h} href={h} aria-current={l === title ? "page" : undefined}>{l}</Link>)}
+        </aside>
+        <div className="legal-body">
+          {paras.map((p, i) => (
+            <article className="legal-item rv in" key={i}>
+              <span className="legal-num">{String(i + 1).padStart(2, "0")}</span>
+              <p>{p}</p>
+            </article>
+          ))}
+          <div className="legal-help">
+            <span className="it-ic" aria-hidden="true"><Icon n="info" s={18} /></span>
+            <div><b>Questions about this policy?</b><span>Write to us and a person replies, usually within two working days.</span></div>
+            <Link className="btn btn-primary btn-sm" href="/contact">Contact us</Link>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
 
 export function HelpCenter() {
+  const main: [string, string, string, string][] = [["/faq", "info", "FAQ", "The eleven honest answers."], ["/app/settings", "gear", "Settings", "Playback, privacy, notifications, accessibility."], ["/app/subscription", "spark", "Subscription", "Plans, trial, cancel, restore."], ["/community-guidelines", "shield", "Guidelines", "What publishes, and why."]];
+  const topics: [string, string, string, string][] = [["/how-it-works", "play", "How a session works", "Hear it, speak it, return to it."], ["/voices", "mic", "Voices & licensing", "Why only licensed voices ship."], ["/content-policy", "check", "How review works", "The one-way pipeline: draft, review, published."], ["/app/history", "clock", "Your history & streak", "Where your sessions live."], ["/download", "dl", "Mobile & offline", "What works today, what is coming."], ["/contact", "edit", "Talk to a human", "We read everything."]];
   return (
     <section className="section container" style={{ paddingTop: "calc(var(--header-h) + 56px)" }}>
-      <SectionHead as="h1" eyebrow="Help Center" title={<>What do you need <span className="accent">right now?</span></>} />
-      <div className="card-row snap">{[["/faq", "FAQ", "The eleven honest answers."], ["/app/settings", "Settings", "Playback, privacy, notifications, accessibility."], ["/app/subscription", "Subscription", "Plans, trial, cancel, restore."], ["/community-guidelines", "Guidelines", "What publishes, and how."]].map(([h, t, s]) => (
-        <Link className="tile" href={h} key={t}><h4>{t}</h4><p>{s}</p><span className="textlink" style={{ marginTop: 6 }}>Open <Icon n="arrow" s={12} /></span></Link>
-      ))}</div>
-      <div className="app-section" style={{ marginTop: 48 }}>
+      <SectionHead as="h1" eyebrow="Help Center" title={<>What do you need <span className="accent">right now?</span></>} lede="Start with the four places most questions end up, or pick a topic below." />
+      <div className="icon-tile-grid four">{main.map(([h, ic, t, s]) => <IconTile key={h} href={h} icon={ic} title={t} sub={s} />)}</div>
+      <div className="app-section" style={{ marginTop: 56 }}>
         <div className="section-head"><h3 className="h3">Popular topics</h3></div>
-        <div className="card-row snap">
-          {[["/faq", "The eleven honest answers", "Practice, privacy, pricing — answered plainly."], ["/voices", "Voices & licensing", "Why only licensed voices ship."], ["/content-policy", "How review works", "The one-way pipeline: draft → review → published."], ["/app/history", "Your history & streak", "Where past sessions live."], ["/download", "Mobile & offline", "What works today, what is coming."], ["/contact", "Talk to a human", "We read everything."]].map(([h, t, s]) => (
-            <Link className="tile" href={h} key={t}><h4>{t}</h4><p>{s}</p><span className="textlink" style={{ marginTop: 6 }}>Open <Icon n="arrow" s={12} /></span></Link>
-          ))}
-        </div>
+        <div className="icon-tile-grid">{topics.map(([h, ic, t, s]) => <IconTile key={h} href={h} icon={ic} title={t} sub={s} />)}</div>
       </div>
       <CtaBand title="Still stuck? A person reads every message." cta="Contact us" href="/contact" />
     </section>
@@ -825,8 +846,21 @@ export function FaqPage() {
 export function Contact() {
   return (
     <section className="section container" style={{ paddingTop: "calc(var(--header-h) + 56px)" }}>
-      <SectionHead as="h1" eyebrow="Contact" title={<>We read <span className="accent">everything.</span></>} />
-      <ContactForm />
+      <SectionHead as="h1" eyebrow="Contact" title={<>We read <span className="accent">everything.</span></>} lede="Questions, feedback, a confession that didn't sit right — a person reads every message and replies." />
+      <div className="contact-layout">
+        <ContactForm />
+        <aside className="contact-aside">
+          <div className="contact-card dark">
+            <span className="it-ic" aria-hidden="true"><Icon n="edit" s={18} /></span>
+            <b>Email</b>
+            <a href="mailto:hello@iconfess.app">hello@iconfess.app</a>
+            <span>Replies usually within two working days.</span>
+          </div>
+          <IconTile href="/help" icon="info" title="Help Center" sub="Guides and quick answers" />
+          <IconTile href="/faq" icon="book" title="FAQ" sub="The questions people actually ask" />
+          <IconTile href="/community-guidelines" icon="shield" title="Community guidelines" sub="What publishes, and why" />
+        </aside>
+      </div>
     </section>
   );
 }

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Icon, Logo, Mark, SessionTile, EmptyState, PhoneMock } from "./ui";
+import { Icon, IconTile, Logo, Mark, SessionTile, EmptyState, PhoneMock } from "./ui";
 import { ConfTile, PlayBtn, PlayChip, PlaySessionBtn, FavBtn, ShareBtn, MixBtn, RadioBtn, SnippetBtn, Annotations } from "./islands";
 import { TCard } from "./marketing";
 import { useApp, mutate, track } from "@/lib/store";
@@ -144,8 +144,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
       <div className="bottom-nav"><nav aria-label="App primary">
         {BOTTOM.map(([h, ic, l]) => l === "Create"
-          ? <Link key={h} href={h} aria-label="Create"><span className="create-btn"><Icon n="plus" s={18} /></span>{l}</Link>
-          : <Link key={h} href={h} aria-current={current(h) ? "page" : undefined}><Icon n={ic} s={18} />{l}</Link>)}
+          ? <Link key={h} href={h} className="bn-create" aria-label="Create a confession"><span className="create-btn"><Icon n="plus" s={22} /></span></Link>
+          : <Link key={h} href={h} aria-label={l} aria-current={current(h) ? "page" : undefined}><Icon n={ic} s={21} /><span className="bn-label">{l}</span></Link>)}
       </nav></div>
     </div>
   );
@@ -213,6 +213,33 @@ export function AppPage({ kind, slug, token }: { kind: string; slug?: string; to
   const needsAuth = !["player", "shared"].includes(kind);
   useEffect(() => { }, [kind, slug]);
   if (needsAuth && !st.user) return <NeedAuth />;
+  const page = <AppPageBody kind={kind} slug={slug} token={token} />;
+  // Settings sub-pages share one frame: a section nav beside the content, so
+  // a single short form never floats alone in a wide window.
+  return SETTINGS_NAV.some(([h]) => SETTINGS_KIND[h] === kind) ? <div className="settings-layout"><SettingsNav /><div className="settings-body">{page}</div></div> : page;
+}
+
+const SETTINGS_NAV: [string, string, string, string][] = [
+  ["/app/settings/account", "user", "Account", "Name, email, password"],
+  ["/app/settings/privacy", "lock", "Privacy", "Defaults and your data"],
+  ["/app/settings/notifications", "bell", "Notifications", "Nudges, reminders, quiet hours"],
+  ["/app/settings/playback", "wave", "Voice & sound", "Voices, soundscapes, sleep timer"],
+  ["/app/settings/accessibility", "eye", "Accessibility", "Text, display, motion"],
+];
+const SETTINGS_KIND: Record<string, string> = { "/app/settings/account": "settingsAccount", "/app/settings/privacy": "settingsPrivacy", "/app/settings/notifications": "settingsNotifications", "/app/settings/playback": "settingsPlayback", "/app/settings/accessibility": "settingsAccess" };
+
+function SettingsNav() {
+  const path = usePathname();
+  return (
+    <nav className="settings-nav" aria-label="Settings sections">
+      <Link className="sn-back" href="/app/settings"><Icon n="gear" s={14} /> All settings</Link>
+      {SETTINGS_NAV.map(([h, ic, l]) => <Link key={h} href={h} aria-current={path === h ? "page" : undefined}><Icon n={ic} s={16} /> {l}</Link>)}
+    </nav>
+  );
+}
+
+function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token?: string }) {
+  const st = useApp();
   switch (kind) {
     case "home": return <AppHome />;
     case "explore": return <>
@@ -258,7 +285,7 @@ export function AppPage({ kind, slug, token }: { kind: string; slug?: string; to
     case "communityCreate": return <CreateConfession />;
     case "communityDetail": return <CommunityDetail slug={slug!} />;
     case "profile": return <Profile />;
-    case "settings": return <><Head title="Settings" /><div className="card-row snap">{[["/app/settings/account", "Account", "Name, email, password"], ["/app/settings/privacy", "Privacy", "Defaults and data"], ["/app/settings/notifications", "Notifications", "Nudges and reminders"], ["/app/settings/playback", "Voice & sound", "Voices, soundscapes, EQ and sleep timer"], ["/app/settings/accessibility", "Accessibility", "Text, display, motion"]].map(([h, t, s]) => <Link className="tile" href={h} key={h}><h4>{t}</h4><p>{s}</p><span className="textlink" style={{ marginTop: 6 }}>Open <Icon n="arrow" s={12} /></span></Link>)}</div></>;
+    case "settings": return <><Head title="Settings" sub="Everything about your account, your sound and your privacy." /><div className="icon-tile-grid">{SETTINGS_NAV.map(([h, ic, t, sub]) => <IconTile key={h} href={h} icon={ic} title={t} sub={sub} />)}<IconTile href="/app/subscription" icon="spark" title="Subscription" sub="Plan, trial and billing" /></div></>;
     case "settingsAccount": return <><Head title="Account" /><div className="form-card" style={{ maxWidth: 560 }}><div className="setting-row"><div><b>Name</b><span>{st.user!.name}</span></div></div><div className="setting-row"><div><b>Email</b><span>{st.user!.email}</span></div></div><div className="setting-row"><div><b>Password</b><span>••••••••</span></div><Link className="btn btn-ghost btn-sm" href="/reset-password">Change</Link></div></div></>;
     case "settingsPrivacy": return <><Head title="Privacy" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Private by default" sub="New confessions start private" path="privacy.privateByDefault" /><Switch title="Show streak" sub="Let your streak be visible in your profile" path="privacy.showStreak" /><Switch title="Pause history" sub="Practise without recording anything. Streaks and charts pause too." path="privacy.pauseHistory" /><div className="setting-row"><div><b>Your data</b><span>Export or delete everything</span></div><ExportBtn /></div><Switch title="Monthly auto-export" sub="A human-readable backup of your journal and confessions, emailed to you on the 1st." path="notifications.autoExport" /><div className="field" style={{ marginTop: 12 }}><label>Export email</label><input type="email" defaultValue={st.settings.notifications.autoExportEmail} placeholder="you@example.com" onBlur={(e) => mutate((x) => { x.settings.notifications.autoExportEmail = e.target.value; })} /></div></div></>;
     case "settingsNotifications": return <AppPage kind="notifications" />;
@@ -272,11 +299,11 @@ export function AppPage({ kind, slug, token }: { kind: string; slug?: string; to
     case "streaks": { const days = [...new Set(st.history.map((h) => new Date(h.at).toDateString()))]; const counts: Record<string, number> = {}; st.history.forEach((h) => { const k = new Date(h.at).toDateString(); counts[k] = (counts[k] || 0) + 1; }); const cells = Array.from({ length: 84 }, (_, i) => { const d = new Date(Date.now() - (83 - i) * 864e5); const n = counts[d.toDateString()] || 0; return <span key={i} className={"rm-cell l" + Math.min(n, 3)} title={d.toDateString() + (n ? " · " + n : "")} />; }); return <><Head title="Streaks" sub="Returning is the practice — missing is human, and unpunished." /><div className="card-row snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}><div className="tile"><span className="t-meta">Current</span><h4 style={{ fontSize: 30 }}>{st.streak.count}d</h4></div><div className="tile"><span className="t-meta">Days played</span><h4 style={{ fontSize: 30 }}>{days.length}</h4></div><div className="tile"><span className="t-meta">This week</span><h4 style={{ fontSize: 30 }}>{days.slice(-7).length}</h4></div></div>
       <div className="form-card rv in" style={{ marginTop: 16, maxWidth: 640 }}><h3 className="h4" style={{ marginBottom: 12 }}>Returns map — last 12 weeks</h3><div className="returns-map">{cells}</div><p className="small" style={{ marginTop: 10 }}>A map, not a score. Empty squares are rest days, not failures.</p></div>
       {st.streak.count >= 10 && st.streak.count % 10 === 0 && <div className="form-card rv in" style={{ marginTop: 16, maxWidth: 640 }}><span className="eyebrow">Milestone reflection</span><h4 style={{ marginTop: 10 }}>{st.streak.count} returns. What changed?</h4><p className="small" style={{ marginTop: 6 }}>No badge, no confetti — a question instead. Answer it in your journal while it's fresh.</p><Link className="btn btn-primary" style={{ marginTop: 14 }} href="/app/journal">Write the reflection</Link></div>}</>; }
-    case "achievements": { const n = st.history.length; const A: [string, boolean][] = [["First words", n >= 1], ["Three returns", st.streak.count >= 3], ["A saved library", st.favs.length >= 3], ["Builder", st.routines.length >= 1 || st.schedule.length >= 1]]; return <><Head title="Achievements" sub="Quiet markers, not pressure." /><div className="card-row snap">{A.map(([t, on]) => <div className="tile" key={t} style={on ? undefined : { opacity: .55 }}><span className="t-meta">{on ? "Unlocked" : "Locked"}</span><h4>{t}</h4><p>{on ? "Done." : "Kept for when you get there."}</p></div>)}</div></>; }
+    case "achievements": { const n = st.history.length; const A: [string, string, string, boolean][] = [["play", "First words", "Play your first confession.", n >= 1], ["spark", "Three returns", "Come back three days running.", st.streak.count >= 3], ["heart", "A saved library", "Keep three confessions in Favorites.", st.favs.length >= 3], ["cal", "Builder", "Save a routine or a schedule.", st.routines.length >= 1 || st.schedule.length >= 1]]; const done = A.filter((a) => a[3]).length; return <><Head title="Achievements" sub="Quiet markers, not pressure." /><div className="ach-summary"><b>{done} of {A.length}</b><span>markers reached</span><div className="progress"><i style={{ width: `${(done / A.length) * 100}%` }} /></div></div><div className="ach-grid">{A.map(([ic, t, how, on]) => <div className={"ach-card" + (on ? " on" : "")} key={t}><span className="ach-ic"><Icon n={on ? ic : "lock"} s={20} /></span><span className="t-meta">{on ? "Reached" : "Not yet"}</span><h4>{t}</h4><p>{on ? "Done. Kept here quietly." : how}</p></div>)}</div></>; }
     case "shared": return <Shared token={token!} />;
     case "invite": case "referrals": return <Invite />;
     case "feedback": return <><Head title="Feedback" sub="Tell us what to fix." /><FeedbackForm /></>;
-    case "support": return <><Head title="Support" /><div className="card-row snap">{[["/help", "Help Center", "Guides and answers"], ["/faq", "FAQ", "The honest eleven"], ["/contact", "Contact", "We read everything"]].map(([h, t, s]) => <Link className="tile" href={h} key={t}><h4>{t}</h4><p>{s}</p></Link>)}</div></>;
+    case "support": return <><Head title="Support" sub="Answers first, and a person when you need one." /><div className="icon-tile-grid">{([["/help", "info", "Help Center", "Guides and answers"], ["/faq", "book", "FAQ", "The honest eleven"], ["/contact", "edit", "Contact", "We read everything"], ["/app/feedback", "spark", "Feedback", "Tell us what to fix"]] as [string, string, string, string][]).map(([h, ic, t, sub]) => <IconTile key={h} href={h} icon={ic} title={t} sub={sub} />)}</div></>;
     default: return <EmptyState icon="info" title="Not found" sub="This area doesn't exist in your I CONFESS." cta={<Link className="btn btn-primary" href="/app">Go home</Link>} />;
   }
 }
@@ -336,6 +363,85 @@ function PracticeStrip() {
   );
 }
 
+/** The home banner: three slides (today's words, the morning mix, a session
+ *  sized to the day), swipeable on touch, rotating gently, paused on hover. */
+function HomeHero({ todays, mixCats }: { todays: (typeof CONFESSIONS)[number]; mixCats: string[] }) {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const todaySlug = CATEGORIES.find((c) => c.name === todays.category)?.slug || "peace";
+  const slides = [
+    { eyebrow: "Today's confession", title: todays.title, sub: todays.short, img: CAT_IMAGES[todaySlug], cta: <PlayBtn slug={todays.slug} label="Play now" /> },
+    { eyebrow: "Made for you", title: "Your Morning Mix", sub: "One confession from each area you follow, queued and never autoplayed.", img: CAT_IMAGES[mixCats[0]] || CAT_IMAGES.peace, cta: <MixBtn cats={mixCats} label="Play the mix" /> },
+    { eyebrow: "Five minutes or fifteen", title: "Build a session", sub: "Pick the areas and the time you have. The engine does the rest.", img: CAT_IMAGES.purpose, cta: <Link className="btn btn-primary" href="/app/session-builder"><Icon n="plus" s={14} /> Build now</Link> },
+  ];
+  useEffect(() => {
+    if (paused) return;
+    const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    const t = window.setInterval(() => setI((x) => (x + 1) % slides.length), 7000);
+    return () => window.clearInterval(t);
+  }, [paused, slides.length]);
+  const [x0, setX0] = useState<number | null>(null);
+  return (
+    <section className="home-hero" aria-roledescription="carousel" aria-label="Featured" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => setX0(e.touches[0].clientX)} onTouchEnd={(e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) setI((v) => (v + (dx < 0 ? 1 : slides.length - 1)) % slides.length); setX0(null); }}>
+      <div className="hh-track" style={{ transform: `translateX(-${i * 100}%)` }}>
+        {slides.map((sl, k) => (
+          <div className="hh-slide" key={sl.title} aria-hidden={k !== i} role="group" aria-roledescription="slide" aria-label={`${k + 1} of ${slides.length}`}>
+            <div className="hh-copy">
+              <span className="hh-eyebrow">{sl.eyebrow}</span>
+              <h2>{sl.title}</h2>
+              <p>{sl.sub}</p>
+              <div className="hh-cta">{sl.cta}</div>
+            </div>
+            {sl.img && <div className="hh-art"><img src={`/assets/${sl.img}`} alt="" /></div>}
+          </div>
+        ))}
+      </div>
+      <div className="hh-dots" role="tablist" aria-label="Choose a slide">
+        {slides.map((sl, k) => <button key={sl.title} role="tab" aria-selected={k === i} aria-label={sl.title} onClick={() => setI(k)} />)}
+      </div>
+    </section>
+  );
+}
+
+/** One row of quick destinations, like the category chips on a shop home. */
+function QuickChips() {
+  const items: [string, string, string][] = [["/app/recommendations", "spark", "For you"], ["/app/daily", "sun", "Today"], ["/app/sessions", "clock", "Sessions"], ["/bible", "book", "Bible"], ["/app/voices", "mic", "Voices"], ["/app/journal", "edit", "Journal"]];
+  return (
+    <nav className="quick-chips" aria-label="Quick destinations">
+      {items.map(([h, ic, l], k) => (
+        <Link key={h} href={h} className={"qc" + (k === 0 ? " on" : "")}><span className="qc-ic"><Icon n={ic} s={20} /></span><span>{l}</span></Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Top picks: a swipeable rail of confessions from the areas the listener follows. */
+function TopPicks({ cats }: { cats: string[] }) {
+  const picks = (CONFESSIONS.filter((c) => cats.includes(c.category)).length >= 4 ? CONFESSIONS.filter((c) => cats.includes(c.category)) : CONFESSIONS).slice(0, 8);
+  return (
+    <div className="app-section">
+      <div className="section-head"><h3>Top picks</h3><Link className="textlink" href="/app/confessions">View all <Icon n="arrow" s={12} /></Link></div>
+      <div className="pick-rail">
+        {picks.map((c) => {
+          const slug = CATEGORIES.find((k) => k.name === c.category)?.slug || "";
+          return (
+            <article className="pick-card" key={c.slug}>
+              <div className="pk-art">{CAT_IMAGES[slug] && <img src={`/assets/${CAT_IMAGES[slug]}`} alt="" loading="lazy" />}<span className="pk-fav"><FavBtn slug={c.slug} /></span></div>
+              <div className="pk-body">
+                <Link href={`/app/confessions/${c.slug}`} className="pk-title">{c.title}</Link>
+                <span className="pk-cat">{c.category}</span>
+              </div>
+              <span className="pk-play"><PlayChip slug={c.slug} /></span>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function AppHome() {
   const st = useApp(); const u = st.user!;
   const cont = st.history[0] ? confBySlug(st.history[0].slug) : null;
@@ -348,14 +454,17 @@ function AppHome() {
         <button className="icon-btn" onClick={openSearch} aria-label="Search" title="Search"><Icon n="search" s={17} /></button>
         <Link className="icon-btn" href="/app/notifications" aria-label="Notifications" title="Notifications"><Icon n="bell" s={17} /></Link>
       </div>
-      <Head title={`${greet()}, ${u.name.split(" ")[0]}.`} sub="What do you want to return to today?" />
+      <div className="home-greet">
+        <span className="hg-avatar" aria-hidden="true">{(u.name[0] || "?").toUpperCase()}</span>
+        <div><span className="hg-hello">{greet()}</span><h1>{u.name.split(" ")[0]}</h1></div>
+      </div>
+      <HomeHero todays={todays} mixCats={recCats.map((c) => c!.slug)} />
+      <QuickChips />
+      <TopPicks cats={recCats.map((c) => c!.name)} />
       <PracticeStrip />
       <TrialCard compact />
       <HandoffCard />
-      <div className="app-section"><div className="section-head"><h3>Morning Mix</h3><Link className="textlink" href="/app/recommendations">Why? <Icon n="arrow" s={12} /></Link></div>
-        <div className="big-tile rv in" style={{ background: "linear-gradient(140deg, var(--navy), var(--deep))" }}><div><span className="eyebrow on-dark">Made for you</span><h3 style={{ marginTop: 8 }}>Built from the categories you follow</h3><p>One confession from each of your areas — queued, never autoplayed.</p></div><MixBtn cats={recCats.map((c) => c!.slug)} label="Play Morning Mix" /></div></div>
       {cont && <div className="app-section"><div className="list-row"><div className="lr-main"><h4>Continue listening — {cont.title}</h4><p>{cont.category}</p></div><PlayChip slug={cont.slug} /></div></div>}
-      <div className="app-section"><div className="big-tile rv in"><div><span className="eyebrow on-dark">Today's Experience</span><h3 style={{ marginTop: 8 }}>{todays.title}</h3><p>{todays.medium}</p></div><div style={{ display: "flex", gap: 10 }}><PlayBtn slug={todays.slug} /><Link className="btn btn-ghost on-dark" href="/app/daily">Daily</Link></div></div></div>
       <div className="app-section"><div className="section-head"><h3>Explore Categories</h3><Link className="textlink" href="/app/categories">All <Icon n="arrow" s={12} /></Link></div><div className="tgrid snap">{recCats.slice(0, 4).map((c) => <TCard key={c!.slug} c={c!} />)}</div></div>
       <div className="app-section"><div className="rec-band rv in">
         <img src="/assets/immersive.jpg" alt="" loading="lazy" />
@@ -595,21 +704,28 @@ function CommunityDetail({ slug }: { slug: string }) {
 function Profile() {
   const auth = useAuth();
   const st = useApp(); const u = st.user!; const router = useRouter(); const toast = useToast();
+  const stats: [string, string | number, string][] = [["spark", st.streak.count, "day streak"], ["heart", st.favs.length, "saved"], ["play", st.history.length, "plays"]];
   return (
     <>
-      <Head title="Profile" />
-      <div className="form-card rv in" style={{ maxWidth: 640 }}>
-        <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
-          <span style={{ width: 64, height: 64, borderRadius: "50%", background: motifStyle(u.email || "me").background, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 800 }}>{u.name[0]?.toUpperCase() || "i"}</span>
-          <div><h3 className="h3">{u.name}</h3><p className="small">{u.email} · {u.plan === "free" ? "Free plan" : "Premium"}</p></div>
+      <div className="profile-hero rv in">
+        <span className="ph-avatar" aria-hidden="true">{u.name[0]?.toUpperCase() || "?"}</span>
+        <div className="ph-id">
+          <h1>{u.name}</h1>
+          <p>{u.email}</p>
+          <span className={"ph-plan" + (u.plan === "free" ? "" : " premium")}>{u.plan === "free" ? "Free plan" : "Premium"}</span>
         </div>
-        <div style={{ display: "flex", gap: 32, marginTop: 22 }}>{[["Streak", st.streak.count + "d"], ["Saved", st.favs.length], ["Played", st.history.length]].map(([l, v]) => <div key={l as string}><span className="t-meta">{l}</span><div style={{ fontSize: 24, fontWeight: 800 }}>{v}</div></div>)}</div>
-        <div style={{ marginTop: 22, display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link className="btn btn-ghost btn-sm" href="/app/settings">Settings</Link>
-          <Link className="btn btn-ghost btn-sm" href="/app/subscription">Subscription</Link>
-          <Link className="btn btn-ghost btn-sm" href="/app/achievements">Achievements</Link>
-          <button className="btn btn-ghost btn-sm" onClick={() => { auth.logout(); mutate((s) => { s.user = null; }); toast("Logged out"); router.push("/"); }}>Log out</button>
-        </div>
+        <div className="ph-stats">{stats.map(([ic, v, l]) => <div key={l}><Icon n={ic} s={16} /><b>{v}</b><span>{l}</span></div>)}</div>
+      </div>
+      <div className="icon-tile-grid">
+        <IconTile href="/app/settings" icon="gear" title="Settings" sub="Account, privacy, sound, accessibility" />
+        <IconTile href="/app/subscription" icon="spark" title="Subscription" sub={u.plan === "free" ? "Try Premium free for 7 days" : "Manage your plan"} />
+        <IconTile href="/app/streaks" icon="chart" title="Streaks" sub="Your returns map" />
+        <IconTile href="/app/achievements" icon="check" title="Achievements" sub="Quiet markers" />
+        <IconTile href="/app/journal" icon="edit" title="Journal" sub="Private pages" />
+        <IconTile href="/app/support" icon="info" title="Support" sub="Help, FAQ, contact" />
+      </div>
+      <div style={{ marginTop: 24 }}>
+        <button className="btn btn-ghost" onClick={() => { auth.logout(); mutate((s) => { s.user = null; }); toast("Logged out"); router.push("/"); }}><Icon n="exit" s={14} /> Log out</button>
       </div>
     </>
   );
