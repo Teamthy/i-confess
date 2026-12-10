@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -157,6 +158,8 @@ type Handler struct {
 	authMW   map[string]func(http.Handler) http.Handler
 	authMWmu sync.Mutex
 	isProd   bool
+	// corsOrigins are the browser origins admitted cross-origin in production.
+	corsOrigins map[string]bool
 	// rbac owns custom roles and user-role assignments for the super admin console.
 	rbac *store.RBACStore
 }
@@ -180,6 +183,26 @@ func (h *Handler) SetDevTokenSink(f func(purpose, email, token string)) { h.devT
 
 // SetProduction configures production mode for security headers and hardening.
 func (h *Handler) SetProduction(prod bool) { h.isProd = prod }
+
+// SetCORSOrigins lists the browser origins allowed to call the API
+// cross-origin in production. Trailing slashes are ignored.
+func (h *Handler) SetCORSOrigins(origins []string) {
+	h.corsOrigins = make(map[string]bool, len(origins))
+	for _, o := range origins {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
+			h.corsOrigins[o] = true
+		}
+	}
+}
+
+// SetTrustedProxyHops sets how many proxies in front of the service append to
+// X-Forwarded-For; see clientIP.
+func (h *Handler) SetTrustedProxyHops(n int) {
+	if n < 0 {
+		n = 0
+	}
+	trustedProxyHops.Store(int32(n))
+}
 
 // SetPlaybackResolver installs the audio playback resolver.
 func (h *Handler) SetPlaybackResolver(r *audio.PlaybackResolver) { h.playbackResolver = r }

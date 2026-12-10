@@ -150,22 +150,31 @@ preferences and data export.
 Startup logs now state plainly which subsystems are unconfigured rather than
 failing obscurely later.
 
+### Client address and browser origins (2026-12-10)
+
+- `TRUSTED_PROXY_HOPS` (default `1`, ingress-nginx): how many proxies in front
+  of the API append to `X-Forwarded-For`. The header is only read when the
+  direct peer is a private or loopback address, and the entry taken is the one
+  the outermost trusted proxy wrote. Per-IP auth rate limits key on it, so a
+  wrong value either merges all users into one bucket (too high a peer) or lets
+  clients choose their own (header trusted from the internet). `0` ignores it.
+- `CORS_ALLOWED_ORIGINS` (comma-separated): browser origins allowed to call the
+  API cross-origin in production, besides `PUBLIC_BASE_URL`. Normally empty:
+  the web app calls the API same-origin through its `/api` rewrite and the
+  mobile apps send no `Origin`. Credentials are never advertised; auth is a
+  bearer token.
+
 ---
 
 ## Still outstanding
 
-- **MFA and passkeys.** Not started. `mfa_enabled` exists on `users`; no TOTP
-  enrolment, no recovery codes, no WebAuthn.
-- **Push notification delivery.** Devices and preferences are modelled, but
-  nothing sends to APNs/FCM.
-- **Offline downloads** (§28) — `audio_downloads` exists; no handlers.
-- **Account deletion cascade** (§50, §84). Deletion is not implemented; the
-  per-resource retention policy needs deciding before it is.
-- **Flutter and Next.js clients.** Still backend-only. `internal/webapp` is a
-  vanilla-JS listener stand-in, not the specified Next.js app.
-- **Durable email queue.** In-process and buffered: messages in flight are lost
-  if the process dies. A Postgres outbox is the fix, and `Enqueue` is the seam.
+Checked against the code on 2026-12-10; the earlier list here was written
+before most of it was built.
 
-Highest-value next: **account deletion** (a legal requirement in several target
-markets and currently absent), then **push delivery** to make schedules
-actually fire on a phone.
+- **Passkeys / WebAuthn.** Not started. TOTP MFA with recovery codes is built
+  (`internal/mfa`) and required for every privileged role.
+- Built since this list was first written: push delivery (`internal/push`,
+  APNs/FCM), account deletion (`internal/deletion`), offline download licences
+  (`/me/downloads`), the email outbox (`internal/email/queue.go`), and the
+  Flutter and Next.js clients (`apps/mobile`, `web`). See
+  `docs/PROJECT-STATUS.md` for what each still lacks.

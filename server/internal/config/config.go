@@ -85,6 +85,16 @@ type Config struct {
 	// AppName appears in email subjects and bodies.
 	AppName string
 
+	// CORSAllowedOrigins (CORS_ALLOWED_ORIGINS, comma-separated) are the only
+	// browser origins allowed to call the API cross-origin in production, in
+	// addition to PublicBaseURL. The web app uses a same-origin proxy and the
+	// mobile apps send no Origin, so this is normally empty.
+	CORSAllowedOrigins []string
+	// TrustedProxyHops (TRUSTED_PROXY_HOPS) is how many reverse proxies append
+	// to X-Forwarded-For in front of the API. Default 1 (ingress-nginx); 0
+	// ignores the header.
+	TrustedProxyHops int
+
 	// RedisPassword authenticates with Redis when required.
 	RedisPassword string
 
@@ -154,7 +164,10 @@ func Load() Config {
 		EmailSupport:  getenv("EMAIL_SUPPORT", "support@iconfess.local"),
 		PublicBaseURL: getenv("PUBLIC_BASE_URL", "http://localhost:8080"),
 		AppName:       getenv("APP_NAME", "I CONFESS"),
-		RedisPassword: os.Getenv("REDIS_PASSWORD"),
+
+		CORSAllowedOrigins: append(splitList(os.Getenv("CORS_ALLOWED_ORIGINS")), getenv("PUBLIC_BASE_URL", "http://localhost:8080")),
+		TrustedProxyHops:   nonNegEnv("TRUSTED_PROXY_HOPS", 1),
+		RedisPassword:      os.Getenv("REDIS_PASSWORD"),
 
 		GoogleClientID: os.Getenv("GOOGLE_CLIENT_ID"),
 		AppleClientID:  os.Getenv("APPLE_CLIENT_ID"),
@@ -345,4 +358,22 @@ func intEnv(k string, def int) int {
 		return def
 	}
 	return n
+}
+
+func nonNegEnv(k string, def int) int {
+	n, err := strconv.Atoi(getenv(k, ""))
+	if err != nil || n < 0 {
+		return def
+	}
+	return n
+}
+
+func splitList(v string) []string {
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }

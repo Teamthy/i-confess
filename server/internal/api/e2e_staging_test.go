@@ -30,7 +30,9 @@ func TestE2EStagingCriticalPath(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("GET /me after signup: %d %v", code, out)
 	}
-	if uid, _ := out["id"].(string); uid != userID {
+	// GET /me wraps the account as {"user": {...}, "plan": ...}.
+	me, _ := out["user"].(map[string]any)
+	if uid, _ := me["id"].(string); uid != userID {
 		t.Fatalf("/me returned user id %q, want %q", uid, userID)
 	}
 
