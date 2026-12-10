@@ -23,6 +23,23 @@ data:
   # every metric and report that this compute is free. Set it once the A100 rate
   # is agreed and dollars appear without touching the worker.
   # VOICE_GPU_SECOND_COST_USD: "0.00079"
+  # Voice worker pools (internal/voiceengine/resilience.go). Each worker
+  # replica renders one request at a time, and this limit is per API process,
+  # so set it to ceil(GPU worker replicas / backend replicas). Extra renders
+  # wait in the API instead of being refused busy by the worker.
+  # VOICE_ENGINE_<NAME>_CONCURRENCY (e.g. COSYVOICE) overrides it per pool.
+  VOICE_ENGINE_CONCURRENCY: "1"
+  # Longest a render waits for capacity (slot plus busy retries).
+  VOICE_ENGINE_BUSY_WAIT_SECONDS: "120"
+  # Capabilities/health calls: cheap questions, short answers.
+  VOICE_ENGINE_CONTROL_TIMEOUT_SECONDS: "10"
+  # Breaker: open after this many consecutive worker faults, probe after cooldown.
+  VOICE_ENGINE_BREAKER_THRESHOLD: "5"
+  VOICE_ENGINE_BREAKER_COOLDOWN_SECONDS: "30"
+  # One render, all fallbacks included. Kept below JOB_STALE_AFTER_MINUTES
+  # (default 15) so a slow render is never reclaimed and rendered twice; a
+  # higher value is lowered at startup with a log line.
+  VOICE_JOB_TIMEOUT_SECONDS: "720"
 
 ---
 apiVersion: apps/v1
