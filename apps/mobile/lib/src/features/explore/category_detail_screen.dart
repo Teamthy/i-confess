@@ -5,7 +5,6 @@ import 'package:iconfess_api/iconfess_api.dart';
 
 import '../../core/error/error_mapper.dart';
 import '../../core/routing/routes.dart';
-import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
 import '../../core/widgets/states.dart';

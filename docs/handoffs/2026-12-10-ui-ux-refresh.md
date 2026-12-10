@@ -169,6 +169,8 @@ This supersedes the earlier dark floating dock and hero carousel.
   inputs 10px rounded rectangles (were pills), list tiles are hairline rows, tab bars are a
   segmented control (library, activity, community lost their per-screen colour overrides).
   `welcome.png` golden regenerated because the button shape changed.
+- Follow-up fix: CI caught two analyzer warnings (unused import and variable) left by this round;
+  removed. Analyze was re-run after that fix: no warnings or errors.
 - Checks run: web tsc, `next build`, eslint (0 errors, 129 warnings); `design/test_design.py`
   passes; 360px Playwright scans of all non-admin routes report no horizontal overflow and only the
   intended overlaps (favourite button on card art, password toggles); Flutter analyze clean,

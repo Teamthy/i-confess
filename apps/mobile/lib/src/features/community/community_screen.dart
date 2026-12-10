@@ -4,7 +4,6 @@ import 'package:iconfess_api/iconfess_api.dart';
 
 import '../../core/di/providers.dart';
 import '../../core/error/error_mapper.dart';
-import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
 
@@ -29,7 +28,6 @@ class CommunityScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final surfaces = AppSurfaces.of(context);
     return DefaultTabController(
       length: 2,
       child: AppScaffold(
