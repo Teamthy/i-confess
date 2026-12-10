@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 )
 
 // Engine names a TTS engine family.
@@ -178,6 +179,13 @@ type Error struct {
 	Class  ErrorClass
 	Engine Engine
 	Msg    string
+	// Busy marks a worker that is healthy but already rendering (HTTP 503
+	// with Retry-After, or 429). It is transient, but it is a capacity
+	// signal rather than a fault: ResilientProvider waits and retries it and
+	// never counts it against the worker's circuit breaker.
+	Busy bool
+	// RetryAfter is the worker's own hint, when it sent one.
+	RetryAfter time.Duration
 }
 
 func (e *Error) Error() string { return fmt.Sprintf("%s %s error: %s", e.Engine, e.Class, e.Msg) }

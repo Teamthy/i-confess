@@ -299,3 +299,67 @@ This file. `docs/PROJECT-STATUS.md` updated.
   worker.
 - **C-5** `commercial_use` and `marketing_allowed` are now storable, but no
   surface sets them except the rights API. Admin UI is PHASE 40.
+
+---
+
+## Appendix — Production hardening and media intake (2026-12-10)
+
+### Worker pools under load (`internal/voiceengine/resilience.go`)
+
+Each GPU worker renders one request at a time and answers a second with an
+immediate 503 "synthesis worker busy". The Go queue runs `QUEUE_WORKERS`
+goroutines per backend replica and never knew which engine a job would hit. A
+batch against a one-GPU pool therefore turned most renders into busy refusals.
+Each refusal used up one of four queue attempts and counted as an
+infrastructure fault, which let the orchestrator substitute a fallback engine
+for a voice that was only busy. Separately, `/v1/capabilities` (called while
+planning every request, including interactive ones) inherited the five-minute
+synthesis timeout, so a hung worker held a listener's request for five minutes.
+Nothing bounded a whole render either: primary plus fallbacks could run past
+`JOB_STALE_AFTER_MINUTES`, and the stale-claim sweep would then hand it to a
+second worker and render it twice.
+
+`buildVoiceOrchestrator` now wraps every pool in a `ResilientProvider`:
+
+| Concern | Behaviour | Setting |
+|---|---|---|
+| Bulkhead | at most N renders per pool from this process; extra renders wait | `VOICE_ENGINE_CONCURRENCY`, `VOICE_ENGINE_<NAME>_CONCURRENCY` |
+| Busy worker | 503 + `Retry-After` (or 429) is `Error.Busy`; retried with jittered backoff inside the wait budget; never counted as a fault | `VOICE_ENGINE_BUSY_WAIT_SECONDS` (120) |
+| Circuit breaker | opens after N consecutive transient/GPU faults; refuses fast (transient) while open, including at planning; one probe after the cooldown | `VOICE_ENGINE_BREAKER_THRESHOLD` (5), `VOICE_ENGINE_BREAKER_COOLDOWN_SECONDS` (30) |
+| Control timeout | capabilities and health bounded separately from synthesis | `VOICE_ENGINE_CONTROL_TIMEOUT_SECONDS` (10) |
+| Synthesis timeout | per-call HTTP timeout, default unchanged at 5 min | `VOICE_ENGINE_TIMEOUT_SECONDS` |
+| Job deadline | one render including fallbacks; overrun is transient (queue retries) and the generation goes back to QUEUED | `VOICE_JOB_TIMEOUT_SECONDS` (720, lowered automatically below the stale threshold) |
+
+Streams hold their slot until the body is closed, because the worker holds its
+GPU for the whole stream. Content, rights, identity and caller-cancellation
+errors never touch the breaker. The worker now sends `Retry-After: 1` on its
+busy answer; older workers are recognised by the message.
+
+`GET /v1/admin/voice-metrics` gains `engines` (breaker state, capacity,
+in-flight, waiting, busy retries, capacity timeouts, short-circuits, breaker
+openings), and the Prometheus format gains the matching `icf_voice_engine_*`
+series.
+
+### Voice from existing media
+
+`POST /admin/voices/{id}/recordings` now also takes media the rights holder
+already has, such as sermon videos, podcast episodes and broadcast files:
+`.mp4 .mov .mkv .webm .mp3 .m4a .aac .ogg .opus`, alongside `.wav`/`.flac`. The
+worker (`ingest.decode_media`) extracts the first audio track with ffmpeg at
+48 kHz mono and refuses a file with no audio track. It records
+`source_media: {container, lossy: true}` in the ingestion report, plus a
+`speaker_check_note` when no verified reference clip exists. Everything after
+that is the unchanged governed path: VAD → speaker check against the reference
+clip (this is what keeps an interviewer, choir or congregation out) → ASR draft
+→ human review with a verified transcript → frozen dataset → fine-tune or
+zero-shot → evaluation gate → promotion. Each step still requires the grant's
+capabilities and the source attestation. The attestation now reads "supplied by
+or for the rights holder (their originals, or their own export such as YouTube
+Studio), not downloaded from a platform by anyone else".
+
+What this does not do: download from YouTube or any other platform, or promise
+an identical voice. Lossy sources carry codec artefacts into training, so an
+original master is still better when one exists. Whether a trained model sounds
+like the minister is measured by the evaluation gate. Automated
+speaker-similarity scoring still needs a licensed speaker-embedding model
+(`voice-bench -scorer`), and until then a human blind test is the evidence.

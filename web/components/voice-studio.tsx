@@ -385,13 +385,18 @@ function RecordingsPanel({ voice }: { voice: MinisterVoice }) {
     <>
       {msg && <div className="adm-note">{msg}</div>}
       <section className="adm-card">
-        <div className="adm-card-head"><h3>Upload a licensed recording</h3></div>
+        <div className="adm-card-head"><h3>Upload a licensed recording or media</h3></div>
         <p className="small">
-          Only lossless WAV or FLAC supplied under a rights document on file. Never upload audio downloaded from YouTube or
-          other platforms; a source URL is recorded for provenance only.
+          Studio WAV or FLAC gives the cleanest voice. Existing media from the minister or their team also works: sermon
+          videos, podcast episodes or broadcast files (MP4, MOV, MKV, WebM, MP3, M4A, AAC, OGG, Opus). The audio track is
+          extracted, split into clips and checked against the voice&apos;s reference clip, so other speakers, choirs and
+          congregation are flagged before review. Add a reference clip first for media with more than one voice. The file
+          must come from the rights holder: their originals, or their own export (for example from YouTube Studio). Never
+          upload a copy someone else downloaded from a platform. A source URL is recorded for provenance only.
         </p>
         <form ref={form} onSubmit={upload} className="adm-toolbar">
-          <input className="adm-input" type="file" name="file" accept=".wav,.flac" required />
+          <input className="adm-input" type="file" name="file" required
+            accept=".wav,.flac,.mp3,.m4a,.aac,.ogg,.opus,.webm,.mp4,.mov,.mkv,audio/*,video/*" />
           <input className="adm-input" name="title" placeholder="Title" required />
           <input className="adm-input" name="rightsDocumentId" placeholder="Rights document ID" required />
           <select className="adm-input" name="sourceType" aria-label="Source type">
@@ -403,7 +408,7 @@ function RecordingsPanel({ voice }: { voice: MinisterVoice }) {
           <input className="adm-input" name="sourceUrl" placeholder="Source URL (provenance only)" />
           <label className="adm-check"><input type="checkbox" name="processingPermission" defaultChecked /> Processing permitted</label>
           <label className="adm-check"><input type="checkbox" name="trainingAllowed" /> Training permitted</label>
-          <label className="adm-check"><input type="checkbox" name="sourceAttestation" required /> Supplied under the rights document, not downloaded</label>
+          <label className="adm-check"><input type="checkbox" name="sourceAttestation" required /> Supplied by or for the rights holder under the rights document, not downloaded from a platform by anyone else</label>
           <button className="btn btn-primary btn-sm" disabled={busy}>{busy ? "Uploading…" : "Upload"}</button>
         </form>
       </section>
@@ -420,7 +425,9 @@ function RecordingsPanel({ voice }: { voice: MinisterVoice }) {
                   <td>{statusPill(r.status)}{r.error && <small>{r.error}</small>}</td>
                   <td>{r.durationMs ? fmtSecs(r.durationMs) : "—"}</td>
                   <td><small>{r.processingPermission ? "process" : "no processing"} · {r.trainingAllowed ? "train" : "no training"}</small></td>
-                  <td><small>{r.report ? `VAD ${String(r.report.vad)} · ASR ${String(r.report.asr)} · speaker ${String(r.report.speaker_check)}` : "—"}</small></td>
+                  <td><small>{r.report ? `VAD ${String(r.report.vad)} · ASR ${String(r.report.asr)} · speaker ${String(r.report.speaker_check)}` : "—"}
+                    {r.report?.source_media ? <><br />Lossy media source ({String((r.report.source_media as { container?: string }).container)}): prefer an original master if one exists.</> : null}
+                    {r.report?.speaker_check_note ? <><br />{String(r.report.speaker_check_note)}</> : null}</small></td>
                   <td>{r.processingPermission && <button className="btn btn-ghost btn-sm" onClick={() => reingest(r.id)}>Re-ingest</button>}</td>
                 </tr>
               ))}
@@ -771,7 +778,7 @@ function PreviewPanel({ voice }: { voice: MinisterVoice }) {
         return;
       }
       await playStream(res, () => setState(`Playing. First audio after ${Math.round(performance.now() - t0)} ms.`), ac.signal);
-    } catch (e) {
+    } catch {
       if (!ac.signal.aborted) setState("The stream could not be played.");
     }
   };

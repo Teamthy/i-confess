@@ -47,6 +47,9 @@ var VoiceGenerationRule = ratelimit.Rule{Burst: 20, Window: time.Hour}
 // it, generation endpoints report 503 and read endpoints still work.
 func (h *Handler) SetVoiceOrchestrator(o *voiceengine.Orchestrator) { h.vorch = o }
 
+// SetVoiceJobTimeout bounds each queued render. See Handler.voiceJobTimeout.
+func (h *Handler) SetVoiceJobTimeout(d time.Duration) { h.voiceJobTimeout = d }
+
 // SetVoiceThresholds installs the empirically-set promotion thresholds.
 func (h *Handler) SetVoiceThresholds(t voiceeval.Thresholds) { h.vthresholds = t }
 
@@ -555,8 +558,18 @@ func (h *Handler) runVoiceGeneration(ctx context.Context, job *jobs.Job) error {
 	if err != nil {
 		return fail(voiceengine.ClassTransient, err)
 	}
-	plan, res, err := orch.Generate(ctx, grant, models, refs, req)
+	// The render alone is bounded; recording the outcome below uses the
+	// job's own context so a timed-out render can still be marked for retry.
+	rctx, cancelRender := ctx, context.CancelFunc(func() {})
+	if h.voiceJobTimeout > 0 {
+		rctx, cancelRender = context.WithTimeout(ctx, h.voiceJobTimeout)
+	}
+	plan, res, err := orch.Generate(rctx, grant, models, refs, req)
+	cancelRender()
 	if err != nil {
+		if ctx.Err() == nil && errors.Is(rctx.Err(), context.DeadlineExceeded) {
+			err = &voiceengine.Error{Class: voiceengine.ClassTransient, Msg: fmt.Sprintf("render exceeded the %s job deadline: %v", h.voiceJobTimeout, err)}
+		}
 		return fail(voiceengine.Classify(err), err)
 	}
 	// Use the decision for the actual renderer, not the enqueue-time grant.

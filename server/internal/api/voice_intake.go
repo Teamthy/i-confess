@@ -30,6 +30,18 @@ const (
 	JobVoiceTrainPoll   = "voice.train.poll"
 )
 
+// recordingExtensions are the source formats intake accepts. Lossless masters
+// are preferred; existing media a rights holder already has (sermon videos,
+// podcast episodes, broadcast files) is accepted too. The worker extracts the
+// first audio track with ffmpeg and records the source as lossy in the
+// ingestion report, and every segment still goes through the speaker check
+// and human review before it can enter a dataset.
+var recordingExtensions = map[string]bool{
+	".wav": true, ".flac": true,
+	".mp3": true, ".m4a": true, ".aac": true, ".ogg": true, ".opus": true,
+	".webm": true, ".mp4": true, ".mov": true, ".mkv": true,
+}
+
 // MaxRecordingBytes bounds one uploaded source recording.
 const MaxRecordingBytes = 512 << 20
 
@@ -125,8 +137,9 @@ func (h *Handler) adminUploadRecording(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
-	if ext := strings.ToLower(path.Ext(hdr.Filename)); ext != ".wav" && ext != ".flac" {
-		httpx.WriteError(w, http.StatusBadRequest, "recordings must be lossless .wav or .flac")
+	ext := strings.ToLower(path.Ext(hdr.Filename))
+	if !recordingExtensions[ext] {
+		httpx.WriteError(w, http.StatusBadRequest, "recordings must be .wav or .flac, or existing media from the rights holder (.mp3, .m4a, .aac, .ogg, .opus, .webm, .mp4, .mov, .mkv)")
 		return
 	}
 	data, err := io.ReadAll(f)
@@ -144,14 +157,17 @@ func (h *Handler) adminUploadRecording(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Explicit confirmation that the file was supplied by or for the rights
-	// holder - not downloaded from a platform whose terms forbid it.
+	// holder - their original files, or their own export of media they
+	// published (for example from YouTube Studio) - and not taken from a
+	// platform by anyone else, whose terms forbid it and whose copy carries
+	// no consent.
 	if r.FormValue("sourceAttestation") != "true" {
-		httpx.WriteError(w, http.StatusBadRequest, "sourceAttestation is required: confirm the file was supplied under the rights document, not downloaded from a platform")
+		httpx.WriteError(w, http.StatusBadRequest, "sourceAttestation is required: confirm the file was supplied by or for the rights holder under the rights document, not downloaded from a platform by anyone else")
 		return
 	}
 	sum := sha256.Sum256(data)
 	sha := hex.EncodeToString(sum[:])
-	key := fmt.Sprintf("voice-private/voices/%s/recordings/%s%s", voiceID, sha, strings.ToLower(path.Ext(hdr.Filename)))
+	key := fmt.Sprintf("voice-private/voices/%s/recordings/%s%s", voiceID, sha, ext)
 	_, actor := actorOf(r)
 	lang := r.FormValue("language")
 	if lang == "" {

@@ -23,10 +23,12 @@ import (
 // fakeIntakeWorker implements /v1/ingest, /v1/train* and /v1/synthesize/stream.
 type fakeIntakeWorker struct {
 	ingests atomic.Int32
-	polls   atomic.Int32
-	trained atomic.Value // TrainRequest
-	cancels atomic.Int32
-	next    http.Handler
+	// lastAudioKey is the recording key the API asked the worker to ingest.
+	lastAudioKey atomic.Value
+	polls        atomic.Int32
+	trained      atomic.Value // TrainRequest
+	cancels      atomic.Int32
+	next         http.Handler
 }
 
 func (f *fakeIntakeWorker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -35,6 +37,7 @@ func (f *fakeIntakeWorker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.ingests.Add(1)
 		var req voiceengine.IngestRequest
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		f.lastAudioKey.Store(req.AudioKey)
 		var segs []voicedata.Segment
 		snr := 34.0
 		for i := 0; i < 12; i++ {
@@ -111,10 +114,18 @@ func newIntakeHarness(t *testing.T) (*voicePlatformHarness, *fakeIntakeWorker) {
 
 func (h *voicePlatformHarness) upload(t *testing.T, voiceID string, fields map[string]string) *httptest.ResponseRecorder {
 	t.Helper()
+	return h.uploadNamed(t, voiceID, "sermon.wav", fields)
+}
+
+func (h *voicePlatformHarness) uploadNamed(t *testing.T, voiceID, filename string, fields map[string]string) *httptest.ResponseRecorder {
+	t.Helper()
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
-	fw, _ := mw.CreateFormFile("file", "sermon.wav")
+	fw, _ := mw.CreateFormFile("file", filename)
 	fw.Write(synthWAV(2))
+	if filename != "sermon.wav" {
+		fw.Write([]byte(filename)) // distinct bytes per file, as distinct media would be
+	}
 	for k, v := range fields {
 		mw.WriteField(k, v)
 	}
@@ -268,5 +279,35 @@ func TestTrainingRequiresZeroShotBaselineAndStopsOnRevocation(t *testing.T) {
 	got := h.must(t, 200, "GET", "/v1/admin/training-runs/"+run["id"].(string), nil, h.admin)["run"].(map[string]any)
 	if got["status"] != "FAILED" || fw.cancels.Load() != 1 || fw.polls.Load() != 0 {
 		t.Fatalf("run after suspension: %v cancels=%d polls=%d", got, fw.cancels.Load(), fw.polls.Load())
+	}
+}
+
+// Existing media from the rights holder (a sermon video, a podcast episode)
+// is accepted for intake alongside lossless masters; anything else is not.
+// The worker receives the original container and extracts the audio track.
+func TestIntakeAcceptsRightsHolderMedia(t *testing.T) {
+	h, fw := newIntakeHarness(t)
+	id := h.onboard(t)
+	fields := map[string]string{"sourceType": "authorized_archive", "title": "Sunday service video", "rightsDocumentId": h.docID,
+		"processingPermission": "true", "sourceAttestation": "true", "sourceUrl": "https://example.org/their-own-channel"}
+	for _, bad := range []string{"sermon.exe", "sermon.txt", "sermon"} {
+		if rec := h.uploadNamed(t, id, bad, fields); rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s: %d", bad, rec.Code)
+		}
+	}
+	for i, name := range []string{"service.mp4", "episode.MP3", "talk.m4a"} {
+		fields["title"] = name
+		rec := h.uploadNamed(t, id, name, fields)
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("%s: %d %s", name, rec.Code, rec.Body.String())
+		}
+		h.drain(t)
+		if fw.ingests.Load() != int32(i+1) {
+			t.Fatalf("%s: ingests=%d", name, fw.ingests.Load())
+		}
+		ext := strings.ToLower(name[strings.LastIndex(name, "."):])
+		if key, _ := fw.lastAudioKey.Load().(string); !strings.HasSuffix(key, ext) {
+			t.Fatalf("%s: worker got key %q; the container extension tells it to decode media", name, key)
+		}
 	}
 }

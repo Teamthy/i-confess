@@ -184,17 +184,19 @@ def make_handler(engine: Engine, token: str, trainer: TrainingManager | None = N
         def log_message(self, fmt, *args):  # route through logging, never log bodies
             log.info("%s %s", self.address_string(), fmt % args)
 
-        def _json(self, code: int, obj: dict):
+        def _json(self, code: int, obj: dict, headers: dict | None = None):
             b = json.dumps(obj).encode()
             self.send_response(code)
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
             self.send_header("Content-Type", "application/json")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(b)))
             self.end_headers()
             self.wfile.write(b)
 
-        def _err(self, code: int, cls: str, msg: str):
-            self._json(code, {"error": {"class": cls, "message": msg}})
+        def _err(self, code: int, cls: str, msg: str, headers: dict | None = None):
+            self._json(code, {"error": {"class": cls, "message": msg}}, headers)
 
         def _authorized(self) -> bool:
             if not token:
@@ -229,7 +231,10 @@ def make_handler(engine: Engine, token: str, trainer: TrainingManager | None = N
             if not isinstance(req, dict) or req.get("expected_worker") != identity:
                 return self._err(409, "identity", "worker engine or checkpoint does not match the request")
             if not synthesis_slot.acquire(blocking=False):
-                return self._err(503, "transient", "synthesis worker busy")
+                # Retry-After marks this as capacity, not a fault: the API
+                # waits and retries instead of opening its circuit breaker or
+                # substituting a fallback engine for a voice that is only busy.
+                return self._err(503, "transient", "synthesis worker busy", {"Retry-After": "1"})
             try:
                 if self.path == "/v1/synthesize/stream":
                     return self._stream(req)  # hold the slot across all chunks
