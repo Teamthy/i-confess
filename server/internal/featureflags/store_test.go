@@ -4,15 +4,14 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Teamthy/i-confess/internal/db"
+	"github.com/Teamthy/i-confess/internal/db/dbtest"
 )
 
 func TestDBStoreLoadsSeedFlags(t *testing.T) {
-	dsn := "host=127.0.0.1 port=5432 user=iconfess dbname=postgres sslmode=disable"
-	dbt, err := db.Open(dsn)
-	if err != nil {
-		t.Skipf("cannot open test database: %v", err)
-	}
+	// A fresh, fully migrated database. This used to open the shared
+	// "postgres" database with a hard-coded DSN (no password) and passed or
+	// failed depending on whether something else had migrated it first.
+	dbt := dbtest.New(t)
 
 	ctx := context.Background()
 	s := NewDBStore(ctx, dbt)
