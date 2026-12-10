@@ -33,13 +33,20 @@ abstract final class AppTheme {
   /// Discovery mode. Follows the system brightness, because browsing at night
   /// should not be blinding.
   static ThemeData discovery(Brightness brightness) =>
-      brightness == Brightness.dark ? _build(_darkPalette, Brightness.dark) : _build(_lightPalette, Brightness.light);
+      brightness == Brightness.dark
+      ? _build(_darkPalette, Brightness.dark)
+      : _build(_lightPalette, Brightness.light);
 
   /// Immersive mode. Always dark: the point is that the interface recedes, and a
   /// white player screen at 11pm defeats the purpose.
-  static ThemeData immersive() => _build(_darkPalette, Brightness.dark, immersive: true);
+  static ThemeData immersive() =>
+      _build(_darkPalette, Brightness.dark, immersive: true);
 
-  static ThemeData _build(_Palette p, Brightness brightness, {bool immersive = false}) {
+  static ThemeData _build(
+    _Palette p,
+    Brightness brightness, {
+    bool immersive = false,
+  }) {
     final scheme = ColorScheme(
       brightness: brightness,
       primary: p.primary,
@@ -75,16 +82,23 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(IConfess.radiusLg),
+          borderRadius: BorderRadius.circular(IConfess.radiusXl),
           side: BorderSide(color: p.border),
         ),
+      ),
+      // Android gets the current fade-forwards transition; iOS keeps its
+      // native slide, which is already the platform default.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        },
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: p.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: IConfess.space4,
-          vertical: IConfess.space3,
+          vertical: IConfess.space4,
         ),
         border: _inputBorder(p.border),
         enabledBorder: _inputBorder(p.border),
@@ -101,9 +115,10 @@ abstract final class AppTheme {
           // it.
           minimumSize: const Size(0, 52),
           textStyle: IConfess.subheading.copyWith(fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(IConfess.radiusMd),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: IConfess.space6),
+          // Pill, like every button on the web: one shape language across
+          // the site, the web app and the phone.
+          shape: const StadiumBorder(),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -111,9 +126,8 @@ abstract final class AppTheme {
           foregroundColor: p.textPrimary,
           minimumSize: const Size(0, 52),
           side: BorderSide(color: p.border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(IConfess.radiusMd),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: IConfess.space6),
+          shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -121,13 +135,59 @@ abstract final class AppTheme {
           foregroundColor: p.primary,
           // A text button still has to be tappable with a thumb.
           minimumSize: const Size(0, 44),
+          shape: const StadiumBorder(),
         ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: p.textPrimary,
+          minimumSize: const Size(44, 44),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(horizontal: IConfess.space4),
+        iconColor: p.textSecondary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(IConfess.radiusLg),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.surfaceRaised,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: p.border,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(IConfess.radiusXl),
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.surfaceRaised,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(IConfess.radiusXl),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? p.onPrimary
+              : p.textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? p.primary : p.surface,
+        ),
+        trackOutlineColor: WidgetStatePropertyAll(p.border),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: p.surface,
         selectedColor: p.primary,
         side: BorderSide(color: p.border),
-        labelStyle: IConfess.bodySm,
+        labelStyle: IConfess.bodySm.copyWith(color: p.textPrimary),
+        secondaryLabelStyle: IConfess.bodySm.copyWith(color: p.onPrimary),
+        checkmarkColor: p.onPrimary,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(IConfess.radiusFull),
         ),
@@ -145,34 +205,54 @@ abstract final class AppTheme {
         contentTextStyle: IConfess.bodySm.copyWith(color: p.textPrimary),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(IConfess.radiusMd),
+          borderRadius: BorderRadius.circular(IConfess.radiusLg),
           side: BorderSide(color: p.border),
         ),
       ),
       // Elevation is kept to a hairline. The design language is flat surface,
       // subtle border, then a very soft shadow — never a drop shadow doing the
       // work of a hierarchy that layout should be doing.
-      extensions: const [AppSurfaces.paletteToken],
+      // Each theme carries its own palette. A single shared constant here meant
+      // every widget reading `AppSurfaces.of` got light-mode colours in dark
+      // mode (dark navy text on a dark background).
+      extensions: [
+        AppSurfaces(
+          background: p.background,
+          surface: p.surface,
+          surfaceRaised: p.surfaceRaised,
+          border: p.border,
+          textPrimary: p.textPrimary,
+          textSecondary: p.textSecondary,
+          textDisabled: p.textDisabled,
+          primary: p.primary,
+          onPrimary: p.onPrimary,
+          danger: p.danger,
+          warning: p.warning,
+          success: p.success,
+          playerBackground: p.playerBackground,
+        ),
+      ],
     );
   }
 
-  static OutlineInputBorder _inputBorder(Color color, {double width = 1}) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(IConfess.radiusMd),
+  static OutlineInputBorder _inputBorder(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IConfess.radiusLg),
         borderSide: BorderSide(color: color, width: width),
       );
 
   static TextTheme _textTheme(_Palette p) => TextTheme(
-        displayLarge: IConfess.display.copyWith(color: p.textPrimary),
-        headlineMedium: IConfess.heading.copyWith(color: p.textPrimary),
-        titleLarge: IConfess.subheading.copyWith(color: p.textPrimary),
-        // Body copy is the serif: this is a product about spoken words, and the
-        // confessions are read as much as they are heard.
-        bodyLarge: IConfess.body.copyWith(color: p.textPrimary),
-        bodyMedium: IConfess.bodySm.copyWith(color: p.textPrimary),
-        bodySmall: IConfess.caption.copyWith(color: p.textSecondary),
-        labelLarge: IConfess.label.copyWith(color: p.textSecondary),
-        labelSmall: IConfess.label.copyWith(color: p.textDisabled),
-      );
+    displayLarge: IConfess.display.copyWith(color: p.textPrimary),
+    headlineMedium: IConfess.heading.copyWith(color: p.textPrimary),
+    titleLarge: IConfess.subheading.copyWith(color: p.textPrimary),
+    // Body copy is the serif: this is a product about spoken words, and the
+    // confessions are read as much as they are heard.
+    bodyLarge: IConfess.body.copyWith(color: p.textPrimary),
+    bodyMedium: IConfess.bodySm.copyWith(color: p.textPrimary),
+    bodySmall: IConfess.caption.copyWith(color: p.textSecondary),
+    labelLarge: IConfess.label.copyWith(color: p.textSecondary),
+    labelSmall: IConfess.label.copyWith(color: p.textDisabled),
+  );
 }
 
 /// Per-theme semantic colours, so a widget can ask for "the danger colour"
@@ -250,22 +330,21 @@ class AppSurfaces extends ThemeExtension<AppSurfaces> {
     Color? warning,
     Color? success,
     Color? playerBackground,
-  }) =>
-      AppSurfaces(
-        background: background ?? this.background,
-        surface: surface ?? this.surface,
-        surfaceRaised: surfaceRaised ?? this.surfaceRaised,
-        border: border ?? this.border,
-        textPrimary: textPrimary ?? this.textPrimary,
-        textSecondary: textSecondary ?? this.textSecondary,
-        textDisabled: textDisabled ?? this.textDisabled,
-        primary: primary ?? this.primary,
-        onPrimary: onPrimary ?? this.onPrimary,
-        danger: danger ?? this.danger,
-        warning: warning ?? this.warning,
-        success: success ?? this.success,
-        playerBackground: playerBackground ?? this.playerBackground,
-      );
+  }) => AppSurfaces(
+    background: background ?? this.background,
+    surface: surface ?? this.surface,
+    surfaceRaised: surfaceRaised ?? this.surfaceRaised,
+    border: border ?? this.border,
+    textPrimary: textPrimary ?? this.textPrimary,
+    textSecondary: textSecondary ?? this.textSecondary,
+    textDisabled: textDisabled ?? this.textDisabled,
+    primary: primary ?? this.primary,
+    onPrimary: onPrimary ?? this.onPrimary,
+    danger: danger ?? this.danger,
+    warning: warning ?? this.warning,
+    success: success ?? this.success,
+    playerBackground: playerBackground ?? this.playerBackground,
+  );
 
   @override
   AppSurfaces lerp(covariant AppSurfaces? other, double t) {

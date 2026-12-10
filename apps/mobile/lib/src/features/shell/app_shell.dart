@@ -22,50 +22,69 @@ class AppShell extends StatelessWidget {
     final surfaces = AppSurfaces.of(context);
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: DecoratedBox(
-        // Keyed so tests can scope "the tab targets" to the bar now that real
-        // screens (home) contribute their own InkWells to the tree.
-        key: const ValueKey('app-shell-bar'),
-        decoration: BoxDecoration(
-          color: surfaces.surfaceRaised,
-          border: Border(top: BorderSide(color: surfaces.border)),
+      // A floating dock, matching the web app's mobile layout: rounded, lifted
+      // off the edge, with the selected tab marked by a soft pill.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(
+          IConfess.space3,
+          0,
+          IConfess.space3,
+          IConfess.space3,
         ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 64,
-            child: Row(
-              children: [
-                _Tab(
-                  index: 0,
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home_rounded,
-                  label: 'Home',
-                  shell: navigationShell,
-                ),
-                _Tab(
-                  index: 1,
-                  icon: Icons.explore_outlined,
-                  activeIcon: Icons.explore_rounded,
-                  label: 'Explore',
-                  shell: navigationShell,
-                ),
-                const _ConfessAction(index: 2),
-                _Tab(
-                  index: 3,
-                  icon: Icons.insights_outlined,
-                  activeIcon: Icons.insights_rounded,
-                  label: 'Activity',
-                  shell: navigationShell,
-                ),
-                _Tab(
-                  index: 4,
-                  icon: Icons.person_outline,
-                  activeIcon: Icons.person_rounded,
-                  label: 'Me',
-                  shell: navigationShell,
-                ),
-              ],
+        child: DecoratedBox(
+          // Keyed so tests can scope "the tab targets" to the bar now that real
+          // screens (home) contribute their own InkWells to the tree.
+          key: const ValueKey('app-shell-bar'),
+          decoration: BoxDecoration(
+            color: surfaces.surfaceRaised,
+            borderRadius: BorderRadius.circular(IConfess.radiusXl),
+            border: Border.all(color: surfaces.border),
+            boxShadow: [
+              BoxShadow(
+                color: IConfess.colorBrand900.withValues(alpha: 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(IConfess.radiusXl),
+            child: SizedBox(
+              height: 64,
+              child: Row(
+                children: [
+                  _Tab(
+                    index: 0,
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: 'Home',
+                    shell: navigationShell,
+                  ),
+                  _Tab(
+                    index: 1,
+                    icon: Icons.explore_outlined,
+                    activeIcon: Icons.explore_rounded,
+                    label: 'Explore',
+                    shell: navigationShell,
+                  ),
+                  const _ConfessAction(index: 2),
+                  _Tab(
+                    index: 3,
+                    icon: Icons.insights_outlined,
+                    activeIcon: Icons.insights_rounded,
+                    label: 'Activity',
+                    shell: navigationShell,
+                  ),
+                  _Tab(
+                    index: 4,
+                    icon: Icons.person_outline,
+                    activeIcon: Icons.person_rounded,
+                    label: 'Me',
+                    shell: navigationShell,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -101,7 +120,10 @@ class _Tab extends StatelessWidget {
         selected: selected,
         label: label,
         child: InkWell(
-          onTap: () => shell.goBranch(index, initialLocation: index == shell.currentIndex),
+          onTap: () => shell.goBranch(
+            index,
+            initialLocation: index == shell.currentIndex,
+          ),
           // 44pt is the practical minimum for a thumb; the bar is 64 tall so
           // there is room to be generous.
           child: SizedBox(
@@ -109,7 +131,23 @@ class _Tab extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(selected ? activeIcon : icon, size: 22, color: color),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  width: selected ? 52 : 40,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? surfaces.primary.withValues(alpha: 0.12)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(IConfess.radiusFull),
+                  ),
+                  child: Icon(
+                    selected ? activeIcon : icon,
+                    size: 22,
+                    color: color,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   label,
@@ -157,10 +195,26 @@ class _ConfessAction extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: selected ? surfaces.primary : surfaces.primary,
+                    // The brand gradient used by primary buttons on the web.
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [IConfess.colorBrand500, IConfess.colorBrand800],
+                    ),
                     shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: IConfess.colorBrand500.withValues(alpha: 0.4),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                  child: Icon(Icons.graphic_eq_rounded, color: surfaces.onPrimary, size: 22),
+                  child: const Icon(
+                    Icons.graphic_eq_rounded,
+                    color: IConfess.colorNeutral0,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(

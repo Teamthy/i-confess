@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Icon, Logo, SessionTile, EmptyState, PhoneMock } from "./ui";
+import { Icon, Logo, Mark, SessionTile, EmptyState, PhoneMock } from "./ui";
 import { ConfTile, PlayBtn, PlayChip, PlaySessionBtn, FavBtn, ShareBtn, MixBtn, RadioBtn, SnippetBtn, Annotations } from "./islands";
 import { TCard } from "./marketing";
 import { useApp, mutate, track } from "@/lib/store";
@@ -130,11 +130,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link className="side-gear" href="/app/profile" aria-label="Profile and settings"><Icon n="gear" s={16} /></Link>
         </div>
       </aside>
-      <main className="app-main">{children}</main>
+      <main className="app-main">
+        {/* Phone and tablet layout: the sidebar is hidden, so the brand,
+            search and notifications live in a sticky glass bar instead. */}
+        <div className="app-mobilebar">
+          <Link className="logo" href="/app" aria-label="I CONFESS app home"><Mark /><span className="lw"><b>I CONFESS</b></span></Link>
+          <div className="amb-actions">
+            <button className="icon-btn" onClick={openSearch} aria-label="Search" title="Search"><Icon n="search" s={17} /></button>
+            <Link className="icon-btn" href="/app/notifications" aria-label="Notifications" title="Notifications"><Icon n="bell" s={17} /></Link>
+          </div>
+        </div>
+        {children}
+      </main>
       <div className="bottom-nav"><nav aria-label="App primary">
         {BOTTOM.map(([h, ic, l]) => l === "Create"
           ? <Link key={h} href={h} aria-label="Create"><span className="create-btn"><Icon n="plus" s={18} /></span>{l}</Link>
-          : <Link key={h} href={h} aria-current={path === h ? "page" : undefined}><Icon n={ic} s={18} />{l}</Link>)}
+          : <Link key={h} href={h} aria-current={current(h) ? "page" : undefined}><Icon n={ic} s={18} />{l}</Link>)}
       </nav></div>
     </div>
   );
@@ -304,6 +315,27 @@ function HomeRoutines() {
   );
 }
 
+/** Streak, saved words and listening history at a glance, each a link to its page. */
+function PracticeStrip() {
+  const st = useApp();
+  const listened = new Set(st.history.map((h) => new Date(h.at).toDateString())).size;
+  const stats: [string, string, string, string, boolean][] = [
+    ["/app/streaks", "spark", `${st.streak.count}`, "day streak", true],
+    ["/app/favorites", "heart", `${st.favs.length}`, "saved", false],
+    ["/app/history", "clock", `${listened}`, listened === 1 ? "day listened" : "days listened", false],
+  ];
+  return (
+    <nav className="practice-strip" aria-label="Your practice at a glance">
+      {stats.map(([href, ic, n, label, lead]) => (
+        <Link key={href} href={href} className={"pstat" + (lead ? " lead" : "")}>
+          <span className="pstat-ic" aria-hidden="true"><Icon n={ic} s={18} /></span>
+          <span><b>{n}</b><span>{label}</span></span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function AppHome() {
   const st = useApp(); const u = st.user!;
   const cont = st.history[0] ? confBySlug(st.history[0].slug) : null;
@@ -317,6 +349,7 @@ function AppHome() {
         <Link className="icon-btn" href="/app/notifications" aria-label="Notifications" title="Notifications"><Icon n="bell" s={17} /></Link>
       </div>
       <Head title={`${greet()}, ${u.name.split(" ")[0]}.`} sub="What do you want to return to today?" />
+      <PracticeStrip />
       <TrialCard compact />
       <HandoffCard />
       <div className="app-section"><div className="section-head"><h3>Morning Mix</h3><Link className="textlink" href="/app/recommendations">Why? <Icon n="arrow" s={12} /></Link></div>
