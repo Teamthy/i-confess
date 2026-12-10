@@ -709,5 +709,5 @@ func (h *Handler) Routes() http.Handler {
 	if h.latency == nil {
 		h.latency = NewRequestLatency()
 	}
-	return RequestIDMiddleware(tracing.Middleware(SecurityHeadersMiddleware(logRequests(mux, h.latency), h.isProd)))
+	return RequestIDMiddleware(tracing.Middleware(SecurityHeadersMiddleware(logRequests(mux, h.latency), h.isProd, h.corsOrigins)))
 }
