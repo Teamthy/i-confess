@@ -22,7 +22,27 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: type=semver,pattern={{version}}
-      - uses: docker/build-push-action@v6
+      # Scan before publishing. This used to push first and scan the pushed
+      # tag, so a release that failed the scan was already in the registry.
+      - name: Build for scanning (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: server
+          load: true
+          push: false
+          provenance: false
+          tags: iconfess:scan
+      # Pinned to a commit: this job holds a packages:write token, and
+      # trivy-action's tags were hijacked in March 2026 (CVE-2026-33634) to
+      # steal exactly that kind of secret. This SHA is v0.36.0.
+      - name: Scan image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: iconfess:scan
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+      - name: Publish
+        uses: docker/build-push-action@v6
         with:
           context: server
           push: true
@@ -30,8 +50,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
-      - uses: aquasecurity/trivy-action@master
-        with:
-          image-ref: ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.version }}
-          severity: CRITICAL,HIGH
-          exit-code: '1'

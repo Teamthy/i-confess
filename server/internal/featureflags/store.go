@@ -2,6 +2,8 @@ package featureflags
 
 import (
 	"context"
+	"database/sql"
+	"log"
 
 	"github.com/Teamthy/i-confess/internal/db"
 )
@@ -42,9 +44,15 @@ func NewDBStore(ctx context.Context, dbt *db.DB) *DBStore {
 	for rows.Next() {
 		var f Feature
 		var enabledInt int
-		if err := rows.Scan(&f.Key, &enabledInt, &f.RolloutPercent, &f.Platforms, &f.MinVersion); err != nil {
+		// min_version is nullable and NULL for every seeded flag. Scanning it
+		// into a string failed on every row, and the silent `continue` that
+		// followed dropped them all, so every feature read as disabled.
+		var minVersion sql.NullString
+		if err := rows.Scan(&f.Key, &enabledInt, &f.RolloutPercent, &f.Platforms, &minVersion); err != nil {
+			log.Printf("featureflags: skipping unreadable row: %v", err)
 			continue
 		}
+		f.MinVersion = minVersion.String
 		f.Enabled = enabledInt == 1
 		s.flags[f.Key] = f
 	}

@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/Teamthy/i-confess/internal/auth"
@@ -234,22 +235,44 @@ func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.U
 	})
 }
 
-// clientIP extracts the caller address for session metadata. It reads
-// X-Forwarded-For only because the service runs behind a trusted proxy; the
-// value is descriptive metadata for the security screen and is never used for
-// an authorization decision.
+// trustedProxyHops is how many reverse proxies in front of the service append
+// to X-Forwarded-For (ingress-nginx in production: 1). Set from
+// TRUSTED_PROXY_HOPS through Handler.SetTrustedProxyHops.
+var trustedProxyHops = func() *atomic.Int32 { v := new(atomic.Int32); v.Store(1); return v }()
+
+// clientIP is the caller address used for per-IP rate limits on the auth
+// endpoints and for session and audit metadata.
+//
+// X-Forwarded-For is client-controlled except for the entries our own proxies
+// append, which are on the right. Taking the leftmost entry (as this used to)
+// let anyone pick a fresh "IP" per request and walk straight past the login
+// and password-reset limits. So: the header is read only when the direct peer
+// is a private or loopback address (i.e. one of our proxies), and the entry
+// taken is the one written by the outermost trusted proxy.
 func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		if i := strings.IndexByte(xff, ','); i > 0 {
-			return strings.TrimSpace(xff[:i])
-		}
-		return strings.TrimSpace(xff)
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	peer, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		peer = r.RemoteAddr
 	}
-	return host
+	hops := int(trustedProxyHops.Load())
+	xff := r.Header.Get("X-Forwarded-For")
+	if hops == 0 || xff == "" || !isProxyPeer(peer) {
+		return peer
+	}
+	parts := strings.Split(xff, ",")
+	i := len(parts) - hops
+	if i < 0 {
+		i = 0
+	}
+	if ip := strings.TrimSpace(parts[i]); net.ParseIP(ip) != nil {
+		return ip
+	}
+	return peer
+}
+
+func isProxyPeer(addr string) bool {
+	ip := net.ParseIP(addr)
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate())
 }
 
 func (h *Handler) me(w http.ResponseWriter, r *http.Request) {

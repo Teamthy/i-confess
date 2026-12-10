@@ -161,6 +161,8 @@ func main() {
 		log.Fatalf("bible provider configuration: unsupported BIBLE_PROVIDER %q (choose local or helloao)", os.Getenv("BIBLE_PROVIDER"))
 	}
 	h.SetProduction(cfg.IsProduction())
+	h.SetCORSOrigins(cfg.CORSAllowedOrigins)
+	h.SetTrustedProxyHops(cfg.TrustedProxyHops)
 	h.BuildEngine()
 	h.SetSigner(objStore)
 
