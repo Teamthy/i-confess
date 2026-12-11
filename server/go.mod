@@ -2,6 +2,9 @@ module github.com/Teamthy/i-confess
 
 go 1.26.0
 
+// Minimum toolchain: go1.26.12 fixes GO-2026-7049, -7051 and -7052 (net/http).
+toolchain go1.26.12
+
 require (
 	github.com/anthropics/anthropic-sdk-go/v2 v2.15.0
 	github.com/aws/aws-sdk-go-v2 v1.48.2

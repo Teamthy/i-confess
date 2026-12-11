@@ -77,6 +77,12 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: ${{ matrix.go-version }}
+          # Without this, setup-go accepts whatever 1.26.x the runner image
+          # already has. On 2026-12-10 that was go1.26.11, a day after
+          # go1.26.12 fixed GO-2026-7049/7051/7052 in net/http, so
+          # govulncheck went red on every PR. The vulnerability gate needs
+          # the newest patch, not the cached one.
+          check-latest: true
           cache: true
           cache-dependency-path: server/go.sum
 
