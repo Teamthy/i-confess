@@ -70,26 +70,26 @@ abstract final class IConfess {
   static const Color colorSemanticDangerDark = Color(0xFFE8776E);
   static const Color colorSemanticInfoLight = Color(0xFF3A6EA5);
   static const Color colorSemanticInfoDark = Color(0xFF7FAEDC);
-  static const Color themeDarkBackground = Color(0xFF0A0E0D);
-  static const Color themeDarkSurface = Color(0xFF141918);
-  static const Color themeDarkSurfaceRaised = Color(0xFF212927);
-  static const Color themeDarkBorder = Color(0xFF333C3A);
-  static const Color themeDarkTextPrimary = Color(0xFFE9EDEC);
-  static const Color themeDarkTextSecondary = Color(0xFF8A9591);
-  static const Color themeDarkTextDisabled = Color(0xFF4B5654);
+  static const Color themeDarkBackground = Color(0xFF0B1230);
+  static const Color themeDarkSurface = Color(0xFF0E1638);
+  static const Color themeDarkSurfaceRaised = Color(0xFF1B2450);
+  static const Color themeDarkBorder = Color(0xFF2A3565);
+  static const Color themeDarkTextPrimary = Color(0xFFE9ECF7);
+  static const Color themeDarkTextSecondary = Color(0xFF9AA3C2);
+  static const Color themeDarkTextDisabled = Color(0xFF8A94B8);
   static const Color themeDarkPrimary = Color(0xFF7288C4);
   static const Color themeDarkPrimaryStrong = Color(0xFFA3B3DA);
-  static const Color themeDarkOnPrimary = Color(0xFF0A0E0D);
+  static const Color themeDarkOnPrimary = Color(0xFF00072D);
   static const Color themeDarkSuccess = Color(0xFF4BB590);
   static const Color themeDarkWarning = Color(0xFFD9A441);
   static const Color themeDarkDanger = Color(0xFFE8776E);
   static const Color themeDarkInfo = Color(0xFF7FAEDC);
   static const Color themeDarkPlayerBackground = Color(0xFF00072D);
   static const Color themeLightBackground = Color(0xFFFFFFFF);
-  static const Color themeLightSurface = Color(0xFFF5F7F6);
+  static const Color themeLightSurface = Color(0xFFEBF2FA);
   static const Color themeLightSurfaceRaised = Color(0xFFFFFFFF);
-  static const Color themeLightBorder = Color(0xFFD3DAD8);
-  static const Color themeLightTextPrimary = Color(0xFF141918);
+  static const Color themeLightBorder = Color(0xFFD3DDEF);
+  static const Color themeLightTextPrimary = Color(0xFF00072D);
   static const Color themeLightTextSecondary = Color(0xFF4B5654);
   static const Color themeLightTextDisabled = Color(0xFF8A9591);
   static const Color themeLightPrimary = Color(0xFF0A2472);
@@ -120,16 +120,16 @@ abstract final class IConfess {
 }
 
 abstract final class IConfessDark {
-  static const Color background = Color(0xFF0A0E0D);
-  static const Color surface = Color(0xFF141918);
-  static const Color surfaceRaised = Color(0xFF212927);
-  static const Color border = Color(0xFF333C3A);
-  static const Color textPrimary = Color(0xFFE9EDEC);
-  static const Color textSecondary = Color(0xFF8A9591);
-  static const Color textDisabled = Color(0xFF4B5654);
+  static const Color background = Color(0xFF0B1230);
+  static const Color surface = Color(0xFF0E1638);
+  static const Color surfaceRaised = Color(0xFF1B2450);
+  static const Color border = Color(0xFF2A3565);
+  static const Color textPrimary = Color(0xFFE9ECF7);
+  static const Color textSecondary = Color(0xFF9AA3C2);
+  static const Color textDisabled = Color(0xFF8A94B8);
   static const Color primary = Color(0xFF7288C4);
   static const Color primaryStrong = Color(0xFFA3B3DA);
-  static const Color onPrimary = Color(0xFF0A0E0D);
+  static const Color onPrimary = Color(0xFF00072D);
   static const Color success = Color(0xFF4BB590);
   static const Color warning = Color(0xFFD9A441);
   static const Color danger = Color(0xFFE8776E);
@@ -139,10 +139,10 @@ abstract final class IConfessDark {
 
 abstract final class IConfessLight {
   static const Color background = Color(0xFFFFFFFF);
-  static const Color surface = Color(0xFFF5F7F6);
+  static const Color surface = Color(0xFFEBF2FA);
   static const Color surfaceRaised = Color(0xFFFFFFFF);
-  static const Color border = Color(0xFFD3DAD8);
-  static const Color textPrimary = Color(0xFF141918);
+  static const Color border = Color(0xFFD3DDEF);
+  static const Color textPrimary = Color(0xFF00072D);
   static const Color textSecondary = Color(0xFF4B5654);
   static const Color textDisabled = Color(0xFF8A9591);
   static const Color primary = Color(0xFF0A2472);

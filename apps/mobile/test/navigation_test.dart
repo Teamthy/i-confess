@@ -40,6 +40,14 @@ Future<void> pumpApp(WidgetTester tester, AuthState state) async {
   await tester.pumpAndSettle();
 }
 
+/// A dock tab, by the label it announces to a screen reader.
+Finder _tab(String label) => find.descendant(
+      of: find.byKey(const ValueKey('app-shell-bar')),
+      matching: find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == label,
+      ),
+    );
+
 void main() {
   group('route table', () {
     test('declares every operation the product needs', () {
@@ -128,8 +136,9 @@ void main() {
         (tester) async {
       await pumpApp(tester, const AuthState.signedIn(userId: 'u1'));
 
+      // The dock is icons only; each tab is found by the name it announces.
       for (final label in ['Home', 'Explore', 'Activity', 'Me']) {
-        expect(find.text(label), findsWidgets, reason: '$label tab is missing');
+        expect(_tab(label), findsOneWidget, reason: '$label tab is missing');
       }
       // The centre action is labelled for what it does, not just "Confess",
       // because it is the primary action and a screen reader user needs the
@@ -139,14 +148,11 @@ void main() {
         (w) => w is Semantics && w.properties.label == 'Create a confession session',
       );
       expect(confessAction, findsOneWidget);
-      expect(find.text('Confess'), findsWidgets);
 
       // Every tab carries a label a screen reader can read.
       for (final label in ['Home', 'Explore', 'Activity', 'Me']) {
         expect(
-          find.byWidgetPredicate(
-            (w) => w is Semantics && w.properties.label == label,
-          ),
+          _tab(label),
           findsOneWidget,
           reason: '$label has no semantic label',
         );
@@ -176,7 +182,7 @@ void main() {
     testWidgets('tapping a tab switches branch', (tester) async {
       await pumpApp(tester, const AuthState.signedIn(userId: 'u1'));
 
-      await tester.tap(find.text('Activity').first);
+      await tester.tap(_tab('Activity'));
       await tester.pumpAndSettle();
       expect(find.text('Schedules'), findsOneWidget);
       expect(find.text('History'), findsOneWidget);

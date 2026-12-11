@@ -5,10 +5,10 @@ import 'package:iconfess_api/iconfess_api.dart';
 
 import '../../core/error/error_mapper.dart';
 import '../../core/routing/routes.dart';
-import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
 import '../../core/widgets/states.dart';
+import '../../core/widgets/wf.dart';
 import 'explore_providers.dart';
 
 /// One category's confessions.
@@ -52,7 +52,16 @@ class CategoryDetailScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final confession in list) ...[
-                _ConfessionRow(confession: confession),
+                WfRow(
+                  title: confession.title.isNotEmpty
+                      ? confession.title
+                      : confession.lead,
+                  subtitle: confession.title.isNotEmpty ? confession.lead : null,
+                  photo: categoryPhoto(categoryId),
+                  trailing: _IntensityDots(level: confession.intensity),
+                  onTap: () =>
+                      context.go(AppRoutes.confessionDetail(confession.id)),
+                ),
                 const SizedBox(height: IConfess.space3),
               ],
             ],
@@ -63,60 +72,6 @@ class CategoryDetailScreen extends ConsumerWidget {
   }
 }
 
-class _ConfessionRow extends StatelessWidget {
-  const _ConfessionRow({required this.confession});
-  final Confession confession;
-
-  @override
-  Widget build(BuildContext context) {
-    final surfaces = AppSurfaces.of(context);
-    return Material(
-      color: surfaces.surfaceRaised,
-      borderRadius: BorderRadius.circular(IConfess.radiusMd),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(IConfess.radiusMd),
-        onTap: () => context.go(AppRoutes.confessionDetail(confession.id)),
-        child: Padding(
-          padding: const EdgeInsets.all(IConfess.space4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      confession.title.isNotEmpty
-                          ? confession.title
-                          : confession.lead,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: IConfess.subheading
-                          .copyWith(color: surfaces.textPrimary),
-                    ),
-                    if (confession.title.isNotEmpty &&
-                        confession.lead.isNotEmpty)
-                      Text(
-                        confession.lead,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: IConfess.bodySm
-                            .copyWith(color: surfaces.textSecondary),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: IConfess.space3),
-              _IntensityDots(level: confession.intensity),
-              const SizedBox(width: IConfess.space1),
-              Icon(Icons.chevron_right_rounded,
-                  size: 20, color: surfaces.textSecondary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Intensity as filled dots, because a number beside a confession reads as a
 /// score, and these are not scores.

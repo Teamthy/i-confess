@@ -159,6 +159,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> with AuthFormState 
             enabled: !busy,
             onChanged: (_) => _clear(() => _confirmError = null),
           ),
+          TextButton.icon(
+            onPressed: busy ? null : _showPrivacy,
+            icon: const Icon(Icons.shield_outlined, size: 18),
+            label: const Text('What happens to my data?'),
+          ),
         ],
         bottom: Column(
           children: [
@@ -178,6 +183,36 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> with AuthFormState 
       ),
     );
   }
+
+  Future<void> _showPrivacy() => showAuthSheet<void>(
+        context,
+        icon: Icons.shield_outlined,
+        title: 'What you are agreeing to',
+        children: const [
+          SheetPoint(
+            lead: 'Your words stay private.',
+            text: 'Nothing you write or record is read by anyone unless you '
+                'submit it for community review.',
+          ),
+          SheetPoint(
+            lead: 'Product analytics only.',
+            text: 'Events like "a session started" help fix what is broken. '
+                'They are never advertising profiles.',
+          ),
+          SheetPoint(
+            lead: 'Leave any time.',
+            text: 'Export or delete everything from Settings. Deletion is complete.',
+          ),
+        ],
+        actions: [
+          Builder(
+            builder: (sheet) => PrimaryActionButton(
+              label: 'Got it',
+              onPressed: () => Navigator.of(sheet).pop(),
+            ),
+          ),
+        ],
+      );
 
   void _clear(void Function() clear) {
     if (!submitted) return;

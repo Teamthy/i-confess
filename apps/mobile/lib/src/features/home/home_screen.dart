@@ -6,8 +6,9 @@ import 'package:iconfess_api/iconfess_api.dart';
 import '../../core/routing/routes.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/category_card.dart';
+import '../../core/widgets/wf.dart';
 import '../../core/widgets/screen.dart';
+import 'home_hero.dart';
 import 'home_providers.dart';
 import 'trial_card.dart';
 
@@ -40,32 +41,29 @@ class HomeScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _Greeting(),
-          const SizedBox(height: IConfess.space6),
-          const TrialTodayCard(),
-          const _DailySessionCard(),
           const SizedBox(height: IConfess.space3),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              onPressed: () => context.push(AppRoutes.bible),
-              icon: const Icon(Icons.menu_book_outlined),
-              label: const Text('Open the Bible'),
-            ),
+          const HomeSearchRow(),
+          const SizedBox(height: IConfess.space4),
+          const HomeBanner(),
+          const SizedBox(height: IConfess.space5),
+          _RailHeader(
+            label: 'Browse by category',
+            action: 'See all',
+            onAction: () => context.go(AppRoutes.explore),
           ),
+          const SizedBox(height: IConfess.space3),
+          _CategoryCarousel(state: categories),
+          const TrialTodayCard(),
           if (live.isNotEmpty) ...[
-            const SizedBox(height: IConfess.space7),
+            const SizedBox(height: IConfess.space6),
             _RailHeader(label: 'Continue listening'),
             const SizedBox(height: IConfess.space3),
             _ContinueRail(sessions: live),
           ],
-          const SizedBox(height: IConfess.space7),
+          const SizedBox(height: IConfess.space6),
           _RecommendationsRail(state: recommendations),
-          const SizedBox(height: IConfess.space7),
-          _RailHeader(label: 'Browse by category'),
-          const SizedBox(height: IConfess.space3),
-          _CategoryCarousel(state: categories),
           if (activity.isNotEmpty) ...[
-            const SizedBox(height: IConfess.space7),
+            const SizedBox(height: IConfess.space6),
             _RailHeader(label: 'Recent activity'),
             const SizedBox(height: IConfess.space3),
             _ActivityRail(sessions: activity),
@@ -261,7 +259,6 @@ class _Greeting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surfaces = AppSurfaces.of(context);
     final hour = TimeOfDay.now().hour;
     final part = hour < 5
         ? 'Grace and peace'
@@ -271,80 +268,44 @@ class _Greeting extends StatelessWidget {
                 ? 'Good afternoon'
                 : 'Good evening';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(part, style: IConfess.heading.copyWith(color: surfaces.textPrimary)),
-        const SizedBox(height: IConfess.space1),
-        Text(
-          'Take a moment. Speak it aloud.',
-          style: IConfess.bodySm.copyWith(color: surfaces.textSecondary),
-        ),
-      ],
-    );
-  }
-}
-
-/// The one primary action on the screen: begin a session.
-///
-/// It routes to the confession builder rather than playing anything itself.
-/// The home never mints audio — that is the builder's job, and keeping the CTA
-/// a navigation means the home stays correct while the builder is still a
-/// placeholder.
-class _DailySessionCard extends ConsumerWidget {
-  const _DailySessionCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: IConfess.colorBrand500,
-        borderRadius: BorderRadius.circular(IConfess.radiusLg),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(IConfess.radiusLg),
-        onTap: () => context.go(AppRoutes.confess),
-        child: Padding(
-          padding: const EdgeInsets.all(IConfess.space5),
-          child: Row(
-            children: [
-              const Icon(Icons.graphic_eq_rounded, color: IConfess.colorNeutral0),
-              const SizedBox(width: IConfess.space4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Set aside a few minutes',
-                      style: IConfess.subheading.copyWith(color: IConfess.colorNeutral0),
-                    ),
-                    Text(
-                      'Build a session for the time you have.',
-                      style: IConfess.bodySm.copyWith(
-                        color: IConfess.colorNeutral0.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: IConfess.colorNeutral0),
-            ],
-          ),
-        ),
-      ),
-    );
+    return HomeTopBar(greeting: part);
   }
 }
 
 class _RailHeader extends StatelessWidget {
-  const _RailHeader({required this.label});
+  const _RailHeader({required this.label, this.action, this.onAction});
   final String label;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final surfaces = AppSurfaces.of(context);
-    return Text(label,
-        style: IConfess.subheading.copyWith(color: surfaces.textPrimary));
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: IConfess.subheading
+                .copyWith(color: surfaces.textPrimary, fontSize: 16),
+          ),
+        ),
+        if (action != null)
+          InkWell(
+            onTap: onAction,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+              child: Text(
+                action!,
+                style: IConfess.caption.copyWith(
+                  color: surfaces.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -354,22 +315,22 @@ class _CarouselPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surfaces = AppSurfaces.of(context);
-    // Card-sized blocks, so the rail does not jump when categories arrive.
-    return SizedBox(
-      height: categoryCardRailHeight,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: 3,
-        separatorBuilder: (_, _) => const SizedBox(width: IConfess.space3),
-        itemBuilder: (_, _) => Container(
-          width: categoryCardRailWidth,
-          decoration: BoxDecoration(
-            color: surfaces.surfaceRaised,
-            borderRadius: BorderRadius.circular(IConfess.radiusXl),
+    // Two card-sized blocks, so the grid does not jump when categories arrive.
+    return Row(
+      children: [
+        for (var i = 0; i < 2; i++) ...[
+          if (i > 0) const SizedBox(width: IConfess.space3),
+          Expanded(
+            child: Container(
+              height: 180,
+              decoration: BoxDecoration(
+                color: surfaces.surfaceRaised,
+                borderRadius: BorderRadius.circular(wfRadius),
+              ),
+            ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 }
@@ -422,25 +383,29 @@ class _CategoryCarousel extends StatelessWidget {
       data: (loadable) {
         final categories = loadable.valueOrNull ?? const <Category>[];
         if (categories.isEmpty) return const SizedBox.shrink();
-        return SizedBox(
-          height: categoryCardRailHeight,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: categories.length,
-            separatorBuilder: (_, _) => const SizedBox(width: IConfess.space3),
-            itemBuilder: (context, index) {
-              final category = categories[index];
-              return SizedBox(
-                width: categoryCardRailWidth,
-                child: CategoryCard(
-                  name: category.name,
-                  index: index,
-                  onTap: () =>
-                      context.go(AppRoutes.categoryDetail(category.id)),
-                ),
-              );
-            },
+        // The wireframe's two-column grid; home shows the first six and
+        // "See all" opens Explore.
+        final shown = categories.take(6).toList();
+        return GridView.builder(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: IConfess.space3,
+            crossAxisSpacing: IConfess.space3,
+            childAspectRatio: 0.88,
           ),
+          itemCount: shown.length,
+          itemBuilder: (context, index) {
+            final category = shown[index];
+            return WfCard(
+              title: category.name,
+              meta: category.premium ? 'Premium' : 'Confessions',
+              photo: categoryPhoto(category.name),
+              onTap: () => context.go(AppRoutes.categoryDetail(category.id)),
+            );
+          },
         );
       },
     );

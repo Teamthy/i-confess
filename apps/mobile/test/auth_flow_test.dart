@@ -37,6 +37,14 @@ final class _MemorySecureStorage implements SecureStorage {
 /// a validation rule that fires before the user has typed, a button that can be
 /// pressed twice, an error that arrives with no copy, a keyboard that covers the
 /// submit button. A controller test cannot see any of them.
+/// The dock's Home tab: present only once the listener is inside the app.
+final _homeTab = find.descendant(
+  of: find.byKey(const ValueKey('app-shell-bar')),
+  matching: find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.label == 'Home',
+  ),
+);
+
 void main() {
   late ProviderContainer container;
   late FakeApiClient api;
@@ -133,7 +141,7 @@ void main() {
       expect(await tokens.read(), 'session-token');
       expect(await offlineStorage.read('bible.sync.owner'), 'u1',
           reason: 'offline licenses must not carry across sign-ins');
-      expect(find.text('Home'), findsWidgets, reason: 'routing followed the session');
+      expect(_homeTab, findsOneWidget, reason: 'routing followed the session');
       expect(
         analytics.events.map((e) => e.name),
         contains(AnalyticsEvents.signInSucceeded),
@@ -690,7 +698,7 @@ void main() {
       await goTo(tester, AppRoutes.verification);
 
       expect(find.text('Check your email'), findsOneWidget);
-      expect(find.text('Home'), findsNothing);
+      expect(_homeTab, findsNothing);
     });
 
     testWidgets('a signed-in listener cannot go back into sign-in',
@@ -699,7 +707,7 @@ void main() {
       await goTo(tester, AppRoutes.signIn);
 
       expect(find.text('Welcome back'), findsNothing);
-      expect(find.text('Home'), findsWidgets);
+      expect(_homeTab, findsOneWidget);
     });
 
     testWidgets('the completion screen is reachable signed out', (tester) async {

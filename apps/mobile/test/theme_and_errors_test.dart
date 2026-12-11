@@ -83,7 +83,8 @@ void main() {
       final theme = AppTheme.discovery(Brightness.light);
       final card = (theme.cardTheme.shape as RoundedRectangleBorder).borderRadius
           as BorderRadius;
-      expect(card.topLeft.x, IConfess.radiusLg);
+      // Cards use the largest step, matching the 20px web cards.
+      expect(card.topLeft.x, IConfess.radiusMd);
     });
 
     test('spacing follows the 4-point scale', () {

@@ -28,6 +28,19 @@ const IC: Record<string, React.ReactNode> = {
   check: <path d="m5 12.5 4.5 4.5L19 7" />, x: <path d="M6 6l12 12M18 6 6 18" />,
   lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   spark: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  sliders: <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></>,
+  chevR: <path d="m9 6 6 6-6 6" />,
+  chevL: <path d="m15 6-6 6 6 6" />,
+  bookmark: <path d="M6 3h12v18l-6-4.5L6 21z" />,
+  flame: <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z" />,
+  repeat: <><path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></>,
+  card: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></>,
+  msg: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+  mail: <><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></>,
+  star: <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z" />,
+  layers: <><path d="m12 2 10 5-10 5L2 7z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></>,
+  headphones: <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />,
   wave: <path d="M3 12c2 0 2-4 4-4s2 8 4 8 2-8 4-8 2 8 4 8 2-4 4-4" strokeWidth="1.6" />,
   edit: <><path d="M4 20h4L20 8l-4-4L4 16z" /><path d="m13 7 4 4" /></>,
   chart: <path d="M4 20V6M4 20h16M8 16v-5M12 16V8M16 16v-3" />,
@@ -127,10 +140,10 @@ export function PhoneMock({ big }: { big?: boolean }) {
 
 export function EmptyState({ icon, title, sub, cta }: { icon: string; title: string; sub: string; cta?: React.ReactNode }) {
   return (
-    <div className="empty-state">
-      <span className="e-ic"><Icon n={icon} s={18} /></span>
+    <div className="empty-state wf-empty">
+      <span className="e-ic"><Icon n={icon} s={44} /></span>
       <h3>{title}</h3><p>{sub}</p>
-      {cta && <div style={{ marginTop: 16, display: "flex", gap: 10, justifyContent: "center" }}>{cta}</div>}
+      {cta && <div className="wf-empty-cta">{cta}</div>}
     </div>
   );
 }
@@ -138,4 +151,20 @@ export function EmptyState({ icon, title, sub, cta }: { icon: string; title: str
 export function Reveal({ children, className, as }: any) {
   const Tag = as || "div";
   return <Tag className={"rv in " + (className || "")}>{children}</Tag>;
+}
+
+/** A navigation card: icon chip, title, one line of context and an arrow.
+ *  Used wherever a page is mostly a list of places to go next. */
+export function IconTile({ href, icon, title, sub, meta }: { href: string; icon: string; title: string; sub?: string; meta?: string }) {
+  return (
+    <Link className="icon-tile" href={href}>
+      <span className="it-ic" aria-hidden="true"><Icon n={icon} s={18} /></span>
+      <span className="it-body">
+        {meta && <span className="it-meta">{meta}</span>}
+        <b>{title}</b>
+        {sub && <span className="it-sub">{sub}</span>}
+      </span>
+      <span className="it-arrow" aria-hidden="true"><Icon n="arrow" s={14} /></span>
+    </Link>
+  );
 }

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Icon, Logo, SessionTile, EmptyState, PhoneMock } from "./ui";
+import { Icon, IconTile, Logo, Mark, SessionTile, EmptyState, PhoneMock } from "./ui";
 import { ConfTile, PlayBtn, PlayChip, PlaySessionBtn, FavBtn, ShareBtn, MixBtn, RadioBtn, SnippetBtn, Annotations } from "./islands";
 import { TCard } from "./marketing";
 import { useApp, mutate, track } from "@/lib/store";
@@ -21,7 +21,7 @@ import { TrialCard } from "./trial";
 const SIDE_LIBRARY: [string, string, string][] = [
   ["/app", "home", "Home"],
   ["/app/categories", "book", "Categories"],
-  ["/app/sessions", "clock", "Sessions"],
+  ["/app/sessions", "layers", "Sessions"],
   ["/app/downloads", "dl", "Downloads"],
   ["/bible", "book", "Bible"],
   ["/app/voices", "mic", "Voices"],
@@ -30,7 +30,7 @@ const SIDE_PRACTICE: [string, string, string][] = [
   ["/app/favorites", "heart", "Favorites"],
   ["/app/history", "clock", "History"],
   ["/app/journal", "edit", "Journal"],
-  ["/app/routines", "spark", "Routines"],
+  ["/app/routines", "repeat", "Routines"],
   ["/app/schedule", "cal", "Schedule"],
 ];
 const BOTTOM: [string, string, string][] = [["/app", "home", "Home"], ["/app/explore", "compass", "Explore"], ["/app/community/create", "plus", "Create"], ["/app/history", "chart", "Activity"], ["/app/profile", "user", "Profile"]];
@@ -40,6 +40,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const st = useApp();
   const openSearch = useSearch();
   const [rail, setRail] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const router = useRouter();
+  useEffect(() => { setDrawer(false); }, [path]);
   useEffect(() => {
     try { setRail(localStorage.getItem("ic-rail") === "1"); } catch { }
   }, []);
@@ -57,7 +60,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const initial = ((st.user?.name || st.user?.email || "?").trim().charAt(0) || "?").toUpperCase();
   const current = (href: string) => href === "/app" ? path === "/app" : path === href || path.startsWith(`${href}/`);
   return (
-    <div className="app-shell">
+    <div className={"app-shell" + (drawer ? " drawer-open" : "")}>
+      {drawer && <button className="drawer-scrim" aria-label="Close menu" onClick={() => setDrawer(false)} />}
       <aside className={"app-side" + (rail ? " rail-collapsed" : "")}>
         <div className="side-head">
           <Logo onDark />
@@ -130,12 +134,88 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link className="side-gear" href="/app/profile" aria-label="Profile and settings"><Icon n="gear" s={16} /></Link>
         </div>
       </aside>
-      <main className="app-main">{children}</main>
+      <main className="app-main">
+        {/* Phone and tablet layout, following the wireframes: menu, greeting
+            and bell on home; back, centred title and search everywhere else. */}
+        <div className="app-mobilebar">
+          {path === "/app" ? (
+            <>
+              <button className="wf-bar-btn" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><Icon n="menu" s={20} /></button>
+              <div className="wf-bar-greet"><b>Hi {(st.user?.name || "there").split(" ")[0]}!</b><span>Take a moment today.</span></div>
+              <Link className="wf-bar-btn" href="/app/notifications" aria-label="Notifications"><Icon n="bell" s={19} /></Link>
+            </>
+          ) : (
+            <>
+              <button className="wf-bar-btn" onClick={() => (window.history.length > 1 ? router.back() : router.push("/app"))} aria-label="Back"><Icon n="chevL" s={20} /></button>
+              <span className="wf-bar-title">{barTitle(path)}</span>
+              <button className="wf-bar-btn" onClick={openSearch} aria-label="Search"><Icon n="search" s={19} /></button>
+            </>
+          )}
+        </div>
+        {children}
+      </main>
       <div className="bottom-nav"><nav aria-label="App primary">
-        {BOTTOM.map(([h, ic, l]) => l === "Create"
-          ? <Link key={h} href={h} aria-label="Create"><span className="create-btn"><Icon n="plus" s={18} /></span>{l}</Link>
-          : <Link key={h} href={h} aria-current={path === h ? "page" : undefined}><Icon n={ic} s={18} />{l}</Link>)}
+        {BOTTOM.map(([h, ic, l]) => <Link key={h} href={h} aria-current={current(h) ? "page" : undefined}><Icon n={ic} s={21} /><span className="bn-label">{l}</span></Link>)}
       </nav></div>
+    </div>
+  );
+}
+
+/** The centred title of the phone top bar, from the route. */
+const BAR_TITLES: Record<string, string> = { explore: "Explore", categories: "Categories", confessions: "Confessions", sessions: "Sessions", "session-builder": "Build a session", player: "Now playing", voices: "Voices", journal: "Journal", history: "Activity", favorites: "Saved", downloads: "Downloads", schedule: "Schedule", routines: "Routines", notifications: "Notifications", community: "Community", profile: "Profile", settings: "Settings", subscription: "Subscription", search: "Search", recommendations: "For you", daily: "Today", streaks: "Streaks", achievements: "Achievements", support: "Support", feedback: "Feedback", bible: "Bible" };
+function barTitle(path: string): string {
+  const parts = path.split("/").filter(Boolean).filter((x) => x !== "app");
+  if (!parts.length) return "I CONFESS";
+  if (parts[0] === "settings" && parts[1]) return parts[1][0].toUpperCase() + parts[1].slice(1);
+  if (parts.length > 1 && ["categories", "confessions", "sessions", "voices"].includes(parts[0])) {
+    const hit = catBySlug(parts[1])?.name || confBySlug(parts[1])?.title || sessionBySlug(parts[1])?.title;
+    if (hit) return hit;
+  }
+  return BAR_TITLES[parts[0]] || parts[0].replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
+/* ---- Wireframe building blocks ------------------------------------------ */
+
+/** Product-style card: photo, bookmark in the corner, title, a meta line and a square action. */
+function WfCard({ c }: { c: (typeof CONFESSIONS)[number] }) {
+  const audio = useAudio(); const toast = useToast();
+  const slug = CATEGORIES.find((k) => k.name === c.category)?.slug || "";
+  return (
+    <div className="wf-card">
+      <Link className="wf-art" href={`/app/confessions/${c.slug}`} aria-label={c.title}>{CAT_IMAGES[slug] && <img src={`/assets/${CAT_IMAGES[slug]}`} alt="" loading="lazy" />}</Link>
+      <span className="wf-mark"><FavBtn slug={c.slug} /></span>
+      <div className="wf-body">
+        <Link className="wf-title" href={`/app/confessions/${c.slug}`}>{c.title}</Link>
+        <div className="wf-foot">
+          <span className="wf-meta">{c.category}</span>
+          <button className="wf-sq" aria-label={"Play " + c.title} onClick={() => { audio.play([queueItem(c, "long")]); toast("Playing — " + c.title); }}><Icon n="play" s={13} /></button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Tall photo tile with the label at the bottom left. */
+function WfTile({ c }: { c: (typeof CATEGORIES)[number] }) {
+  return (
+    <Link className="wf-tile" href={`/app/categories/${c.slug}`}>
+      {CAT_IMAGES[c.slug] && <img src={`/assets/${CAT_IMAGES[c.slug]}`} alt="" loading="lazy" />}
+      <span>{c.name}</span>
+    </Link>
+  );
+}
+
+/** List row: thumbnail, title, two lines, a small action. */
+function WfRow({ img, title, sub, href, cta = "Open", right }: { img?: string; title: string; sub: string; href: string; cta?: string; right?: React.ReactNode }) {
+  return (
+    <div className="wf-row">
+      <Link className="wf-thumb" href={href} aria-hidden="true" tabIndex={-1}>{img && <img src={`/assets/${img}`} alt="" loading="lazy" />}</Link>
+      <div className="wf-row-main">
+        <Link className="wf-row-title" href={href}>{title}</Link>
+        <p>{sub}</p>
+        <Link className="wf-row-cta" href={href}>{cta}</Link>
+      </div>
+      {right}
     </div>
   );
 }
@@ -156,36 +236,33 @@ const MOODS = [
   { name: "Courage", hint: "Meet the hard thing with hope.", icon: "shield", cats: ["confidence", "overcoming-fear", "breakthrough"] },
 ];
 
-function MomentCard({ moment, index }: { moment: (typeof MOMENTS)[number]; index: number }) {
+/** Explore, as the wireframe's tabbed list: a chip row on top, thumbnail rows or tiles below. */
+function ExploreWf() {
+  const [tab, setTab] = useState<"moments" | "moods" | "categories" | "sessions">("moments");
+  const tabs: [typeof tab, string][] = [["moments", "Moments"], ["moods", "Moods"], ["categories", "Categories"], ["sessions", "Sessions"]];
   return (
-    <article className={`moment-card moment-${moment.id}`}>
-      <div className="moment-card-meta"><span className="moment-number">{String(index + 1).padStart(2, "0")}</span><span>For this moment</span></div>
-      <h4>{moment.title}</h4>
-      <p>{moment.desc}</p>
-      <div className="moment-card-categories" aria-label="Related categories">
-        {moment.cats.slice(0, 3).map((slug) => {
-          const category = catBySlug(slug);
-          return category ? <span key={slug}>{category.name}</span> : null;
-        })}
+    <>
+      <Head title="Explore" sub="Choose a moment, a mood, or a path through the library." right={<Link className="btn btn-primary btn-sm" href="/app/session-builder"><Icon n="plus" s={13} /> Build a session</Link>} />
+      <div className="wf-chips" role="tablist" aria-label="Explore">
+        {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={"wf-chip" + (tab === id ? " on" : "")} onClick={() => setTab(id)}>{label}</button>)}
       </div>
-      <MixBtn cats={moment.cats} label="Queue moment" />
-    </article>
-  );
-}
-
-function MoodCard({ mood }: { mood: (typeof MOODS)[number] }) {
-  return (
-    <article className={`mood-card mood-${mood.name.toLowerCase()}`}>
-      <div className="mood-card-top"><span className="mood-icon"><Icon n={mood.icon} s={18} /></span><span className="mood-overline">A mood to meet</span></div>
-      <h4>{mood.name}</h4>
-      <p>{mood.hint}</p>
-      <div className="mood-categories" aria-label={`${mood.name} categories`}>
-        {mood.cats.map((slug) => {
-          const category = catBySlug(slug);
-          return category ? <Link className="mood-chip" key={slug} href={`/app/categories/${slug}`}>{category.name}</Link> : null;
-        })}
-      </div>
-    </article>
+      {tab === "moments" && <div className="wf-rows">{MOMENTS.map((m) => (
+        <div className="wf-row" key={m.id}>
+          <span className="wf-thumb">{CAT_IMAGES[m.cats[0]] && <img src={`/assets/${CAT_IMAGES[m.cats[0]]}`} alt="" loading="lazy" />}</span>
+          <div className="wf-row-main"><span className="wf-row-title">{m.title}</span><p>{m.desc}</p><MixBtn cats={m.cats} label="Queue moment" /></div>
+        </div>
+      ))}</div>}
+      {tab === "moods" && <div className="wf-rows">{MOODS.map((mood) => (
+        <div className="wf-row" key={mood.name}>
+          <span className="wf-thumb">{CAT_IMAGES[mood.cats[0]] && <img src={`/assets/${CAT_IMAGES[mood.cats[0]]}`} alt="" loading="lazy" />}</span>
+          <div className="wf-row-main"><span className="wf-row-title">{mood.name}</span><p>{mood.hint}</p>
+            <div className="wf-row-links">{mood.cats.map((slug) => { const c = catBySlug(slug); return c ? <Link className="wf-row-cta" key={slug} href={`/app/categories/${slug}`}>{c.name}</Link> : null; })}</div>
+          </div>
+        </div>
+      ))}</div>}
+      {tab === "categories" && <div className="wf-tiles">{CATEGORIES.map((c) => <WfTile key={c.slug} c={c} />)}</div>}
+      {tab === "sessions" && <div className="wf-rows">{ALL_SESSIONS.map((s) => <WfRow key={s.slug} img={CAT_IMAGES[s.category]} title={s.title} sub={`${catBySlug(s.category)?.name || s.category} · ${s.minutes} min. ${s.description}`} href={`/app/sessions/${s.slug}`} cta="Open session" />)}</div>}
+    </>
   );
 }
 
@@ -202,28 +279,43 @@ export function AppPage({ kind, slug, token }: { kind: string; slug?: string; to
   const needsAuth = !["player", "shared"].includes(kind);
   useEffect(() => { }, [kind, slug]);
   if (needsAuth && !st.user) return <NeedAuth />;
+  const page = <AppPageBody kind={kind} slug={slug} token={token} />;
+  // Settings sub-pages share one frame: a section nav beside the content, so
+  // a single short form never floats alone in a wide window.
+  return SETTINGS_NAV.some(([h]) => SETTINGS_KIND[h] === kind) ? <div className="settings-layout"><SettingsNav /><div className="settings-body">{page}</div></div> : page;
+}
+
+const SETTINGS_NAV: [string, string, string, string][] = [
+  ["/app/settings/account", "user", "Account", "Name, email, password"],
+  ["/app/settings/privacy", "lock", "Privacy", "Defaults and your data"],
+  ["/app/settings/notifications", "bell", "Notifications", "Nudges, reminders, quiet hours"],
+  ["/app/settings/playback", "wave", "Voice & sound", "Voices, soundscapes, sleep timer"],
+  ["/app/settings/accessibility", "eye", "Accessibility", "Text, display, motion"],
+];
+const SETTINGS_KIND: Record<string, string> = { "/app/settings/account": "settingsAccount", "/app/settings/privacy": "settingsPrivacy", "/app/settings/notifications": "settingsNotifications", "/app/settings/playback": "settingsPlayback", "/app/settings/accessibility": "settingsAccess" };
+
+function SettingsNav() {
+  const path = usePathname();
+  return (
+    <nav className="settings-nav" aria-label="Settings sections">
+      <Link className="sn-back" href="/app/settings"><Icon n="gear" s={14} /> All settings</Link>
+      {SETTINGS_NAV.map(([h, ic, l]) => <Link key={h} href={h} aria-current={path === h ? "page" : undefined}><Icon n={ic} s={16} /> {l}</Link>)}
+    </nav>
+  );
+}
+
+function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token?: string }) {
+  const st = useApp();
   switch (kind) {
     case "home": return <AppHome />;
-    case "explore": return <>
-      <Head title="Explore" sub="Choose a moment, a mood, or a path through the library." right={<Link className="btn btn-primary btn-sm" href="/app/session-builder"><Icon n="plus" s={13} /> Build a session</Link>} />
-      <section className="app-section explore-section" aria-labelledby="moments-title">
-        <div className="explore-section-head"><div><span className="explore-overline">Start where you are</span><h3 id="moments-title">Moments</h3></div><p>Short, ready-made queues for the point you are at today.</p></div>
-        <div className="moment-grid">{MOMENTS.map((moment, index) => <MomentCard key={moment.id} moment={moment} index={index} />)}</div>
-      </section>
-      <section className="app-section explore-section" aria-labelledby="moods-title">
-        <div className="explore-section-head"><div><span className="explore-overline">Follow a feeling</span><h3 id="moods-title">Moods</h3></div><p>Open a category that fits what you need more of.</p></div>
-        <div className="mood-grid">{MOODS.map((mood) => <MoodCard key={mood.name} mood={mood} />)}</div>
-      </section>
-      <div className="app-section"><div className="section-head"><h3>Categories</h3><Link className="textlink" href="/app/categories">View all <Icon n="arrow" s={12} /></Link></div><div className="tgrid snap">{CATEGORIES.slice(0, 8).map((c) => <TCard key={c.slug} c={c} />)}</div></div>
-      <div className="app-section"><div className="section-head"><h3>Sessions</h3><Link className="textlink" href="/app/sessions">View all <Icon n="arrow" s={12} /></Link></div><div className="card-row three snap">{ALL_SESSIONS.slice(0, 6).map((s) => <SessionTile key={s.slug} s={s} />)}</div></div>
-    </>;
-    case "categories": return <><Head title="Categories" sub="39 areas of life" /><div className="tgrid">{CATEGORIES.map((c) => <TCard key={c.slug} c={c} />)}</div></>;
+    case "explore": return <ExploreWf />;
+    case "categories": return <><Head title="Categories" sub="39 areas of life" /><div className="wf-tiles">{CATEGORIES.map((c) => <WfTile key={c.slug} c={c} />)}</div></>;
     case "category": return <AppCategory slug={slug!} />;
-    case "confessions": return <><Head title="Confessions" sub="The reviewed library" /><div className="grid4">{CONFESSIONS.map((c) => <ConfTile key={c.slug} c={c} />)}</div></>;
+    case "confessions": return <><Head title="Confessions" sub="The reviewed library" /><div className="wf-grid">{CONFESSIONS.map((c) => <WfCard key={c.slug} c={c} />)}</div></>;
     case "confession": return <AppConfession slug={slug!} />;
     case "sessions": return <><Head title="Sessions" sub="Assembled to fit your minutes" right={<Link className="btn btn-primary btn-sm" href="/app/session-builder"><Icon n="plus" s={12} /> Build</Link>} />
-      <div className="app-section" style={{ marginTop: 0, marginBottom: 24 }}><div className="section-head"><h3>Offline mixtapes · Premium</h3></div><div className="card-row snap">{PACKS.map((p) => <PackCard key={p.id} id={p.id} title={p.title} desc={p.desc} cats={p.cats} />)}</div></div>
-      <div className="card-row three">{ALL_SESSIONS.map((s) => <SessionTile key={s.slug} s={s} />)}</div></>;
+      <div className="wf-rows">{ALL_SESSIONS.map((s) => <WfRow key={s.slug} img={CAT_IMAGES[s.category]} title={s.title} sub={`${catBySlug(s.category)?.name || s.category} · ${s.minutes} min. ${s.description}`} href={`/app/sessions/${s.slug}`} cta="Open session" />)}</div>
+      <div className="app-section" style={{ marginTop: 28 }}><div className="section-head"><h3>Offline mixtapes · Premium</h3></div><div className="card-row snap">{PACKS.map((p) => <PackCard key={p.id} id={p.id} title={p.title} desc={p.desc} cats={p.cats} />)}</div></div></>;
     case "session": return <AppSession slug={slug!} />;
     case "builder": return <Builder />;
     case "player": return <React.Suspense fallback={<div className="form-card" role="status">Loading player…</div>}><SessionPlayer /></React.Suspense>;
@@ -237,18 +329,28 @@ export function AppPage({ kind, slug, token }: { kind: string; slug?: string; to
     case "widget": return <WidgetApp />;
     case "wrapped": return <WrappedApp />;
     case "history": { const cnt: Record<string, number> = {}; st.history.forEach((h) => { cnt[h.slug] = (cnt[h.slug] || 0) + 1; }); const chart = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([sl, n]) => ({ c: confBySlug(sl), n })).filter((x) => x.c); return <><Head title="History" sub="Everything you've returned to" />
-      {chart.length > 0 && <div className="app-section" style={{ marginTop: 0, marginBottom: 24 }}><div className="section-head"><h3>Your chart — most returned to</h3></div><div className="form-card">{chart.map((x, i) => <div className="list-row" key={x.c!.slug}><div className="lr-main"><h4>{i + 1}. {x.c!.title}</h4><p>{x.c!.category} · {x.n} return{x.n === 1 ? "" : "s"}</p></div><PlayChip slug={x.c!.slug} /></div>)}</div><p className="small" style={{ marginTop: 8 }}>Your data only. We never publish global charts.</p></div>}{st.history.length ? st.history.map((h, i) => <div className="list-row" key={i}><div className="lr-main"><h4>{h.title}</h4><p>{h.category} · {new Date(h.at).toLocaleString()}</p></div><PlayChip slug={h.slug} /></div>) : <EmptyState icon="clock" title="No history yet" sub="Play a confession or start a session and it will appear here." cta={<Link className="btn btn-primary" href="/app/explore">Explore</Link>} />}</>; }
-    case "favorites": { const favs = st.favs.map(confBySlug).filter(Boolean); return <><Head title="Favorites" sub="Saved words" />{favs.length ? <div className="grid4">{favs.map((c) => <ConfTile key={c!.slug} c={c!} />)}</div> : <EmptyState icon="heart" title="No favorites yet" sub="Tap the heart on any confession to keep it here." />}</>; }
+      {chart.length > 0 && <div className="app-section" style={{ marginTop: 0, marginBottom: 24 }}><div className="section-head"><h3>Your chart — most returned to</h3></div><div className="form-card">{chart.map((x, i) => <div className="list-row" key={x.c!.slug}><div className="lr-main"><h4>{i + 1}. {x.c!.title}</h4><p>{x.c!.category} · {x.n} return{x.n === 1 ? "" : "s"}</p></div><PlayChip slug={x.c!.slug} /></div>)}</div><p className="small" style={{ marginTop: 8 }}>Your data only. We never publish global charts.</p></div>}{st.history.length ? <div className="wf-rows">{st.history.map((h, i) => <WfRow key={i} img={CAT_IMAGES[CATEGORIES.find((k) => k.name === h.category)?.slug || ""]} title={h.title} sub={`${h.category} · ${new Date(h.at).toLocaleString()}`} href={`/app/confessions/${h.slug}`} cta="Read details" right={<PlayChip slug={h.slug} />} />)}</div> : <EmptyState icon="clock" title="No history yet" sub="Play a confession or start a session and it will appear here." cta={<Link className="btn btn-primary" href="/app/explore">Explore</Link>} />}</>; }
+    case "favorites": { const favs = st.favs.map(confBySlug).filter(Boolean); return <><Head title="Favorites" sub="Saved words" />{favs.length ? <div className="wf-grid">{favs.map((c) => <WfCard key={c!.slug} c={c!} />)}</div> : <EmptyState icon="heart" title="Nothing saved yet" sub="Tap the heart on any confession to keep it here." cta={<Link className="btn btn-primary" href="/app/confessions">Browse confessions</Link>} />}</>; }
     case "downloads": return <DownloadsPage />;
     case "schedule": return <SchedulePage />;
     case "routines": return <Routines />;
-    case "notifications": return <><Head title="Notifications" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Daily words" sub="A quiet nudge with today's confession" path="notifications.daily" /><Switch title="Reminders" sub="If you miss a morning, we offer the words again at midday" path="notifications.reminders" /><ScheduleReminderSettings /><Switch title="Community" sub="When a submission you follow is approved" path="notifications.community" /><Switch title="Weekly review digest" sub="One optional Sunday email: the words you returned to, plus a journal prompt. Never more." path="notifications.digest" /><div className="setting-row"><div><b>Quiet hours</b><span>Browser schedule reminders are suppressed in this window. Mobile push follows your account preference.</span></div><div style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="time" defaultValue={st.settings.notifications.quietStart} style={{ width: 110 }} onChange={(e) => mutate((x) => { x.settings.notifications.quietStart = e.target.value; })} aria-label="Quiet hours start" /><span>–</span><input type="time" defaultValue={st.settings.notifications.quietEnd} style={{ width: 110 }} onChange={(e) => mutate((x) => { x.settings.notifications.quietEnd = e.target.value; })} aria-label="Quiet hours end" /></div></div></div></>;
+    case "notifications": return <><Head title="Notifications" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Daily words" sub="A quiet nudge with today's confession" path="notifications.daily" /><Switch title="Reminders" sub="If you miss a morning, we offer the words again at midday" path="notifications.reminders" /><ScheduleReminderSettings /><Switch title="Community" sub="When a submission you follow is approved" path="notifications.community" /><Switch title="Weekly review digest" sub="One optional Sunday email: the words you returned to, plus a journal prompt. Never more." path="notifications.digest" /><div className="setting-row setting-row-wrap"><div><b>Quiet hours</b><span>Browser schedule reminders are suppressed in this window. Mobile push follows your account preference.</span></div><div style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="time" defaultValue={st.settings.notifications.quietStart} style={{ width: 110 }} onChange={(e) => mutate((x) => { x.settings.notifications.quietStart = e.target.value; })} aria-label="Quiet hours start" /><span>–</span><input type="time" defaultValue={st.settings.notifications.quietEnd} style={{ width: 110 }} onChange={(e) => mutate((x) => { x.settings.notifications.quietEnd = e.target.value; })} aria-label="Quiet hours end" /></div></div></div></>;
     case "community": return <CommunityList />;
     case "communityCreate": return <CreateConfession />;
     case "communityDetail": return <CommunityDetail slug={slug!} />;
     case "profile": return <Profile />;
-    case "settings": return <><Head title="Settings" /><div className="card-row snap">{[["/app/settings/account", "Account", "Name, email, password"], ["/app/settings/privacy", "Privacy", "Defaults and data"], ["/app/settings/notifications", "Notifications", "Nudges and reminders"], ["/app/settings/playback", "Voice & sound", "Voices, soundscapes, EQ and sleep timer"], ["/app/settings/accessibility", "Accessibility", "Text, display, motion"]].map(([h, t, s]) => <Link className="tile" href={h} key={h}><h4>{t}</h4><p>{s}</p><span className="textlink" style={{ marginTop: 6 }}>Open <Icon n="arrow" s={12} /></span></Link>)}</div></>;
-    case "settingsAccount": return <><Head title="Account" /><div className="form-card" style={{ maxWidth: 560 }}><div className="setting-row"><div><b>Name</b><span>{st.user!.name}</span></div></div><div className="setting-row"><div><b>Email</b><span>{st.user!.email}</span></div></div><div className="setting-row"><div><b>Password</b><span>••••••••</span></div><Link className="btn btn-ghost btn-sm" href="/reset-password">Change</Link></div></div></>;
+    case "settings": return <><Head title="Settings" sub="Everything about your account, your sound and your privacy." /><div className="icon-tile-grid">{SETTINGS_NAV.map(([h, ic, t, sub]) => <IconTile key={h} href={h} icon={ic} title={t} sub={sub} />)}<IconTile href="/app/subscription" icon="card" title="Subscription" sub="Plan, trial and billing" /></div></>;
+    case "settingsAccount": return <><Head title="Account" /><div className="wf-settings">
+      <div className="wf-field"><span>Name</span><b>{st.user!.name}</b></div>
+      <div className="wf-field"><span>Email</span><b>{st.user!.email}</b></div>
+      <Link className="wf-field" href="/reset-password"><span>Password</span><b>••••••••</b><Icon n="chevR" s={16} /></Link>
+      <div className="wf-gap" />
+      <Link className="wf-line" href="/app/settings/notifications">Notifications<Icon n="chevR" s={16} /></Link>
+      <Link className="wf-line" href="/app/subscription">Subscription<Icon n="chevR" s={16} /></Link>
+      <Link className="wf-line" href="/app/settings/privacy">Privacy and data<Icon n="chevR" s={16} /></Link>
+      <Link className="wf-line" href="/privacy">Legal documents<Icon n="chevR" s={16} /></Link>
+      <Link className="wf-textlink" href="/app/settings/privacy">Delete account</Link>
+    </div></>;
     case "settingsPrivacy": return <><Head title="Privacy" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Private by default" sub="New confessions start private" path="privacy.privateByDefault" /><Switch title="Show streak" sub="Let your streak be visible in your profile" path="privacy.showStreak" /><Switch title="Pause history" sub="Practise without recording anything. Streaks and charts pause too." path="privacy.pauseHistory" /><div className="setting-row"><div><b>Your data</b><span>Export or delete everything</span></div><ExportBtn /></div><Switch title="Monthly auto-export" sub="A human-readable backup of your journal and confessions, emailed to you on the 1st." path="notifications.autoExport" /><div className="field" style={{ marginTop: 12 }}><label>Export email</label><input type="email" defaultValue={st.settings.notifications.autoExportEmail} placeholder="you@example.com" onBlur={(e) => mutate((x) => { x.settings.notifications.autoExportEmail = e.target.value; })} /></div></div></>;
     case "settingsNotifications": return <AppPage kind="notifications" />;
     case "settingsPlayback": return <SoundSettings />;
@@ -256,16 +358,16 @@ export function AppPage({ kind, slug, token }: { kind: string; slug?: string; to
     case "subscription": return <Sub manage={false} />;
     case "subscriptionManage": return <Sub manage />;
     case "search": return <SearchPage />;
-    case "recommendations": { const rec = (st.user!.interests?.length ? st.user!.interests : ["peace", "healing", "faith", "finance"]).map(catBySlug); const gentle = isGentleTime(st); return <><div className="rec-band rv in" style={{ marginBottom: 24 }}><img src="/assets/immersive.jpg" alt="" loading="lazy" /><div className="rec-in"><Head title="Recommended for you" sub="Based on the categories you follow — never on hidden guesses." />{gentle && <span className="tag shared" style={{ marginTop: 8, display: "inline-block" }}>Gentler words for tonight</span>}</div></div><div className="grid4 snap">{rec.flatMap((c) => CONFESSIONS.filter((x) => x.category === c!.name && (!gentle || x.intensity <= 2)).slice(0, 2)).map((c) => <div key={c.slug} className="reason-wrap"><span className="reason-chip">because you follow {c.category}</span><ConfTile c={c} /></div>)}</div></>; }
+    case "recommendations": { const rec = (st.user!.interests?.length ? st.user!.interests : ["peace", "healing", "faith", "finance"]).map(catBySlug); const gentle = isGentleTime(st); return <><Head title="For you" sub="Based on the categories you follow, never on hidden guesses." />{gentle && <span className="tag shared" style={{ marginBottom: 12, display: "inline-block" }}>Gentler words for tonight</span>}<div className="wf-grid">{rec.flatMap((c) => CONFESSIONS.filter((x) => x.category === c!.name && (!gentle || x.intensity <= 2)).slice(0, 2)).map((c) => <WfCard key={c.slug} c={c} />)}</div></>; }
     case "daily": { const hr = new Date().getHours(); const morning = hr >= 5 && hr < 17; const poolM = ["confidence", "purpose", "discipline", "favor", "career", "success", "direction", "leadership"]; const poolE = ["peace", "rest", "hope", "forgiveness", "gratitude", "family", "love", "prayer"]; const pool = CONFESSIONS.filter((c) => (morning ? poolM : poolE).includes(slugOfName(c.category))); const t = pool[new Date().getDate() % Math.max(pool.length, 1)] || CONFESSIONS[0]; return <><Head title="Today" sub={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} /><div className="big-tile rv in"><div><span className="eyebrow on-dark">{morning ? "Morning liturgy" : "Evening liturgy"}</span><h3 style={{ marginTop: 8 }}>{t.title}</h3><p>“{t.medium}”</p><p className="small" style={{ marginTop: 8, color: "var(--tint2)" }}>{morning ? "Words to walk out with — spoken before the day speaks to you." : "Words to set the day down with — quieter, closer, kept."}</p></div><PlayBtn slug={t.slug} /></div><div className="form-card" style={{ marginTop: 16 }}>{t.scriptures.map((sc, i) => <div className="scripture" key={i}><b>{sc.book} {sc.chapter}:{sc.verse}</b> · {sc.translation}</div>)}</div></>; }
     case "streaks": { const days = [...new Set(st.history.map((h) => new Date(h.at).toDateString()))]; const counts: Record<string, number> = {}; st.history.forEach((h) => { const k = new Date(h.at).toDateString(); counts[k] = (counts[k] || 0) + 1; }); const cells = Array.from({ length: 84 }, (_, i) => { const d = new Date(Date.now() - (83 - i) * 864e5); const n = counts[d.toDateString()] || 0; return <span key={i} className={"rm-cell l" + Math.min(n, 3)} title={d.toDateString() + (n ? " · " + n : "")} />; }); return <><Head title="Streaks" sub="Returning is the practice — missing is human, and unpunished." /><div className="card-row snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}><div className="tile"><span className="t-meta">Current</span><h4 style={{ fontSize: 30 }}>{st.streak.count}d</h4></div><div className="tile"><span className="t-meta">Days played</span><h4 style={{ fontSize: 30 }}>{days.length}</h4></div><div className="tile"><span className="t-meta">This week</span><h4 style={{ fontSize: 30 }}>{days.slice(-7).length}</h4></div></div>
       <div className="form-card rv in" style={{ marginTop: 16, maxWidth: 640 }}><h3 className="h4" style={{ marginBottom: 12 }}>Returns map — last 12 weeks</h3><div className="returns-map">{cells}</div><p className="small" style={{ marginTop: 10 }}>A map, not a score. Empty squares are rest days, not failures.</p></div>
       {st.streak.count >= 10 && st.streak.count % 10 === 0 && <div className="form-card rv in" style={{ marginTop: 16, maxWidth: 640 }}><span className="eyebrow">Milestone reflection</span><h4 style={{ marginTop: 10 }}>{st.streak.count} returns. What changed?</h4><p className="small" style={{ marginTop: 6 }}>No badge, no confetti — a question instead. Answer it in your journal while it's fresh.</p><Link className="btn btn-primary" style={{ marginTop: 14 }} href="/app/journal">Write the reflection</Link></div>}</>; }
-    case "achievements": { const n = st.history.length; const A: [string, boolean][] = [["First words", n >= 1], ["Three returns", st.streak.count >= 3], ["A saved library", st.favs.length >= 3], ["Builder", st.routines.length >= 1 || st.schedule.length >= 1]]; return <><Head title="Achievements" sub="Quiet markers, not pressure." /><div className="card-row snap">{A.map(([t, on]) => <div className="tile" key={t} style={on ? undefined : { opacity: .55 }}><span className="t-meta">{on ? "Unlocked" : "Locked"}</span><h4>{t}</h4><p>{on ? "Done." : "Kept for when you get there."}</p></div>)}</div></>; }
+    case "achievements": { const n = st.history.length; const A: [string, string, string, boolean][] = [["play", "First words", "Play your first confession.", n >= 1], ["flame", "Three returns", "Come back three days running.", st.streak.count >= 3], ["heart", "A saved library", "Keep three confessions in Favorites.", st.favs.length >= 3], ["cal", "Builder", "Save a routine or a schedule.", st.routines.length >= 1 || st.schedule.length >= 1]]; const done = A.filter((a) => a[3]).length; return <><Head title="Achievements" sub="Quiet markers, not pressure." /><div className="ach-summary"><b>{done} of {A.length}</b><span>markers reached</span><div className="progress"><i style={{ width: `${(done / A.length) * 100}%` }} /></div></div><div className="ach-grid">{A.map(([ic, t, how, on]) => <div className={"ach-card" + (on ? " on" : "")} key={t}><span className="ach-ic"><Icon n={on ? ic : "lock"} s={20} /></span><span className="t-meta">{on ? "Reached" : "Not yet"}</span><h4>{t}</h4><p>{on ? "Done. Kept here quietly." : how}</p></div>)}</div></>; }
     case "shared": return <Shared token={token!} />;
     case "invite": case "referrals": return <Invite />;
     case "feedback": return <><Head title="Feedback" sub="Tell us what to fix." /><FeedbackForm /></>;
-    case "support": return <><Head title="Support" /><div className="card-row snap">{[["/help", "Help Center", "Guides and answers"], ["/faq", "FAQ", "The honest eleven"], ["/contact", "Contact", "We read everything"]].map(([h, t, s]) => <Link className="tile" href={h} key={t}><h4>{t}</h4><p>{s}</p></Link>)}</div></>;
+    case "support": return <><Head title="Support" sub="Answers first, and a person when you need one." /><div className="icon-tile-grid">{([["/help", "info", "Help Center", "Guides and answers"], ["/faq", "book", "FAQ", "The honest eleven"], ["/contact", "mail", "Contact", "We read everything"], ["/app/feedback", "msg", "Feedback", "Tell us what to fix"]] as [string, string, string, string][]).map(([h, ic, t, sub]) => <IconTile key={h} href={h} icon={ic} title={t} sub={sub} />)}</div></>;
     default: return <EmptyState icon="info" title="Not found" sub="This area doesn't exist in your I CONFESS." cta={<Link className="btn btn-primary" href="/app">Go home</Link>} />;
   }
 }
@@ -304,65 +406,176 @@ function HomeRoutines() {
   );
 }
 
+/** Streak, saved words and listening history at a glance, each a link to its page. */
+function PracticeStrip() {
+  const st = useApp();
+  const listened = new Set(st.history.map((h) => new Date(h.at).toDateString())).size;
+  const stats: [string, string, string, string, boolean][] = [
+    ["/app/streaks", "flame", `${st.streak.count}`, "day streak", true],
+    ["/app/favorites", "heart", `${st.favs.length}`, "saved", false],
+    ["/app/history", "clock", `${listened}`, listened === 1 ? "day listened" : "days listened", false],
+  ];
+  return (
+    <nav className="practice-strip" aria-label="Your practice at a glance">
+      {stats.map(([href, ic, n, label, lead]) => (
+        <Link key={href} href={href} className={"pstat" + (lead ? " lead" : "")}>
+          <span className="pstat-ic" aria-hidden="true"><Icon n={ic} s={18} /></span>
+          <span><b>{n}</b><span>{label}</span></span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** The home banner: three slides (today's words, the morning mix, a session
+ *  sized to the day), swipeable on touch, rotating gently, paused on hover. */
+function HomeHero({ todays, mixCats }: { todays: (typeof CONFESSIONS)[number]; mixCats: string[] }) {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const todaySlug = CATEGORIES.find((c) => c.name === todays.category)?.slug || "peace";
+  const slides = [
+    { eyebrow: "Today's confession", title: todays.title, sub: todays.short, img: CAT_IMAGES[todaySlug], cta: <PlayBtn slug={todays.slug} label="Play now" /> },
+    { eyebrow: "Made for you", title: "Your Morning Mix", sub: "One confession from each area you follow, queued and never autoplayed.", img: CAT_IMAGES[mixCats[0]] || CAT_IMAGES.peace, cta: <MixBtn cats={mixCats} label="Play the mix" /> },
+    { eyebrow: "Five minutes or fifteen", title: "Build a session", sub: "Pick the areas and the time you have. The engine does the rest.", img: CAT_IMAGES.purpose, cta: <Link className="btn btn-primary" href="/app/session-builder"><Icon n="plus" s={14} /> Build now</Link> },
+  ];
+  useEffect(() => {
+    if (paused) return;
+    const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    const t = window.setInterval(() => setI((x) => (x + 1) % slides.length), 7000);
+    return () => window.clearInterval(t);
+  }, [paused, slides.length]);
+  const [x0, setX0] = useState<number | null>(null);
+  return (
+    <section className="home-hero" aria-roledescription="carousel" aria-label="Featured" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => setX0(e.touches[0].clientX)} onTouchEnd={(e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) setI((v) => (v + (dx < 0 ? 1 : slides.length - 1)) % slides.length); setX0(null); }}>
+      <div className="hh-track" style={{ transform: `translateX(-${i * 100}%)` }}>
+        {slides.map((sl, k) => (
+          <div className="hh-slide" key={sl.title} aria-hidden={k !== i} role="group" aria-roledescription="slide" aria-label={`${k + 1} of ${slides.length}`}>
+            <div className="hh-copy">
+              <span className="hh-eyebrow">{sl.eyebrow}</span>
+              <h2>{sl.title}</h2>
+              <p>{sl.sub}</p>
+              <div className="hh-cta">{sl.cta}</div>
+            </div>
+            {sl.img && <div className="hh-art"><img src={`/assets/${sl.img}`} alt="" /></div>}
+          </div>
+        ))}
+      </div>
+      <div className="hh-dots" role="tablist" aria-label="Choose a slide">
+        {slides.map((sl, k) => <button key={sl.title} role="tab" aria-selected={k === i} aria-label={sl.title} onClick={() => setI(k)} />)}
+      </div>
+    </section>
+  );
+}
+
+/** One row of quick destinations, like the category chips on a shop home. */
+function QuickChips() {
+  const items: [string, string, string][] = [["/app/recommendations", "star", "For you"], ["/app/daily", "sun", "Today"], ["/app/sessions", "layers", "Sessions"], ["/bible", "book", "Bible"], ["/app/voices", "mic", "Voices"], ["/app/journal", "edit", "Journal"]];
+  return (
+    <nav className="quick-chips" aria-label="Quick destinations">
+      {items.map(([h, ic, l], k) => (
+        <Link key={h} href={h} className={"qc" + (k === 0 ? " on" : "")}><span className="qc-ic"><Icon n={ic} s={20} /></span><span>{l}</span></Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Top picks: a swipeable rail of confessions from the areas the listener follows. */
+function TopPicks({ cats }: { cats: string[] }) {
+  // One pick per category first, so the rail never shows the same photo twice in a row.
+  const pool = CONFESSIONS.filter((c) => cats.includes(c.category)).length >= 4 ? CONFESSIONS.filter((c) => cats.includes(c.category)) : CONFESSIONS;
+  const seen = new Set<string>();
+  const firsts = pool.filter((c) => (seen.has(c.category) ? false : (seen.add(c.category), true)));
+  const picks = (firsts.length >= 4 ? firsts : [...firsts, ...pool.filter((c) => !firsts.includes(c))]).slice(0, 8);
+  return (
+    <div className="app-section">
+      <div className="section-head"><h3>Top picks</h3><Link className="textlink" href="/app/confessions">View all <Icon n="arrow" s={12} /></Link></div>
+      <div className="pick-rail">
+        {picks.map((c) => {
+          const slug = CATEGORIES.find((k) => k.name === c.category)?.slug || "";
+          return (
+            <article className="pick-card" key={c.slug}>
+              <div className="pk-art">{CAT_IMAGES[slug] && <img src={`/assets/${CAT_IMAGES[slug]}`} alt="" loading="lazy" />}<span className="pk-fav"><FavBtn slug={c.slug} /></span></div>
+              <div className="pk-body">
+                <Link href={`/app/confessions/${c.slug}`} className="pk-title">{c.title}</Link>
+                <span className="pk-cat">{c.category}</span>
+              </div>
+              <span className="pk-play"><PlayChip slug={c.slug} /></span>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function AppHome() {
   const st = useApp(); const u = st.user!;
-  const cont = st.history[0] ? confBySlug(st.history[0].slug) : null;
   const todays = CONFESSIONS[new Date().getDate() % CONFESSIONS.length];
+  const todaySlug = CATEGORIES.find((k) => k.name === todays.category)?.slug || "peace";
   const recCats = (u.interests?.length ? u.interests : CATEGORIES.slice(0, 4).map((c) => c.slug)).map(catBySlug).filter(Boolean);
   const openSearch = useSearch();
+  // One per category first, so the grid never repeats a photo side by side.
+  const names = recCats.map((c) => c!.name);
+  const pool = CONFESSIONS.filter((c) => names.includes(c.category)).length >= 4 ? CONFESSIONS.filter((c) => names.includes(c.category)) : CONFESSIONS;
+  const seen = new Set<string>();
+  const firsts = pool.filter((c) => (seen.has(c.category) ? false : (seen.add(c.category), true)));
+  const featured = (firsts.length >= 4 ? firsts : [...firsts, ...pool.filter((c) => !firsts.includes(c))]).slice(0, 6);
   return (
     <>
-      <div className="app-home-tools" role="toolbar" aria-label="Home tools">
-        <button className="icon-btn" onClick={openSearch} aria-label="Search" title="Search"><Icon n="search" s={17} /></button>
-        <Link className="icon-btn" href="/app/notifications" aria-label="Notifications" title="Notifications"><Icon n="bell" s={17} /></Link>
+      <div className="home-greet wf-desk-only">
+        <div><h1>Hi {u.name.split(" ")[0]}!</h1><span className="hg-hello">Take a moment today.</span></div>
+        <Link className="wf-bar-btn" href="/app/notifications" aria-label="Notifications"><Icon n="bell" s={19} /></Link>
       </div>
-      <Head title={`${greet()}, ${u.name.split(" ")[0]}.`} sub="What do you want to return to today?" />
+      <div className="wf-search">
+        <button className="wf-search-field" onClick={openSearch}><Icon n="search" s={17} /><span>Search here…</span></button>
+        <Link className="wf-filter" href="/app/categories" aria-label="Browse by category"><Icon n="sliders" s={18} /></Link>
+      </div>
+      <div className="wf-banner">
+        <div className="wf-banner-copy">
+          <h3>Today’s confession</h3>
+          <p>{todays.title}. {todays.short}</p>
+          <PlayBtn slug={todays.slug} small label="Play now" />
+        </div>
+        {CAT_IMAGES[todaySlug] && <img src={`/assets/${CAT_IMAGES[todaySlug]}`} alt="" />}
+      </div>
+      <div className="section-head wf-head"><h3>Featured confessions</h3><Link className="wf-seeall" href="/app/confessions">See all</Link></div>
+      <div className="wf-grid">{featured.map((c) => <WfCard key={c.slug} c={c} />)}</div>
       <TrialCard compact />
       <HandoffCard />
-      <div className="app-section"><div className="section-head"><h3>Morning Mix</h3><Link className="textlink" href="/app/recommendations">Why? <Icon n="arrow" s={12} /></Link></div>
-        <div className="big-tile rv in" style={{ background: "linear-gradient(140deg, var(--navy), var(--deep))" }}><div><span className="eyebrow on-dark">Made for you</span><h3 style={{ marginTop: 8 }}>Built from the categories you follow</h3><p>One confession from each of your areas — queued, never autoplayed.</p></div><MixBtn cats={recCats.map((c) => c!.slug)} label="Play Morning Mix" /></div></div>
-      {cont && <div className="app-section"><div className="list-row"><div className="lr-main"><h4>Continue listening — {cont.title}</h4><p>{cont.category}</p></div><PlayChip slug={cont.slug} /></div></div>}
-      <div className="app-section"><div className="big-tile rv in"><div><span className="eyebrow on-dark">Today's Experience</span><h3 style={{ marginTop: 8 }}>{todays.title}</h3><p>{todays.medium}</p></div><div style={{ display: "flex", gap: 10 }}><PlayBtn slug={todays.slug} /><Link className="btn btn-ghost on-dark" href="/app/daily">Daily</Link></div></div></div>
-      <div className="app-section"><div className="section-head"><h3>Explore Categories</h3><Link className="textlink" href="/app/categories">All <Icon n="arrow" s={12} /></Link></div><div className="tgrid snap">{recCats.slice(0, 4).map((c) => <TCard key={c!.slug} c={c!} />)}</div></div>
-      <div className="app-section"><div className="rec-band rv in">
-        <img src="/assets/immersive.jpg" alt="" loading="lazy" />
-        <div className="rec-in">
-          <div className="section-head"><h3 style={{ color: "#fff" }}>Recommended For You</h3><Link className="textlink" style={{ color: "var(--tint1)" }} href="/app/recommendations">Why? <Icon n="arrow" s={12} /></Link></div>
-          <div className="grid4 snap">{(CONFESSIONS.filter((c) => recCats.some((r) => r!.name === c.category) && (!isGentleTime(st) || c.intensity <= 2)).slice(0, 4).length ? CONFESSIONS.filter((c) => recCats.some((r) => r!.name === c.category) && (!isGentleTime(st) || c.intensity <= 2)).slice(0, 4) : CONFESSIONS.slice(0, 4)).map((c) => <ConfTile key={c.slug} c={c} />)}</div>
-        </div>
-      </div></div>
-      <div className="app-section"><div className="section-head"><h3>Your Journal</h3><Link className="textlink" href="/app/journal">Open <Icon n="arrow" s={12} /></Link></div>
-        {st.journals.length ? <div className="list-row"><div className="lr-main"><h4>{st.journals[0].title}</h4><p>{st.journals[0].mood} · {new Date(st.journals[0].date).toLocaleDateString()}</p></div><Link className="btn btn-ghost btn-sm" href="/app/journal">Continue</Link></div> : <EmptyState icon="edit" title="A quiet page, kept for you" sub="Journal entries stay on your account. No review, no publishing — ever." cta={<Link className="btn btn-primary" href="/app/journal">Write today's entry</Link>} />}</div>
-      <div className="app-section"><div className="section-head"><h3>More practice tools</h3></div>
-        <div className="card-row snap">{[["/app/memory", "Scripture memory", "Spaced returns to the verses your words stand on."], ["/app/languages", "Languages", "English live; Yoruba, Igbo and Hausa in review."], ["/app/widget", "Home-screen widget", "Today's line, one tap from your phone."], ["/review-log", "Review log", "The transparency ledger for everything published."], ["/app/wrapped", "Year in Words", "Your private annual review of returned words."]].map(([h, t, x]) => <Link className="tile" href={h} key={h}><h4>{t}</h4><p>{x}</p><span className="textlink" style={{ marginTop: 6 }}>Open <Icon n="arrow" s={12} /></span></Link>)}</div></div>
-      <div className="app-section"><div className="section-head"><h3>Your Routines</h3><Link className="textlink" href="/app/routines">Manage <Icon n="arrow" s={12} /></Link></div>
-        <HomeRoutines /></div>
-      <div className="app-section"><div className="section-head"><h3>Recently Played</h3><Link className="textlink" href="/app/history">History <Icon n="arrow" s={12} /></Link></div>
-        {st.history.length ? st.history.slice(0, 5).map((h, i) => <div className="list-row" key={i}><div className="lr-main"><h4>{h.title}</h4><p>{h.category} · {new Date(h.at).toLocaleDateString()}</p></div><PlayChip slug={h.slug} /></div>) : <EmptyState icon="play" title="Nothing played yet" sub="Your history appears after your first session." />}</div>
     </>
   );
 }
 
 function AppCategory({ slug }: { slug: string }) {
-  const cat = catBySlug(slug); const st2 = useApp(); const toast2 = useToast(); if (!cat) return <EmptyState icon="info" title="Not found" sub="Unknown category." />;
+  const cat = catBySlug(slug); if (!cat) return <EmptyState icon="info" title="Not found" sub="Unknown category." />;
   const s5 = sessionsFor(cat.slug)[0];
   return (
     <>
-      <Head title={cat.name} sub={cat.tagline} />
-      <div className="big-tile rv in" style={{ marginBottom: 28 }}><div><p style={{ color: "var(--tint1)" }}>{cat.description}</p></div><div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><PlaySessionBtn slug={s5.slug} /><button className="btn btn-ghost on-dark" onClick={() => { if (st2.user?.plan === "free") { toast2("Offline pins are a Premium feature"); return; } const on = st2.downloads.includes("cat:" + cat.slug); mutate((x) => { x.downloads = on ? x.downloads.filter((d) => d !== "cat:" + cat.slug) : [...x.downloads, "cat:" + cat.slug]; }); toast2(on ? "Category unpinned" : "Category pinned offline"); }}>{st2.downloads.includes("cat:" + cat.slug) ? "Pinned ✓" : "Pin category offline"}</button></div></div>
-      <div className="grid4 snap">{CONFESSIONS.filter((c) => c.category === cat.name).map((c) => <ConfTile key={c.slug} c={c} />)}</div>
+      <Head title={cat.name} sub={cat.tagline} right={s5 ? <PlaySessionBtn slug={s5.slug} /> : undefined} />
+      <div className="wf-grid">{CONFESSIONS.filter((c) => c.category === cat.name).map((c) => <WfCard key={c.slug} c={c} />)}</div>
     </>
   );
 }
 function AppConfession({ slug }: { slug: string }) {
   const c = confBySlug(slug); if (!c) return <EmptyState icon="info" title="Not found" sub="Unknown confession." />;
+  const catSlug = CATEGORIES.find((k) => k.name === c.category)?.slug || "";
+  const related = CONFESSIONS.filter((x) => x.category === c.category && x.slug !== c.slug).concat(CONFESSIONS.filter((x) => x.category !== c.category)).slice(0, 6);
   return (
-    <>
-      <Link className="textlink" href="/app/confessions"><Icon n="arrowL" s={12} /> Confessions</Link>
-      <Head title={c.title} sub={c.category} />
-      <div style={{ display: "flex", gap: 10, marginBottom: 20 }}><PlayBtn slug={c.slug} /><FavBtn slug={c.slug} ghost /></div>
-      <div className="form-card"><p style={{ fontSize: 16, lineHeight: 1.7 }}>“{c.long}”</p>{c.scriptures.map((s, i) => <div className="scripture" key={i}><b>{s.book} {s.chapter}:{s.verse}</b> · {s.translation}</div>)}</div>
-    </>
+    <div className="wf-detail">
+      <div className="wf-detail-art">{CAT_IMAGES[catSlug] && <img src={`/assets/${CAT_IMAGES[catSlug]}`} alt="" />}<span className="wf-mark"><FavBtn slug={c.slug} /></span></div>
+      <div className="wf-detail-head">
+        <div><h1>{c.title}</h1><p>{c.category}</p></div>
+        <ShareBtn slug={c.slug} />
+      </div>
+      <h3 className="wf-sub">The words</h3>
+      <p className="wf-text">“{c.long}”</p>
+      {c.scriptures.length > 0 && <><h3 className="wf-sub">Scripture</h3>{c.scriptures.map((s, i) => <div className="scripture" key={i}><b>{s.book} {s.chapter}:{s.verse}</b> · {s.translation}</div>)}</>}
+      <h3 className="wf-sub">Related</h3>
+      <div className="wf-related">{related.map((r) => { const rs = CATEGORIES.find((k) => k.name === r.category)?.slug || ""; return <Link key={r.slug} href={`/app/confessions/${r.slug}`} aria-label={r.title} title={r.title}>{CAT_IMAGES[rs] && <img src={`/assets/${CAT_IMAGES[rs]}`} alt="" loading="lazy" />}</Link>; })}</div>
+      <div className="wf-cta"><PlayBtn slug={c.slug} label="Play this confession" /></div>
+    </div>
   );
 }
 function AppSession({ slug }: { slug: string }) {
@@ -562,23 +775,20 @@ function CommunityDetail({ slug }: { slug: string }) {
 function Profile() {
   const auth = useAuth();
   const st = useApp(); const u = st.user!; const router = useRouter(); const toast = useToast();
+  const rows: [string, string, string][] = [["/app/settings/account", "user", "Account"], ["/app/subscription", "card", "Subscription"], ["/app/history", "clock", "Listening history"], ["/app/settings", "gear", "Settings"], ["/privacy", "shield", "Privacy policy"]];
   return (
-    <>
-      <Head title="Profile" />
-      <div className="form-card rv in" style={{ maxWidth: 640 }}>
-        <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
-          <span style={{ width: 64, height: 64, borderRadius: "50%", background: motifStyle(u.email || "me").background, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 22, fontWeight: 800 }}>{u.name[0]?.toUpperCase() || "i"}</span>
-          <div><h3 className="h3">{u.name}</h3><p className="small">{u.email} · {u.plan === "free" ? "Free plan" : "Premium"}</p></div>
-        </div>
-        <div style={{ display: "flex", gap: 32, marginTop: 22 }}>{[["Streak", st.streak.count + "d"], ["Saved", st.favs.length], ["Played", st.history.length]].map(([l, v]) => <div key={l as string}><span className="t-meta">{l}</span><div style={{ fontSize: 24, fontWeight: 800 }}>{v}</div></div>)}</div>
-        <div style={{ marginTop: 22, display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link className="btn btn-ghost btn-sm" href="/app/settings">Settings</Link>
-          <Link className="btn btn-ghost btn-sm" href="/app/subscription">Subscription</Link>
-          <Link className="btn btn-ghost btn-sm" href="/app/achievements">Achievements</Link>
-          <button className="btn btn-ghost btn-sm" onClick={() => { auth.logout(); mutate((s) => { s.user = null; }); toast("Logged out"); router.push("/"); }}>Log out</button>
-        </div>
+    <div className="wf-profile">
+      <div className="wf-prof-top">
+        <div className="wf-prof-stats"><div><b>{st.favs.length}</b><span>Saved</span></div><div><b>{st.streak.count}</b><span>Day streak</span></div></div>
+        <span className="wf-prof-avatar" aria-hidden="true">{u.name[0]?.toUpperCase() || "?"}</span>
       </div>
-    </>
+      <h1>{u.name}</h1>
+      <p className="wf-prof-sub">{u.plan === "free" ? "Free plan" : "Premium"} · {u.email}</p>
+      <nav className="wf-lines" aria-label="Profile">
+        {rows.map(([h, ic, l]) => <Link key={h} className="wf-line" href={h}><Icon n={ic} s={17} /><span>{l}</span><Icon n="chevR" s={16} /></Link>)}
+        <button className="wf-line" onClick={() => { auth.logout(); mutate((s) => { s.user = null; }); toast("Logged out"); router.push("/"); }}><Icon n="exit" s={17} /><span>Log out</span><Icon n="chevR" s={16} /></button>
+      </nav>
+    </div>
   );
 }
 

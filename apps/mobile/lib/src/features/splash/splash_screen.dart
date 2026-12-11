@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/brand/brand_mark.dart';
 import '../auth/widgets/auth_form.dart';
 
 /// The route the app opens on.
@@ -31,33 +31,59 @@ class SplashScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final surfaces = AppSurfaces.of(context);
-
     return Semantics(
       label: 'I CONFESS',
       child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: IConfess.space6),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const BrandMark(large: true),
-                const SizedBox(height: IConfess.space4),
-                Text(
-                  'Speak. Believe.',
-                  style: IConfess.subheading.copyWith(color: surfaces.textSecondary),
-                ),
-                // Deliberately no progress indicator while the session is
-                // unknown. `main` resolves the keystore before `runApp`, so in
-                // a release build this screen is on screen for a frame and a
-                // spinner would never be seen; and if that read ever did stall,
-                // an animation that runs forever on the launch path would keep
-                // the GPU busy while the listener waits for nothing. Standing
-                // still says the same thing more honestly.
-              ],
+        backgroundColor: IConfess.colorBrand900,
+        body: BrandBackdrop(
+          child: SafeArea(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // The mark in a soft halo, the same composition as the web's
+                  // loading screen.
+                  Container(
+                    width: 132,
+                    height: 132,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: IConfess.colorNeutral0.withValues(alpha: 0.06),
+                      border: Border.all(
+                        color: IConfess.colorNeutral0.withValues(alpha: 0.12),
+                      ),
+                    ),
+                    child: const BrandMarkGlyph(
+                      color: IConfess.colorNeutral0,
+                      size: 64,
+                    ),
+                  ),
+                  const SizedBox(height: IConfess.space6),
+                  Text(
+                    'I CONFESS',
+                    style: IConfess.display.copyWith(
+                      color: IConfess.colorNeutral0,
+                      letterSpacing: 1.6,
+                    ),
+                  ),
+                  const SizedBox(height: IConfess.space2),
+                  Text(
+                    'SPEAK IT. BELIEVE IT. LIVE IT.',
+                    style: IConfess.caption.copyWith(
+                      color: IConfess.colorBrand200,
+                      letterSpacing: 2.4,
+                    ),
+                  ),
+                  // Deliberately no progress indicator while the session is
+                  // unknown. `main` resolves the keystore before `runApp`, so in
+                  // a release build this screen is on screen for a frame and a
+                  // spinner would never be seen; and if that read ever did
+                  // stall, an animation that runs forever on the launch path
+                  // would keep the GPU busy while the listener waits for
+                  // nothing. Standing still says the same thing more honestly.
+                ],
+              ),
             ),
           ),
         ),

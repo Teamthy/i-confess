@@ -54,35 +54,24 @@ class AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = immersive ? AppTheme.immersive() : Theme.of(context);
+    final topInset = MediaQuery.paddingOf(context).top;
 
     return Theme(
       data: theme,
       child: Builder(
         builder: (context) {
           final surfaces = AppSurfaces.of(context);
-          return GestureDetector(
-            // `opaque: false` so this does not swallow taps meant for children.
-            behavior: HitTestBehavior.translucent,
-            onTap: () => _dismissKeyboard(context),
-            child: Scaffold(
-              backgroundColor: theme.scaffoldBackgroundColor,
-              appBar: (title != null || onBack != null)
-                  ? AppBar(
-                      title: title == null ? null : Text(title!),
-                      automaticallyImplyLeading: false,
-                      leading: onBack == null
-                          ? null
-                          : IconButton(
-                              onPressed: onBack,
-                              icon: const Icon(Icons.arrow_back_rounded),
-                              tooltip: 'Back',
-                            ),
-                    )
-                  : null,
-              body: SafeArea(
-                top: title == null && onBack == null,
-                bottom: bottom == null,
-                child: Column(
+          // The navy band is the same in light and dark: it is the brand, not a
+          // surface, so the status bar over it is always light.
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: GestureDetector(
+              // `opaque: false` so this does not swallow taps meant for children.
+              behavior: HitTestBehavior.translucent,
+              onTap: () => _dismissKeyboard(context),
+              child: Scaffold(
+                backgroundColor: theme.scaffoldBackgroundColor,
+                body: Column(
                   children: [
                     Expanded(
                       child: NotificationListener<ScrollStartNotification>(
@@ -93,48 +82,69 @@ class AuthScaffold extends StatelessWidget {
                         child: SingleChildScrollView(
                           keyboardDismissBehavior:
                               ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: const EdgeInsets.fromLTRB(
-                            IConfess.space5,
-                            IConfess.space6,
-                            IConfess.space5,
-                            IConfess.space7,
-                          ),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              if (heading != null)
-                                Text(
-                                  heading!,
-                                  style: IConfess.heading
-                                      .copyWith(color: surfaces.textPrimary),
-                                ),
-                              if (subheading != null) ...[
-                                const SizedBox(height: IConfess.space3),
-                                Text(
-                                  subheading!,
-                                  style: IConfess.body.copyWith(
-                                    color: surfaces.textSecondary,
-                                    height: 1.55,
+                              _AuthBand(
+                                topInset: topInset,
+                                title: title,
+                                heading: heading,
+                                onBack: onBack,
+                              ),
+                              // The form sits on a rounded sheet that overlaps
+                              // the band, the same shape as the web's phone
+                              // layout.
+                              Transform.translate(
+                                offset: const Offset(0, -IConfess.space6),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: theme.scaffoldBackgroundColor,
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(28),
+                                    ),
+                                  ),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    IConfess.space5,
+                                    IConfess.space6,
+                                    IConfess.space5,
+                                    IConfess.space4,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      if (subheading != null) ...[
+                                        Text(
+                                          subheading!,
+                                          style: IConfess.bodySm.copyWith(
+                                            color: surfaces.textSecondary,
+                                            height: 1.55,
+                                          ),
+                                        ),
+                                        const SizedBox(height: IConfess.space6),
+                                      ],
+                                      ...body,
+                                    ],
                                   ),
                                 ),
-                              ],
-                              if (heading != null || subheading != null)
-                                const SizedBox(height: IConfess.space7),
-                              ...body,
+                              ),
                             ],
                           ),
                         ),
                       ),
                     ),
                     if (bottom != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          IConfess.space5,
-                          IConfess.space3,
-                          IConfess.space5,
-                          IConfess.space4,
+                      SafeArea(
+                        top: false,
+                        minimum: const EdgeInsets.only(bottom: IConfess.space4),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            IConfess.space5,
+                            IConfess.space2,
+                            IConfess.space5,
+                            0,
+                          ),
+                          child: bottom!,
                         ),
-                        child: bottom!,
                       ),
                   ],
                 ),
@@ -148,6 +158,223 @@ class AuthScaffold extends StatelessWidget {
 
   static void _dismissKeyboard(BuildContext context) =>
       FocusScope.of(context).unfocus();
+}
+
+/// The navy header of every auth screen: back, the mark, and the heading.
+class _AuthBand extends StatelessWidget {
+  const _AuthBand({
+    required this.topInset,
+    this.title,
+    this.heading,
+    this.onBack,
+  });
+
+  final double topInset;
+  final String? title;
+  final String? heading;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(color: IConfess.colorBrand900),
+      child: Stack(
+        children: [
+          // A real photograph under a navy wash: someone listening at home,
+          // which is what the product is for.
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/listening.jpg',
+              fit: BoxFit.cover,
+              alignment: const Alignment(0.3, -0.4),
+              excludeFromSemantics: true,
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    IConfess.colorBrand900.withValues(alpha: 0.78),
+                    IConfess.colorBrand900.withValues(alpha: 0.55),
+                    IConfess.colorBrand900.withValues(alpha: 0.92),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              IConfess.space3,
+              topInset + IConfess.space2,
+              IConfess.space5,
+              IConfess.space6 + IConfess.space7,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      if (onBack != null)
+                        IconButton(
+                          onPressed: onBack,
+                          icon: const Icon(Icons.arrow_back_rounded),
+                          color: IConfess.colorNeutral0,
+                          tooltip: 'Back',
+                        )
+                      else
+                        const SizedBox(width: IConfess.space2),
+                      if (title != null)
+                        Text(
+                          title!,
+                          style: IConfess.bodySm.copyWith(
+                            color: IConfess.colorBrand100,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      const Spacer(),
+                      const ExcludeSemantics(
+                        child: BrandMarkGlyph(
+                          color: IConfess.colorNeutral0,
+                          size: 30,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (heading != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      IConfess.space2,
+                      IConfess.space6,
+                      0,
+                      0,
+                    ),
+                    child: Text(
+                      heading!,
+                      style: IConfess.display.copyWith(
+                        color: IConfess.colorNeutral0,
+                        fontSize: 30,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A rounded bottom sheet used by the auth flow for help, privacy and
+/// confirmation states: an icon, a title, a few lines and up to two actions.
+///
+/// A sheet rather than a dialog because it sits under the thumb, and because
+/// swiping it away is the gesture people already use to say "not now".
+Future<T?> showAuthSheet<T>(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  required List<Widget> children,
+  List<Widget> actions = const [],
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (context) {
+      final surfaces = AppSurfaces.of(context);
+      return SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            IConfess.space5,
+            0,
+            IConfess.space5,
+            IConfess.space5,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: surfaces.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: surfaces.primary),
+                ),
+              ),
+              const SizedBox(height: IConfess.space4),
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: IConfess.subheading.copyWith(color: surfaces.textPrimary),
+                ),
+              ),
+              const SizedBox(height: IConfess.space4),
+              ...children,
+              if (actions.isNotEmpty) const SizedBox(height: IConfess.space3),
+              for (final a in actions)
+                Padding(
+                  padding: const EdgeInsets.only(top: IConfess.space2),
+                  child: a,
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// One point in an auth sheet: a bold lead and a plain sentence on a tinted
+/// tile.
+class SheetPoint extends StatelessWidget {
+  const SheetPoint({required this.lead, required this.text, super.key});
+
+  final String lead;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = AppSurfaces.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: IConfess.space2),
+      padding: const EdgeInsets.all(IConfess.space4),
+      decoration: BoxDecoration(
+        color: surfaces.surfaceRaised,
+        borderRadius: BorderRadius.circular(IConfess.radiusLg),
+        border: Border.all(color: surfaces.border),
+      ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$lead ',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            TextSpan(text: text),
+          ],
+        ),
+        style: IConfess.bodySm.copyWith(color: surfaces.textSecondary, height: 1.5),
+      ),
+    );
+  }
 }
 
 /// A labelled text field with its error text and keyboard behaviour in one.
@@ -576,31 +803,94 @@ class AuthSwitchPrompt extends StatelessWidget {
 /// would otherwise read as a heading of no meaning; the surrounding screen
 /// provides the real label.
 class BrandMark extends StatelessWidget {
-  const BrandMark({this.large = false, super.key});
+  const BrandMark({this.large = false, this.onDark = false, this.centered = false, super.key});
 
   final bool large;
+
+  /// White type for the navy splash and welcome backdrops.
+  final bool onDark;
+  final bool centered;
 
   @override
   Widget build(BuildContext context) {
     final surfaces = AppSurfaces.of(context);
+    final ink = onDark ? IConfess.colorNeutral0 : surfaces.textPrimary;
+    final soft = onDark ? IConfess.colorBrand200 : surfaces.textSecondary;
     return ExcludeSemantics(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
-          BrandMarkGlyph(color: surfaces.primary, size: large ? 56 : 40),
+          BrandMarkGlyph(color: onDark ? ink : surfaces.primary, size: large ? 56 : 40),
           const SizedBox(height: IConfess.space4),
           Text(
             'I CONFESS',
             style: (large ? IConfess.display : IConfess.heading)
-                .copyWith(color: surfaces.textPrimary, letterSpacing: 1.2),
+                .copyWith(color: ink, letterSpacing: 1.2),
           ),
           const SizedBox(height: IConfess.space1),
           Text(
             'SPEAK IT. BELIEVE IT. LIVE IT.',
-            style: IConfess.caption
-                .copyWith(color: surfaces.textSecondary, letterSpacing: 2),
+            style: IConfess.caption.copyWith(color: soft, letterSpacing: 2),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The navy brand backdrop behind the splash and welcome screens: the brand
+/// navy, optionally with a photograph faded in at the top. Static on purpose;
+/// see [SplashScreen].
+class BrandBackdrop extends StatelessWidget {
+  const BrandBackdrop({required this.child, this.photo, super.key});
+
+  final Widget child;
+
+  /// An optional photograph for the top of the screen, faded into the navy.
+  final String? photo;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: ColoredBox(
+        color: IConfess.colorBrand900,
+        child: Stack(
+          children: [
+            if (photo != null) ...[
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: MediaQuery.sizeOf(context).height * 0.62,
+                child: Image.asset(
+                  photo!,
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0.3, -0.2),
+                  excludeFromSemantics: true,
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, 0.3, 0.62],
+                      colors: [
+                        IConfess.colorBrand900.withValues(alpha: 0.6),
+                        IConfess.colorBrand900.withValues(alpha: 0.72),
+                        IConfess.colorBrand900,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            Positioned.fill(child: child),
+          ],
+        ),
       ),
     );
   }

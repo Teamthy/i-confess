@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { Modal } from "./modal";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon, Logo } from "./ui";
@@ -73,8 +74,12 @@ export default function AuthPage({ kind }: { kind: string }) {
     mutate((s) => { s.user = { name: name?.trim() || email.split("@")[0].replace(/[._]/g, " "), email, plan: "free", interests: s.user?.interests || [] }; });
   };
 
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const signIn = async (email: string, password: string) => {
+    setBusy(true);
     const result = await auth.login(email, password);
+    setBusy(false);
     if (result.ok) {
       localSession(email, result.user?.display_name);
       track("account_created", { type: "login" });
@@ -86,11 +91,11 @@ export default function AuthPage({ kind }: { kind: string }) {
     // status 0 is "no API reachable", which is the demo deployment.
     if (result.error && /couldn't reach the service/i.test(result.error)) {
       localSession(email);
-      toast("No API here — opened a local demo session");
+      toast("Demo mode: this account lives on this device only");
       router.push("/app");
       return;
     }
-    toast(result.error || "That didn't work.");
+    setFailure(result.error || "That email and password don't match an account.");
   };
 
   const submit = (e: React.FormEvent, fn: (fd: FormData) => void) => {
@@ -127,8 +132,12 @@ export default function AuthPage({ kind }: { kind: string }) {
         <form onSubmit={(e) => submit(e, (fd) => { void signIn(String(fd.get("email")), String(fd.get("pw"))); })}>
           <div className="field"><label>Email</label><input name="email" type="email" required autoComplete="email" /></div>
           <PasswordField label="Password" name="pw" required autoComplete="current-password" />
-          <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 22 }} type="submit">Log In</button>
+          <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 22 }} type="submit" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Signing in…</> : "Log In"}</button>
         </form>
+        <Modal open={!!failure} onClose={() => setFailure(null)} title="We couldn't sign you in" icon="lock" tone="danger"
+          actions={<><Link className="btn btn-ghost" href="/forgot-password">Reset password</Link><button className="btn btn-primary" type="button" onClick={() => setFailure(null)}>Try again</button></>}>
+          <p>{failure}</p>
+        </Modal>
         <p className="auth-foot"><Link href="/forgot-password">Forgot password?</Link></p>
         <p className="auth-foot">New here? <Link href={"/register" + search}>Create an account</Link></p>
       </>
@@ -212,6 +221,8 @@ function Onboarding() {
   const [interests, setInterests] = useState<string[]>([]);
   const [time, setTime] = useState("06:00"); const [len, setLen] = useState("10");
   const [remind, setRemind] = useState(true);
+  const [modal, setModal] = useState<null | "consent" | "error" | "done">(null);
+  const [errorText, setErrorText] = useState("");
 
   // Step 1 creates the real account. The API answers an address that is
   // already registered exactly like a fresh one (no membership oracle), with
@@ -228,7 +239,7 @@ function Onboarding() {
     // Anywhere else an unreachable API means no account exists, so saying
     // otherwise would leave the visitor thinking they had registered.
     if (!r.ok && r.status === 0 && STATIC_DEMO) { setStep(2); return; }
-    if (!r.ok) { toast(r.message || "We couldn't create your account."); return; }
+    if (!r.ok) { setErrorText(r.message || "We couldn't create your account."); setModal("error"); return; }
     if (!r.token || !r.user) { setStep(1); return; }
     auth.setToken(r.token, r.user);
     track("account_created");
@@ -270,13 +281,28 @@ function Onboarding() {
       }
     });
     track("onboarding_complete", { interests: interests.length });
-    if (saved) toast("Your practice is set up");
-    router.push(next);
+    if (saved) setModal("done"); else router.push(next);
   };
 
   const steps = ["Account", "Email", "Interests", "Practice"];
   return (
     <>
+      <Modal open={modal === "consent"} onClose={() => setModal(null)} title="What you are agreeing to" icon="shield"
+        actions={<button className="btn btn-primary" type="button" onClick={() => setModal(null)}>Got it</button>}>
+        <ul className="modal-list">
+          <li><b>Product analytics.</b> Events like “a session started” help us fix what is broken. They are never advertising profiles.</li>
+          <li><b>Your private words stay private.</b> Nothing you write is read by anyone unless you submit it for community review.</li>
+          <li><b>You can leave any time.</b> Export or delete everything from Settings. Deletion is complete.</li>
+        </ul>
+      </Modal>
+      <Modal open={modal === "error"} onClose={() => setModal(null)} title="Your account wasn't created" icon="info" tone="danger"
+        actions={<><Link className="btn btn-ghost" href="/login">I already have one</Link><button className="btn btn-primary" type="button" onClick={() => setModal(null)}>Try again</button></>}>
+        <p>{errorText}</p>
+      </Modal>
+      <Modal open={modal === "done"} onClose={() => router.push(next)} title="You're all set" icon="check" tone="success"
+        actions={<button className="btn btn-primary btn-lg" type="button" onClick={() => router.push(next)} style={{ width: "100%", justifyContent: "center" }}>Open I CONFESS</button>}>
+        <p>Your daily practice is ready: {len} minutes at {time}{interests.length ? `, starting with ${interests.slice(0, 3).map((x) => CATEGORIES.find((c) => c.slug === x)?.name).filter(Boolean).join(", ")}` : ""}.</p>
+      </Modal>
       <Logo />
       <div className="ob-steps" role="list" aria-label="Onboarding progress">
         {steps.map((t, i) => <i key={t} className={i <= step ? "on" : ""} aria-label={t + (i <= step ? " (done)" : "")} role="listitem" />)}
@@ -289,7 +315,7 @@ function Onboarding() {
             <div className="field"><label>Name</label><input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" /></div>
             <div className="field"><label>Email</label><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" /></div>
             <PasswordField label="Password" name="password" required minLength={8} autoComplete="new-password" hint="At least 8 characters. Avoid common passwords." />
-            <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 16, fontSize: 12.5, color: "var(--n600)" }}><input type="checkbox" required style={{ width: "auto", marginTop: 2 }} /> I consent to product analytics and understand my private content is never reviewed unless I submit it.</label>
+            <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 16, fontSize: 12.5, color: "var(--n600)" }}><input type="checkbox" required style={{ width: "auto", marginTop: 2 }} /> <span>I consent to product analytics and understand my private content is never reviewed unless I submit it. <button type="button" className="linkish" onClick={() => setModal("consent")}>What this means</button></span></label>
             <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 20 }} type="submit" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
           </form>
           <p className="auth-foot">Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link></p>

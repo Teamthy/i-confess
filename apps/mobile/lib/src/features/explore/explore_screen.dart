@@ -6,7 +6,7 @@ import 'package:iconfess_api/iconfess_api.dart';
 import '../../core/routing/routes.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/category_card.dart';
+import '../../core/widgets/wf.dart';
 import '../../core/widgets/screen.dart';
 import 'explore_providers.dart';
 
@@ -55,18 +55,23 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               prefixIcon: const Icon(Icons.search_rounded),
               filled: true,
               fillColor: surfaces.surfaceRaised,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(IConfess.radiusFull),
-                borderSide: BorderSide.none,
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: surfaces.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: surfaces.border),
               ),
             ),
             onChanged: (value) => setState(() => _query = value),
           ),
           const SizedBox(height: IConfess.space3),
-          OutlinedButton.icon(
-            onPressed: () => context.go(AppRoutes.community),
-            icon: const Icon(Icons.forum_outlined),
-            label: const Text('Community stories'),
+          WfLine(
+            icon: Icons.forum_outlined,
+            label: 'Community stories',
+            onTap: () => context.go(AppRoutes.community),
           ),
           const SizedBox(height: IConfess.space6),
           _FeaturedRail(state: collections),
@@ -128,16 +133,14 @@ class _FeaturedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surfaces = AppSurfaces.of(context);
     return Container(
       width: 200,
       padding: const EdgeInsets.all(IConfess.space4),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [IConfess.colorBrand500, IConfess.colorBrand700],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(IConfess.radiusLg),
+        color: surfaces.surface,
+        border: Border.all(color: surfaces.border),
+        borderRadius: BorderRadius.circular(wfRadius),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,11 +149,10 @@ class _FeaturedCard extends StatelessWidget {
           Text(collection.name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: IConfess.subheading.copyWith(color: IConfess.colorNeutral0)),
+              style: IConfess.subheading.copyWith(color: surfaces.textPrimary)),
           Text(
             collection.premium ? 'Premium' : 'Free to explore',
-            style: IConfess.caption
-                .copyWith(color: IConfess.colorNeutral0.withValues(alpha: 0.85)),
+            style: IConfess.caption.copyWith(color: surfaces.textSecondary),
           ),
         ],
       ),
@@ -158,9 +160,6 @@ class _FeaturedCard extends StatelessWidget {
   }
 }
 
-/// A horizontal rail where each card reports how close it is to the centre as
-/// a 0..1 emphasis. Scroll notifications drive rebuilds; nothing schedules a
-/// frame on its own.
 class _EmphasisRail<T> extends StatefulWidget {
   const _EmphasisRail({
     required this.items,
@@ -246,14 +245,14 @@ class _CategoryGrid extends StatelessWidget {
         maxCrossAxisExtent: 220,
         mainAxisSpacing: IConfess.space3,
         crossAxisSpacing: IConfess.space3,
-        childAspectRatio: 0.74,
+        childAspectRatio: 0.9,
       ),
       itemCount: categories.length,
       itemBuilder: (context, index) {
         final category = categories[index];
-        return CategoryCard(
-          name: category.name,
-          index: index,
+        return WfTile(
+          label: category.name,
+          photo: categoryPhoto(category.name),
           onTap: () => context.go(AppRoutes.categoryDetail(category.id)),
         );
       },
