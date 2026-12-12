@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -80,6 +81,41 @@ func (c *WorkerClient) Ingest(ctx context.Context, req IngestRequest) (*IngestRe
 		return nil, &Error{Class: ClassTransient, Engine: "worker", Msg: "decode ingest result: " + err.Error()}
 	}
 	return &out, nil
+}
+
+// IngestProgress is the worker's live view of one digestion in flight.
+type IngestProgress struct {
+	RecordingID string  `json:"recording_id"`
+	Stage       string  `json:"stage"`    // extract_audio | segment | speaker_match | transcribe | sync
+	Fraction    float64 `json:"fraction"` // 0..1 within the stage
+	Done        int     `json:"done"`
+	Total       int     `json:"total"`
+	Message     string  `json:"message"`
+	State       string  `json:"state"` // running | completed | failed
+}
+
+// ErrNoProgress means this worker has no live progress for the recording:
+// an older worker, or another replica is doing the digestion.
+var ErrNoProgress = errors.New("worker has no live progress for this recording")
+
+// IngestProgress reads live progress of an ingest started on this worker.
+func (c *WorkerClient) IngestProgress(ctx context.Context, recordingID string) (*IngestProgress, error) {
+	resp, err := c.p.do(ctx, http.MethodGet, "/v1/ingest/"+url.PathEscape(recordingID)+"/progress", nil)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, ErrNoProgress
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, c.p.decodeError(resp)
+	}
+	var p IngestProgress
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&p); err != nil {
+		return nil, &Error{Class: ClassTransient, Engine: "worker", Msg: "decode ingest progress: " + err.Error()}
+	}
+	return &p, nil
 }
 
 // TrainRequest submits a fine-tuning run. Manifest entries carry private

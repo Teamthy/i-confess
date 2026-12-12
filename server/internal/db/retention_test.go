@@ -58,8 +58,10 @@ func TestEveryApplicationTableHasRetentionAndVersionColumns(t *testing.T) {
 	// site's public forms used to acknowledge submissions and store nothing.
 	// 124 since 0037 added journal_entries and memory_verses: the web journal
 	// and Scripture memory used to live only in the browser.
-	if count != 124 {
-		t.Errorf("application table count=%d, want 124", count)
+	// 127 since 0040 added voice_profiles, voice_feeder_runs and
+	// voice_feeder_events for the minister voice feeder engine.
+	if count != 127 {
+		t.Errorf("application table count=%d, want 127", count)
 	}
 }
 

@@ -87,6 +87,9 @@ type Handler struct {
 	// waits). It must stay below the queue's stale-claim threshold, or a slow
 	// render is reclaimed while still running and rendered twice. 0 = none.
 	voiceJobTimeout time.Duration
+	// feederPoll is how often a running digestion asks the worker for live
+	// progress. 0 means the default (2 s).
+	feederPoll time.Duration
 	// vthresholds are the promotion quality thresholds.
 	vthresholds voiceeval.Thresholds
 	// vworker runs intake and training; nil disables those endpoints (503).

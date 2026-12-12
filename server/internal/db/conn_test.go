@@ -119,9 +119,10 @@ func TestPostgresSchemaLoads(t *testing.T) {
 	// 0034-0039 (trial_day_sessions, newsletter_subscriptions,
 	// contact_messages, journal_entries, memory_verses). Checked against a
 	// real PostgreSQL on 2026-12-10: the 129/165 that briefly replaced this
-	// was counted by hand and never run.
-	if tables != 124 {
-		t.Errorf("expected 124 tables, got %d", tables)
+	// was counted by hand and never run. 127 after 0040 (voice_profiles,
+	// voice_feeder_runs, voice_feeder_events: the minister voice feeder engine).
+	if tables != 127 {
+		t.Errorf("expected 127 tables, got %d", tables)
 	}
 
 	var fks int
@@ -130,8 +131,10 @@ func TestPostgresSchemaLoads(t *testing.T) {
 		 WHERE constraint_type = 'FOREIGN KEY' AND table_schema = 'public'`).Scan(&fks); err != nil {
 		t.Fatalf("count foreign keys: %v", err)
 	}
-	if fks != 160 {
-		t.Errorf("expected 160 foreign keys, got %d", fks)
+	// 164 after 0040: voice_profiles.voice_id, voice_feeder_runs.voice_id and
+	// .profile_id, voice_feeder_events.run_id.
+	if fks != 164 {
+		t.Errorf("expected 164 foreign keys, got %d", fks)
 	}
 
 	var flags int

@@ -1505,6 +1505,93 @@ html{scroll-behavior:smooth}
 [data-theme="dark"] .adm-card,[data-theme="dark"] .adm-stat,[data-theme="dark"] .adm-note,[data-theme="dark"] .adm-empty,[data-theme="dark"] .adm-input,[data-theme="dark"] .adm-chip{background:var(--n50);border-color:var(--n100);color:var(--tint1)}
 [data-theme="dark"] .adm-stat b,[data-theme="dark"] .adm-table td b{color:#fff}
 
+/* ---- Voice feeder engine (admin/feeder) ---- */
+.adm-pill.amber{background:var(--light);border-color:var(--tint2);color:var(--deep)}
+.fdr-ministers{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.fdr-minister{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--n200);border-radius:12px;padding:12px 14px;background:var(--white);cursor:pointer;font:inherit}
+.fdr-minister.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.fdr-minister-name{font-weight:700;color:var(--deep);font-size:14px}
+.fdr-minister-meta{font-size:11px;color:var(--n500)}
+.fdr-drift-dot{margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a61e1e}
+.fdr-drift b{color:#a61e1e}
+.fdr-live{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+.fdr-live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--blue);animation:fdr-pulse 1.4s ease-in-out infinite}
+@keyframes fdr-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.fdr-legend{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;margin:0 0 12px;padding:0;font-size:11px;color:var(--n500)}
+.fdr-legend li{display:inline-flex;align-items:center;gap:6px}
+.fdr-legend i{font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--n50);border:1px solid var(--n200);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--n600)}
+.fdr-bar{height:6px;border-radius:999px;background:var(--n100);overflow:hidden;min-width:90px}
+.fdr-bar span{display:block;height:100%;background:var(--blue);border-radius:999px;transition:width .4s ease}
+.fdr-bar.succeeded span{background:#1e7a34}
+.fdr-bar.failed span,.fdr-bar.held span{background:#a61e1e}
+.fdr-bar.retrying span{background:var(--blue4)}
+.fdr-bar.needs_review span{background:var(--blue2)}
+.fdr-runs tbody tr.fdr-run-row{cursor:pointer}
+.fdr-runs tbody tr.fdr-run-row:hover td,.fdr-runs tbody tr.open td{background:var(--n50)}
+.fdr-stage-cell{min-width:170px}
+.fdr-stage-cell span{display:block;font-size:12px;color:var(--deep);margin-bottom:5px;font-weight:600}
+.fdr-stage-cell small{display:block;margin-top:3px}
+.fdr-conf{display:inline-block;min-width:44px;text-align:center;font-weight:700;font-size:12px;padding:4px 8px;border-radius:8px;border:1px solid var(--n200)}
+.fdr-conf.high{background:#e6f4ea;border-color:#b7e1c0;color:#1e7a34}
+.fdr-conf.medium{background:var(--light);border-color:var(--tint2);color:var(--blue)}
+.fdr-conf.low{background:#fde8e8;border-color:#f5b5b5;color:#a61e1e}
+.fdr-conf.none{color:var(--n400);border-color:transparent}
+.fdr-run-detail-row td{background:var(--n50);padding:0}
+.fdr-detail{padding:16px 14px 18px}
+.fdr-rail{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 16px;padding:0}
+.fdr-rail li{display:flex;align-items:center;gap:7px;border:1px solid var(--n200);border-radius:10px;padding:7px 10px;background:var(--white);font-size:12px;color:var(--n500)}
+.fdr-rail li i{font-style:normal;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:var(--n50);border:1px solid var(--n200)}
+.fdr-rail li.done{color:var(--deep)}
+.fdr-rail li.done i{background:var(--deep);border-color:var(--deep);color:#fff}
+.fdr-rail li.here{border-color:var(--blue);color:var(--deep);font-weight:600}
+.fdr-rail li.here i{background:var(--blue);border-color:var(--blue);color:#fff}
+.fdr-rail li.here.failed,.fdr-rail li.here.held{border-color:#a61e1e}
+.fdr-rail li.here.failed i,.fdr-rail li.here.held i{background:#a61e1e;border-color:#a61e1e}
+.fdr-rail li small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--n500)}
+.fdr-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fdr-detail-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.fdr-detail-head .fdr-bar{flex:1;height:10px}
+.fdr-detail-head b{font-family:var(--disp);font-size:22px;color:var(--deep)}
+.fdr-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+.fdr-script{margin-top:12px;font-size:13px;color:var(--n700)}
+.fdr-script p{white-space:pre-wrap;margin:8px 0 0}
+.fdr-confpanel{background:var(--white);border:1px solid var(--n100);border-radius:12px;padding:14px 16px}
+.fdr-confpanel h4{margin:0;font-size:14px}
+.fdr-confpanel-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.fdr-confpanel-head b{font-family:var(--disp);font-size:24px;color:var(--deep)}
+.fdr-confpanel-head span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--n500)}
+.fdr-confpanel.high .fdr-confpanel-head b{color:#1e7a34}
+.fdr-confpanel.low .fdr-confpanel-head b{color:#a61e1e}
+.fdr-confpanel ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.fdr-confpanel li small{display:block;font-size:11px;color:var(--n500);margin-top:3px;line-height:1.4}
+.fdr-sig-head{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--n700);margin-bottom:4px}
+.fdr-sig-head b{color:var(--deep)}
+.fdr-sig-bar{height:5px;border-radius:999px;background:var(--n100);overflow:hidden}
+.fdr-sig-bar span{display:block;height:100%;border-radius:999px;background:var(--blue)}
+.fdr-sig-bar.ok span{background:#1e7a34}
+.fdr-sig-bar.low span{background:#a61e1e}
+.fdr-sig-bar.none{background:repeating-linear-gradient(90deg,var(--n100) 0 6px,transparent 6px 10px)}
+.fdr-log-title{display:flex;align-items:center;gap:10px;margin:18px 0 8px;font-size:13px}
+.fdr-log{list-style:none;margin:0;padding:10px 12px;max-height:320px;overflow-y:auto;background:var(--deep);border-radius:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55}
+.fdr-log li{display:flex;gap:10px;color:var(--tint1);padding:2px 0}
+.fdr-log li time{color:var(--tint2);flex:0 0 auto}
+.fdr-log-stage{flex:0 0 120px;color:var(--blue4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fdr-log-attempt{flex:0 0 auto;color:var(--tint2)}
+.fdr-log-msg{flex:1;white-space:pre-wrap;word-break:break-word}
+.fdr-log li.progress{color:var(--tint2)}
+.fdr-log li.warn .fdr-log-msg{color:#f5d27a}
+.fdr-log li.error .fdr-log-msg{color:#f5b5b5}
+.fdr-queue{display:grid;gap:10px}
+.fdr-textarea{width:100%;font-family:inherit;resize:vertical}
+.fdr-lock{display:grid;gap:10px}
+.fdr-lock label{display:flex;flex-direction:column;gap:4px}
+.fdr-cell{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fdr-cell small{color:var(--n400);font-size:10px}
+.fdr-coverage td b{display:block;color:var(--deep)}
+.fdr-coverage td small{display:block}
+[data-theme="dark"] .fdr-minister,[data-theme="dark"] .fdr-rail li,[data-theme="dark"] .fdr-confpanel{background:var(--n50);border-color:var(--n100);color:var(--tint1)}
+@media (max-width:860px){.fdr-detail-grid{grid-template-columns:1fr}.fdr-log-stage{display:none}}
+
 /* ============================================================================
    RESPONSIVE PASS — one block at the end of the sheet, so the cascade order
    stays obvious: everything below this line wins over the rules above it.
