@@ -29,16 +29,41 @@ abstract final class PasswordPolicy {
   static const minLength = 8;
   static const maxBytes = 256;
 
-  /// The server's embedded blocklist, reproduced so the device can say "too
-  /// common" instead of waiting for a 400. Kept in sync by
+  /// The server's embedded blocklist (CommonPasswordList), reproduced so the
+  /// device can say "too common" instead of waiting for a 400. The server also
+  /// checks a longer list in its database and scores guessability, so it can
+  /// still refuse a password this list lets through. Kept in sync by
   /// `auth_validators_test.dart`, which reads the Go source.
   static const common = <String>{
-    'password', 'password1', 'password123', 'passw0rd',
-    '12345678', '123456789', '1234567890', '12345678910',
-    'qwerty123', 'qwertyuiop', 'abc12345', 'abcdefg1',
-    'iloveyou', 'letmein1', 'welcome1', 'admin123',
-    'football', 'baseball', 'trustno1', 'whatever',
-    'changeme', 'pass1234', 'test1234', 'hello123',
+    'password', 'password1', 'password12', 'password123', 'passw0rd',
+    'p@ssword', 'p@ssw0rd', 'pass', 'pass1234', 'passpass', '123456', '1234567',
+    '12345678', '123456789', '1234567890', '12345678910', '0123456789',
+    '987654321', '87654321', '11111111', '00000000', '22222222', '55555555',
+    '66666666', '88888888', '99999999', '12121212', '11223344', '12341234',
+    '123123123', 'qwerty', 'qwerty1', 'qwerty12', 'qwerty123', 'qwertyui',
+    'qwertyuiop', 'asdfgh', 'asdfghjk', 'asdfghjkl', 'zxcvbnm', '1q2w3e4r',
+    '1qaz2wsx', 'qazwsx', 'qwer1234', 'abc123', 'abc12345', 'abcd1234',
+    'abcdefg', 'abcdefgh', 'abcdefg1', 'iloveyou', 'iloveyou1', 'letmein',
+    'letmein1', 'welcome', 'welcome1', 'admin', 'admin123', 'administrator',
+    'root', 'football', 'baseball', 'basketball', 'soccer', 'trustno1',
+    'whatever', 'changeme', 'test1234', 'hello123', 'hello', 'monkey', 'dragon',
+    'master', 'shadow', 'sunshine', 'princess', 'superman', 'batman', 'michael',
+    'jordan', 'charlie', 'freedom', 'computer', 'internet', 'secret',
+    'secret123', 'starwars', 'pokemon', 'loveme', 'lovely', 'love', 'flower',
+    'summer', 'winter', 'spring', 'autumn', 'mustang', 'killer', 'access',
+    'default', 'guest', 'login', 'jesus', 'jesus1', 'jesuschrist',
+    'jesusislord', 'jesuslovesme', 'jesussaves', 'lovejesus', 'ilovejesus',
+    'christ', 'christian', 'blessed', 'blessing', 'blessings', 'faith',
+    'faithful', 'grace', 'hope', 'amen', 'hallelujah', 'alleluia', 'halleluyah',
+    'praise', 'praisegod', 'praisethelord', 'godisgood', 'godislove',
+    'godisable', 'godfirst', 'godbless', 'godblessme', 'godsfavour',
+    'godsgrace', 'godsplan', 'glory', 'heaven', 'holy', 'holyspirit',
+    'emmanuel', 'immanuel', 'jehovah', 'yahweh', 'messiah', 'saviour', 'savior',
+    'redeemer', 'lord', 'thelord', 'lordjesus', 'bible', 'church', 'pastor',
+    'prayer', 'psalm23', 'psalms', 'john316', 'gospel', 'worship', 'angel',
+    'angels', 'confess', 'confession', 'iconfess', 'iconfess1', 'iconfessapp',
+    'nigeria', 'nigeria1', 'naija', 'lagos', 'abuja', 'ibadan', 'enugu', 'kano',
+    'africa',
   };
 }
 
