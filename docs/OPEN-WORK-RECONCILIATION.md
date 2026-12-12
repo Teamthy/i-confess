@@ -1,40 +1,81 @@
-# Open work reconciliation
+# Open work
 
-**Reviewed:** 2026-11-17 against repository commit `c8be4725d0a1328baddc27eb7778f740a91f8948`. This is a source and historical-record review, not a production certification, a fresh test run, or an exhaustive audit. Priorities below are proposed, not a committed release plan. `docs/PROJECT-STATUS.md` and `.arena/state.json` predate voice PRs #84–#91; their branch and PR status are historical. The original ledger 57 is missing, so the seven older gap descriptions are reconstructed from the cited reports and checked against the current tree where possible.
+**Reviewed:** 12 December 2026, against `main` at `22ec4bc` plus the branch that carried this
+update. Method: every doc in the repository (and the co-founder handoff PDF) was read and each
+promised feature or open item was checked against the code, the live Supabase database and the
+Render service configuration. Full audit with evidence:
+[I CONFESS: what's left to do](https://claude.ai/artifact/FzXdNDKXEsWhmgs6mJTu9q).
 
-**2026-11-18 update:** the migration/verify foundation from merged PR #92 (`f0e975e`) is now wired into the release workflow on this branch. The update below is based on local tests and manifest checks, not a deployment. Other entries retain their original review scope.
+This page replaces the 17 November reconciliation. Item numbers match the audit. The older
+ledger IDs (G-xx, VE-xxx) are kept where they apply.
 
-## Suggested order
+**Where it runs:** Go API on Render (`ENV=staging`, `STAGING_PREVIEW=true`, free plan), database
+on Supabase, Redis on Upstash, web on Vercel. See [RENDER.md](RENDER.md) and [SUPABASE.md](SUPABASE.md).
 
-### P0 — prerequisites before releasing the minister voice
+## P0: launch blockers
 
-- [ ] **Voice licensing and real-speech evaluation (P0-1/P0-2).** Identify the exact engine and checkpoint, verify commercial licensing and applicable voice rights, and document approvals before enabling production. Obtain an authorized real-speech sample and assess output, including speaker similarity and human listening; signal-level golden tests do not establish voice quality. Evidence: `docs/model_licenses.json` has `production_allowed: false` and unverified checkpoint fields; `docs/audits/AUDIT-VOICE-ENGINE-2026-10-06.md`, Appendix C, records both blockers. Requires legal/rights and content decisions, not only code.
+| # | Item | Status | Owner |
+|---|---|---|---|
+| 1 | Bible text not in the live database (0 verses on 12 Dec) | `BIBLE_LOAD_ON_BOOT` shipped in PR 158; set it on Render, then remove it when the log says `failed=[]` | Owner sets the variable |
+| 2 | Every confession plays a bootstrap tone (`audio_source=bootstrap_fixture`, 312 rows), no licensed voice | Open. Needs the minister-voice licence or a paid narration provider, then a render-and-QA pass of the 78 confessions | Owner decision |
+| 3 | Media on the container disk (`STORAGE_PROVIDER=local`), lost on deploy; VE-007 live R2 check never run | In progress in the media/R2 thread | R2 thread + owner account |
+| 4 | `EMAIL_PROVIDER=log`: no verification or reset email reaches anyone | Open. Needs Postmark and a sending domain | Owner account |
+| 5 | Payments off (`BILLING_VERIFIER=disabled`, no `PAYSTACK_*`) | Open. Code is ready ([BILLING.md](BILLING.md)) | Owner account |
+| 6 | Staging preview mode on a free instance that sleeps | Open. Switch list in [RENDER.md](RENDER.md) once 3 to 5 are done | Owner |
+| 7 | Privacy policy and terms did not match the system | **Drafted 12 Dec** (`server/internal/legal/`), served to `/privacy` and `/terms`. Not legally reviewed; each file's opening comment lists what to confirm | Owner + lawyer |
+| 8 | Mobile app pointed at an unregistered domain; no Firebase files; debug-key release fallback | **Default API fixed 12 Dec** (Render URL, `apps/mobile/README.md`). Firebase and store signing still open | Owner accounts |
 
-### P1 — security and correctness
+## P1: before real users
 
-- [ ] **G-24: migration role separation — release path implemented; production cutover open.** Protected releases run a new migration Job from the approved API digest, wait for success, then roll out verify-only replicas using a separate Secret. A migration-only operation allows reviewed grants before app rollout. Real PostgreSQL tests cover unprivileged migrator/runtime logins, rejection of elevated runtime permissions, readiness, signup and authenticated account read with named grants rather than blanket DML. Release-driver tests cover failure/timeout and legacy-pod ordering without a cluster. The starter grants are **not** a full product ACL. Environment-specific feature grants, restore/upgrade rehearsal and a real staging/production rollout remain gates. See [database cutover runbook](MIGRATION-ROLE-SEPARATION.md).
-- [ ] **G-33: compromised-password coverage — open.** `server/internal/auth/password_policy.go` checks a 24-entry local list and explicitly says it is not a breach corpus. Choose a privacy-preserving corpus approach and outage policy; test registration, reset and password-change paths, timeouts and privacy. Do not send plaintext passwords to a remote service.
-- [ ] **Route/IA drift — open per latest voice handoff.** Appendix C of the voice audit says `design/routes.json` is 100 routes behind and a fresh export exposes nine user-facing voice endpoints without screen ownership. `design/test_ia.py` reads that file; a passing test alone does not prove current route coverage. Re-export and independently verify the current counts; decide whether each endpoint belongs to an existing or new screen, or is intentionally non-user-facing. Make route freshness a CI check without weakening coverage or inventing screens.
-- [x] **VE-018: Go vulnerability gate — closed 2026-11-22.** The first reviewed `govulncheck` run found 40 reachable standard-library vulnerabilities on go1.25.0 and 12 still open on go1.25.14 (fixed only in 1.26.x), plus three unreachable ones in `golang.org/x/crypto` v0.55.0. The server moved to Go 1.26 (CI `1.26.x`, `golang:1.26-alpine`) and x/crypto v0.59.0; the scan on go1.26.11 reports no vulnerabilities, and the CI step is now blocking with the scanner pinned at v1.10.0. See `docs/handoffs/2026-11-22-latency-and-go126.md`.
+| # | Item | Status |
+|---|---|---|
+| 9 | No branch protection on `main` | Owner: Settings › Branches, require the CI checks |
+| 10 | Web "Delete account" led to an Export-only page | **Fixed 12 Dec** (`web/components/delete-account.tsx`, uses `/me/deletion`) |
+| 11 | No CSP; token in localStorage; lint skipped in builds | **CSP + HSTS added, lint runs in `next build` (12 Dec).** httpOnly-cookie sessions remain a follow-up for the auth thread |
+| 12 | Custom admin roles grant nothing; routes check role names, not permissions | Auth thread |
+| 13 | No admin has 2FA enrolled on the live service; no QR code | Auth thread; each admin enrols once |
+| 14 | No backups or recovery runbook for Supabase/Render | Open. [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md) now names the gap; owner picks a paid plan or a scheduled `pg_dump` |
+| 15 | G-24: runtime role owns the schema (`DB_SCHEMA_MODE=migrate`) | Open ([MIGRATION-ROLE-SEPARATION.md](MIGRATION-ROLE-SEPARATION.md)) |
+| 16 | Minister voice previews play on the public voices page before licensing | Open (design/voice owner) |
+| 17 | Supabase `function_search_path_mutable` warnings (5) | **Fixed 12 Dec** by migration 0045 (applies at the next boot) |
+| 18 | No error tracking or uptime alerting | Open. Owner picks Sentry/OTel; an uptime check on `/health/ready` is the minimum |
+| 19 | 19 dependabot PRs | Open. Merge in batches with CI green |
 
-### P2 — product experience and deployment validation
+## P2: promised but unfinished
 
-- [ ] **G-48: trial journey execution — still unproven/open.** `server/internal/billing/trial.go` declares `SessionCount`, `PremiumVoice` and `Custom`; `server/internal/api/billing.go` returns today's journey. The original handoff (`docs/41-TRIAL-ENGAGEMENT.md`) says the flags do not build the day-specific sessions, select the premium voice, open the builder, or create Day 2's second session. Current searches confirm the declarations, not end-to-end fulfillment. Trace client and server flows, agree whether the journey is guided or automatic, implement the agreed behavior, and test Days 2, 5 and 6 end to end, including entitlements and retries.
-- [ ] **VE-007: live object-storage validation — open.** For direct R2, an [opt-in staging check](R2-STAGING-PLAYBACK.md) exercises upload, private headers on a legacy fixture, signed full/range reads, expiry, denial and cleanup. Its default CI coverage uses a local TLS origin, not a live bucket. An authorized staging run and separate verification of public/alternate routes are still required. For AWS S3 + CloudFront, the [private media staging check](MEDIA-EDGE-VERIFICATION.md) covers cache policy, signed range reads and anonymous denial using synthetic objects. The template and local tests do not establish live CloudFront or R2 behavior.
-- [ ] **G-15: motion review — partially progressed, not closed.** Motion tokens are used in mobile onboarding and auth (`apps/mobile/lib/src/features/onboarding/onboarding_screen.dart`, `apps/mobile/lib/src/features/auth/widgets/auth_form.dart`), contrary to the old claim that they are entirely unexercised; the web has reduced-motion rules in `web/app/globals.css`. Review breathing and session transitions on actual devices, including reduced-motion behavior and the 700 ms deliberate duration, before closing the design-review gap.
-- [ ] **G-14: iconography — partially progressed, design approval unverified.** Mobile uses Material icons (for example `apps/mobile/lib/src/core/widgets/states.dart`); web has an `Icon` component (`web/components/ui.tsx`). Inventory the actual sets, their licenses and consistency; get an approved cross-platform icon system and verify accessible labels. Their existence alone does not prove the original design requirement is met.
-- [ ] **VE-019: word-level timestamps — open per Appendix C.** Choose a forced-alignment approach only if synchronized transcripts are a product requirement; validate timing against real audio and specify storage, API, accessibility and fallback behavior. No alignment was attempted in the recorded wave.
+| # | Item | Status |
+|---|---|---|
+| 20 | Monthly auto-export toggle saved a setting nothing read | **Toggle removed 12 Dec** until a server job exists |
+| 21 | Partners, Family, Seasons, Routines, verse notes, Downloads are browser-only on web | Open. Partners/Family wait on the invitation design decision |
+| 22 | Web streak count in most places is computed in the browser, not by the consistency engine | Open (design thread owns those screens) |
+| 23 | G-48: trial day-journey flags declared, not executed | Open; needs a product decision on guided vs automatic |
+| 24 | Points have no redemption; `early_access` not enforced; "active today" is UTC | Open |
+| 25 | Feature flags: partial rollouts served as off. Note: no feature path reads the flags at all; only the admin console does | Open. Decide which features the flags should gate before building percentage rollout |
+| 26 | No admin editor for `site_content` | Open |
+| 27 | Mobile session-builder ladder compiled in instead of `GET /sessions/options` | Open (needs a session with the Flutter SDK) |
+| 28 | Listener choice of minister voice; feeder renders not published to `audio_assets` | Open, after item 2 |
+| 29 | Prayer and devotionals (handoff PDF §5 "MVP core") do not exist | Owner decision on launch scope |
+| 30 | `/welcome` interest picker linked from nowhere | Design thread |
+| 31 | Yorùbá search needs tone marks (`unaccent`) | Open; needs the extension on Supabase |
+| 32 | Route/IA drift: new endpoints get coverage exceptions; no web/admin IA (G-19) | Open |
+| 33 | Design review items G-15 (motion), G-14 (icons), VE-019 (word timestamps); CSS layer cleanup | Design thread |
 
-### P3 — architecture documentation
+Still open from the old ledger: **G-28** (the four-layer architecture text in `08-GO-BACKEND.md`
+does not describe the code; decide whether to amend it) and **G-33** (breached-password corpus;
+PR 156 added a stored blocklist, the full corpus is the owner's decision).
 
-- [ ] **G-19: web/admin information architecture — open.** `design/ia.json` explicitly describes mobile. Web and admin exist under `web/`, but this does not itself supply their screen graphs. Define and validate separate web/admin graphs, their routes, journeys and endpoint ownership. Coordinate with route/IA drift above.
-- [ ] **G-28: architectural model mismatch — needs decision.** `docs/08-GO-BACKEND.md` records that the prescribed four-layer model does not accurately describe the code and recommends amending the directive. Review the actual dependency boundaries and existing tests; update the authoritative architecture description or document a deliberate refactor. Do not mark closed merely because other architecture documentation exists.
+## Owner checklist
 
-## Verification and next action
+Accounts and settings only the owner can create:
 
-**Local checks, 2026-11-18 (this G-24 change):** Go build, vet and the full race suite passed with disposable PostgreSQL 17 and Redis 7; the affected database, server and config race tests were repeated after tightening the role check. All 10 release-driver tests passed and all eight backend Kubernetes resources passed strict schema validation. The web typecheck, seven sound/transcript tests and Next.js production build passed. The voice worker passed 79 CPU tests and the licence register/gate checks; **no engine is cleared for production**. Design/Dart symbol checks ran, not Flutter device tests. No image was published, no cluster was contacted and no live provider was validated.
-
-- Latest merged PR at the original 2026-11-17 review: **#91**, voice remediation wave 3, merged 2026-10-06. GitHub reports a successful CI run on the base commit; this is historical CI evidence, not a fresh local run or proof of deployed behavior.
-- No open GitHub issues were listed at review time; absence of issues is not evidence that work is complete.
-- No Supabase, Vercel, R2, production database permissions, real devices, or deployment configuration were inspected in this review.
-- Next operational step: rehearse **G-24** in an approved staging environment. Next independent engineering priority: **G-33**. Voice licensing and quality evaluation remain release blockers for the minister voice, independent of the database work.
+- [ ] Render: set `BIBLE_LOAD_ON_BOOT=all`, watch the log, then remove it.
+- [ ] Register the production domain (neither `iconfess.app` nor `i-confess.app` resolves) and point the API and email at it.
+- [ ] Postmark (or another email provider): `EMAIL_PROVIDER=postmark`, `POSTMARK_TOKEN`, `EMAIL_FROM`.
+- [ ] Paystack: create the NGN plans, set `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_CALLBACK_URL`, `PAYSTACK_PLAN_*`, point the webhook at `/v1/subscriptions/webhooks/paystack`, and set a real `BILLING_VERIFIER`.
+- [ ] Firebase projects for Android and iOS; add the config files and `FCM_SERVICE_ACCOUNT` on Render; Apple push key if iOS push is wanted.
+- [ ] App Store Connect and Google Play: products, and the Android upload key.
+- [ ] GitHub: branch protection on `main`; consider making the repository private.
+- [ ] Paid Render instance (no sleep) and a Supabase plan with backups, or a scheduled off-site `pg_dump`.
+- [ ] Legal review of the drafted privacy policy and terms; confirm the entity, minimum age and contact address.
+- [ ] Decide: minister-voice licence or narration provider; launch scope (Prayer, Devotionals); Partners/Family invitations; breached-password source (G-33).
+- [ ] Confirm `TRUSTED_PROXY_HOPS=1` matches what Render sends.

@@ -1,5 +1,7 @@
 # Security — I CONFESS §79
 
+> **Live service notes (12 Dec 2026):** `main` has no branch protection and the repository is public; the web app now sends a Content-Security-Policy and HSTS (`web/next.config.mjs`) while the session token still lives in localStorage. Open items are tracked in [OPEN-WORK-RECONCILIATION.md](OPEN-WORK-RECONCILIATION.md).
+
 **Cases (CI `go test -race` must enforce, `server/internal/security/checks.go`):**
 - authz 401 (no token), forged premium→402 (client never asserts plan, `billing.Verifier` server-side), IDOR 404/403 (userA cannot read/delete userB session/template), rate-limit 429 (login/register per IP), token reuse 401 (refresh replay→revocation), sqli 200 (tsvector sanitized), xss 200 (body escaped).
 
