@@ -14,7 +14,7 @@ import (
 // that exists, so edits made in the database survive every deploy. It only
 // needs SELECT and INSERT on site_content (ops/runtime-smoke-grants.sql).
 // Category taglines are written by EnsureContent on insert, and backfilled
-// for existing databases by migration 0042.
+// for existing databases by migration 0043.
 func EnsureSiteContent(ctx context.Context, conn *db.DB) (inserted int, err error) {
 	type row struct {
 		kind, slug string

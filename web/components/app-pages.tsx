@@ -13,7 +13,7 @@ import { useApp, mutate } from "@/lib/store";
 import { useSearch } from "@/lib/ui";
 import { useAuth } from "@/lib/auth-context";
 import { useApiData } from "@/lib/app-api";
-import { CATEGORIES, CONFESSIONS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, CAT_IMAGES, MOMENTS, MOODS, PACKS } from "@/lib/data";
+import { CATEGORIES, CONFESSIONS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, CAT_IMAGES, CURATIONS, MOMENTS, MOODS, PACKS } from "@/lib/data";
 
 type Conf = (typeof CONFESSIONS)[number];
 const img = (slug: string) => (CAT_IMAGES[slug] ? `/assets/${CAT_IMAGES[slug]}` : "");
@@ -114,7 +114,7 @@ export function AppHomePage() {
   const openSearch = useSearch();
   const todays = CONFESSIONS[new Date().getDate() % CONFESSIONS.length];
   const todaySlug = slugOf(todays.category) || "peace";
-  const areas = (u.interests?.length ? u.interests : ["peace", "healing", "faith", "finance", "purpose", "family"]).filter((s) => catBySlug(s));
+  const areas = (u.interests?.length ? u.interests : CURATIONS["starter-interests"] || CATEGORIES.slice(0, 6).map((c) => c.slug)).filter((s) => catBySlug(s));
   const names = areas.map((s) => catBySlug(s)!.name);
   const pool = CONFESSIONS.filter((c) => names.includes(c.category));
   const featured = onePerArea(pool.length >= 4 ? pool : CONFESSIONS, 8).filter((c) => c.slug !== todays.slug).slice(0, 4);
@@ -194,7 +194,7 @@ export function AppHomePage() {
 /* ---- Explore ------------------------------------------------------------- */
 
 export function ExplorePage() {
-  const picks = ["healing", "finance", "peace", "purpose"];
+  const picks = (CURATIONS["starter-interests"] || CATEGORIES.map((c) => c.slug)).filter((s) => sessionsFor(s).length).slice(0, 4);
   return (
     <div className="ap-page">
       <Head title="Explore" sub="Choose a moment, a mood, or a path through the library." right={<Link className="btn btn-primary btn-sm" href="/app/session-builder"><Icon n="plus" s={13} /> Build a session</Link>} />

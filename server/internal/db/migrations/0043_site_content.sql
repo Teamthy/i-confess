@@ -1,4 +1,4 @@
--- 0042_site_content.sql — the website's editorial content lives on the server.
+-- 0043_site_content.sql — the website's editorial content lives on the server.
 --
 -- Until now the web client bundled its own copy of the journal essays, the
 -- FAQ, the "moments" and "packs" rails and the featured guided sessions, and

@@ -64,8 +64,10 @@ func TestEveryApplicationTableHasRetentionAndVersionColumns(t *testing.T) {
 	// that ties a payment reference to the account that started it.
 	// 134 since 0042 added the six consistency engine tables (settings,
 	// tiers, profiles, days, category days, rewards).
-	if count != 134 {
-		t.Errorf("application table count=%d, want 134", count)
+	// 135 since 0043 added site_content: the website's journal, FAQ, rails
+	// and ready sessions used to be bundled in the web client.
+	if count != 135 {
+		t.Errorf("application table count=%d, want 135", count)
 	}
 }
 
