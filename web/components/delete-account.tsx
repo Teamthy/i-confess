@@ -69,9 +69,10 @@ export function DeleteAccount() {
       return;
     }
     toast(`Your account will be deleted on ${fmtDate(r.data.status.erases_at)}. Sign in before then to cancel.`, "success");
-    // The server has already revoked every session; clear this one locally too.
-    auth.logout();
+    // The server has already revoked every session; leave the member area,
+    // then clear this one locally too.
     router.push("/");
+    auth.logout();
   };
 
   if (p.status.deletion_requested) {
@@ -102,7 +103,7 @@ export function DeleteAccount() {
           <ul className="small">{p.will_be_deleted.map((x) => <li key={x}>{x}</li>)}</ul>
           {p.will_be_retained.length > 0 && <>
             <p className="small" style={{ marginTop: 8 }}><b>Kept, without anything that identifies you:</b></p>
-            <ul className="small">{p.will_be_retained.map((x) => <li key={x}>{x}</li>)}</ul>
+            <ul className="small">{p.will_be_retained.map((x) => <li key={x}>{x.includes(": ") ? x.slice(x.indexOf(": ") + 2) : x}</li>)}</ul>
           </>}
           <p className="small" style={{ marginTop: 8 }}>{p.note}</p>
           <div className="field" style={{ marginTop: 12 }}>

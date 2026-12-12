@@ -807,6 +807,11 @@
       "reason": "The website's content catalogue (categories, library, voices, plans, journal, FAQ, rails, ready sessions), read by the web root layout (web/lib/catalogue-server.ts). The mobile app reads the same content through its per-resource endpoints."
     },
     {
+      "endpoint": "GET /site/legal/{kind}",
+      "category": "web-admin",
+      "reason": "The privacy policy and terms (server/internal/legal), rendered by the website's /privacy and /terms pages (web/components/legal-document.tsx). The mobile app links to those web pages."
+    },
+    {
       "endpoint": "GET /bible/registry",
       "category": "web-admin",
       "reason": "The reviewed Bible translation registry shown on the web translations page (web/components/bible-pages.tsx, via /v1/bible/registry). Mobile lists only importable translations from /bible/translations."
