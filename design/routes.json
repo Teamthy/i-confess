@@ -1220,42 +1220,42 @@
   {
     "method": "GET",
     "path": "/bible/audio",
-    "auth": "public",
+    "auth": "user",
     "summary": "Get a signed, rights-gated Bible audio URL",
     "tag": "bible-audio"
   },
   {
     "method": "GET",
     "path": "/bible/books",
-    "auth": "public",
+    "auth": "user",
     "summary": "Books available in a translation",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/books/{id}",
-    "auth": "public",
+    "auth": "user",
     "summary": "Book metadata in a translation",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/books/{id}/chapters",
-    "auth": "public",
+    "auth": "user",
     "summary": "Chapters available in a translation book",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/compare",
-    "auth": "public",
+    "auth": "user",
     "summary": "Compare a canonical passage across licensed translations",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/cross-references",
-    "auth": "public",
+    "auth": "user",
     "summary": "Cross references for a canonical passage",
     "tag": "bible"
   },
@@ -1269,35 +1269,35 @@
   {
     "method": "GET",
     "path": "/bible/passage",
-    "auth": "public",
+    "auth": "user",
     "summary": "Read a normalized Bible passage",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/plans",
-    "auth": "public",
+    "auth": "user",
     "summary": "List curated Bible reading plans",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/plans/{slug}",
-    "auth": "public",
+    "auth": "user",
     "summary": "Read a curated Bible reading plan",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/random",
-    "auth": "public",
+    "auth": "user",
     "summary": "A random passage from the reviewed corpus",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/search",
-    "auth": "public",
+    "auth": "user",
     "summary": "Search scripture or resolve a Bible reference",
     "tag": "bible"
   },
@@ -1311,14 +1311,14 @@
   {
     "method": "GET",
     "path": "/bible/topics",
-    "auth": "public",
+    "auth": "user",
     "summary": "Bible topics drawn from the reviewed confession corpus",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/topics/{slug}",
-    "auth": "public",
+    "auth": "user",
     "summary": "One Bible topic and the passages it stands on",
     "tag": "bible"
   },
@@ -1339,21 +1339,21 @@
   {
     "method": "GET",
     "path": "/bible/verse-of-day",
-    "auth": "public",
+    "auth": "user",
     "summary": "Get the reviewed verse of the day",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/{translation}/{book}/{chapter}",
-    "auth": "public",
+    "auth": "user",
     "summary": "Read a Bible chapter",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/bible/{translation}/{book}/{chapter}/{verse}",
-    "auth": "public",
+    "auth": "user",
     "summary": "Read a Bible verse",
     "tag": "bible"
   },
@@ -3635,42 +3635,42 @@
   {
     "method": "GET",
     "path": "/v1/bible/audio",
-    "auth": "public",
+    "auth": "user",
     "summary": "Get a signed, rights-gated Bible audio URL",
     "tag": "bible-audio"
   },
   {
     "method": "GET",
     "path": "/v1/bible/books",
-    "auth": "public",
+    "auth": "user",
     "summary": "Books available in a translation",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/books/{id}",
-    "auth": "public",
+    "auth": "user",
     "summary": "Book metadata in a translation",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/books/{id}/chapters",
-    "auth": "public",
+    "auth": "user",
     "summary": "Chapters available in a translation book",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/compare",
-    "auth": "public",
+    "auth": "user",
     "summary": "Compare a canonical passage across licensed translations",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/cross-references",
-    "auth": "public",
+    "auth": "user",
     "summary": "Cross references for a canonical passage",
     "tag": "bible"
   },
@@ -3684,35 +3684,35 @@
   {
     "method": "GET",
     "path": "/v1/bible/passage",
-    "auth": "public",
+    "auth": "user",
     "summary": "Read a normalized Bible passage",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/plans",
-    "auth": "public",
+    "auth": "user",
     "summary": "List curated Bible reading plans",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/plans/{slug}",
-    "auth": "public",
+    "auth": "user",
     "summary": "Read a curated Bible reading plan",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/random",
-    "auth": "public",
+    "auth": "user",
     "summary": "A random passage from the reviewed corpus",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/search",
-    "auth": "public",
+    "auth": "user",
     "summary": "Search scripture or resolve a Bible reference",
     "tag": "bible"
   },
@@ -3726,14 +3726,14 @@
   {
     "method": "GET",
     "path": "/v1/bible/topics",
-    "auth": "public",
+    "auth": "user",
     "summary": "Bible topics drawn from the reviewed confession corpus",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/topics/{slug}",
-    "auth": "public",
+    "auth": "user",
     "summary": "One Bible topic and the passages it stands on",
     "tag": "bible"
   },
@@ -3754,21 +3754,21 @@
   {
     "method": "GET",
     "path": "/v1/bible/verse-of-day",
-    "auth": "public",
+    "auth": "user",
     "summary": "Get the reviewed verse of the day",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/{translation}/{book}/{chapter}",
-    "auth": "public",
+    "auth": "user",
     "summary": "Read a Bible chapter",
     "tag": "bible"
   },
   {
     "method": "GET",
     "path": "/v1/bible/{translation}/{book}/{chapter}/{verse}",
-    "auth": "public",
+    "auth": "user",
     "summary": "Read a Bible verse",
     "tag": "bible"
   },

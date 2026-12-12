@@ -173,6 +173,16 @@ export class BibleUnavailable extends Error {
 const TRANSIENT_BIBLE_STATUSES = new Set([408, 425, 429]);
 const RETRY_DELAYS_MS = [250, 750];
 
+function authHeader(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const token = window.localStorage.getItem("ic_token");
+    return token ? { authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
     if (signal?.aborted) throw new DOMException("The request was aborted", "AbortError");
@@ -182,7 +192,8 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
       response = await fetch(`/api/v1/bible${path}`, {
         cache: "no-store",
         signal,
-        headers: { accept: "application/json" },
+        // Scripture reads need a signed-in session (Dec 2026).
+        headers: { accept: "application/json", ...authHeader() },
       });
     } catch (error) {
       if (signal?.aborted || (error instanceof Error && error.name === "AbortError")) throw error;

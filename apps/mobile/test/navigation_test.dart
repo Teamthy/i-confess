@@ -82,15 +82,32 @@ void main() {
       expect(required.toSet(), hasLength(required.length), reason: 'duplicate paths');
     });
 
-    test('browsing is open but the flow is not', () {
-      // Requiring sign-in to browse is the fastest way to lose someone who
-      // arrived curious; requiring it to build a session is the point.
-      expect(AppRoutes.requiresAuth.contains(AppRoutes.home), isFalse);
-      expect(AppRoutes.requiresAuth.contains(AppRoutes.explore), isFalse);
-      expect(AppRoutes.requiresAuth.contains(AppRoutes.confess), isTrue);
-      expect(AppRoutes.requiresAuth.contains(AppRoutes.activity), isTrue);
-      expect(AppRoutes.requiresAuth.contains(AppRoutes.me), isTrue);
-      expect(AppRoutes.requiresAuth.contains(AppRoutes.player), isTrue);
+    test('every member screen needs a session', () {
+      // Owner decision (Dec 2026): only the sign-in flow is open.
+      for (final path in [
+        AppRoutes.home,
+        AppRoutes.explore,
+        AppRoutes.bible,
+        AppRoutes.search,
+        AppRoutes.confess,
+        AppRoutes.activity,
+        AppRoutes.me,
+        AppRoutes.player,
+        AppRoutes.history,
+        AppRoutes.categoryDetail('healing'),
+        AppRoutes.confessionDetail('c-1'),
+      ]) {
+        expect(AppRoutes.requiresAuth(path), isTrue, reason: path);
+      }
+      for (final path in [
+        AppRoutes.welcome,
+        AppRoutes.signIn,
+        AppRoutes.signUp,
+        AppRoutes.forgotPassword,
+        AppRoutes.verifyEmail,
+      ]) {
+        expect(AppRoutes.requiresAuth(path), isFalse, reason: path);
+      }
     });
 
     test('there are exactly five destinations, with confess in the centre', () {
@@ -108,13 +125,11 @@ void main() {
     testWidgets('a signed-out listener is kept out of the flow', (tester) async {
       await pumpApp(tester, const AuthState.signedOut());
 
-      // The splash hands off to welcome, which is where sign-in and browsing
-      // are both offered. Landing on the splash and staying there would be a
-      // dead end with no way forward.
+      // The splash hands off to welcome, where sign-in and sign-up are
+      // offered. Landing on the splash and staying there would be a dead end.
       expect(find.text('Create your account'), findsWidgets);
-      expect(find.text('Just look around for now'), findsWidgets,
-          reason: 'browsing without an account is a supported path, so it has '
-              'to be reachable from the first screen');
+      expect(find.text('Just look around for now'), findsNothing,
+          reason: 'browsing without an account is no longer offered');
     });
 
     testWidgets('a signed-in listener is sent past the auth flow', (tester) async {

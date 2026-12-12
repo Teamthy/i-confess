@@ -7,6 +7,10 @@ const apiOrigin = process.env.IC_API_URL || "http://127.0.0.1:8080";
 
 const nextConfig = {
   reactStrictMode: true,
+  // The round "N" badge Next shows in the corner during `next dev` is not part
+  // of the product and confused reviewers of the dev build; production never
+  // shows it either way.
+  devIndicators: false,
   // ESLint is newly introduced; pre-existing issues in the codebase are
   // reported by `npm run lint` but do not block the build. Follow-up work
   // will address them incrementally. New code should be ESLint-clean.

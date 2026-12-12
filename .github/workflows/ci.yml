@@ -382,6 +382,10 @@ jobs:
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: ../scripts/ci-check.sh npm run test:landing
 
+      - name: Member page gate tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: ../scripts/ci-check.sh npm run test:member-gate
+
       - name: Build
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: ../scripts/ci-check.sh npm run build

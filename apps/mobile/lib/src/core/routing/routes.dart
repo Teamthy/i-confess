@@ -91,12 +91,28 @@ abstract final class AppRoutes {
   /// emphasis rather than an oversized floating button.
   static const destinations = <String>[home, explore, confess, activity, me];
 
-  /// Which destinations require a session.
+  /// The only routes a signed-out person can open: the sign-in and sign-up
+  /// flow and the screens its emails link to.
   ///
-  /// Home and Explore are deliberately not in here: a listener should be able to
-  /// see what the product is before being asked to create an account. Requiring
-  /// sign-in to browse is the fastest way to lose someone who arrived curious.
-  static const requiresAuth = <String>{confess, activity, me, player, rituals, saved, downloads, ministerVoices};
+  /// Everything else needs a session (owner decision, Dec 2026: every member
+  /// page sits behind sign-in, on mobile and web). An allow-list rather than a
+  /// list of protected routes, so a screen added later is protected by
+  /// default instead of open by default.
+  static const openWithoutSession = <String>{
+    splash,
+    welcome,
+    onboarding,
+    signIn,
+    signUp,
+    forgotPassword,
+    resetPassword,
+    verification,
+    verifyEmail,
+    completion,
+  };
+
+  /// Whether [location] needs a signed-in session.
+  static bool requiresAuth(String location) => !openWithoutSession.contains(location);
 }
 
 /// Names used for `goNamed`, kept separate so a path can change without touching

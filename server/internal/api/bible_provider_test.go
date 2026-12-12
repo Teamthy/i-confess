@@ -55,7 +55,7 @@ func TestHelloAOCatalogPinsProviderEditionAndFailsClosedOnRevision(t *testing.T)
 		}
 		return response
 	}
-	if response := call("GET", "/bible/translations", "", "", http.StatusOK); strings.Contains(response, "helloao-testabc") {
+	if response := call("GET", "/bible/translations", readerTokenFor(t, inst), "", http.StatusOK); strings.Contains(response, "helloao-testabc") {
 		t.Fatalf("unreviewed remote translation exposed: %s", response)
 	}
 	call("POST", "/admin/bible/catalog/sync", admin, `{}`, http.StatusOK)
@@ -65,24 +65,24 @@ func TestHelloAOCatalogPinsProviderEditionAndFailsClosedOnRevision(t *testing.T)
 	}
 	grants := `{"decision":"approved","public_domain":false,"commercial_use":false,"redistribution_allowed":false,"modification_allowed":false,"audio_allowed":false,"offline_allowed":false,"offline_max_days":0,"copy_allowed":false,"share_allowed":false,"search_index_allowed":false,"api_exposure_allowed":true,"attribution_required":true,"attribution_text":"Fixture source, test only","evidence_url":"https://example.test/license","rationale":"Test fixture rights reviewed for this isolated database."}`
 	call("POST", "/admin/bible/translations/helloao-testabc/rights", admin, grants, http.StatusOK)
-	if response := call("GET", "/bible/translations", "", "", http.StatusOK); strings.Count(response, `"id":"helloao-testabc"`) != 1 {
+	if response := call("GET", "/bible/translations", readerTokenFor(t, inst), "", http.StatusOK); strings.Count(response, `"id":"helloao-testabc"`) != 1 {
 		t.Fatalf("remote translation missing or listed twice: %s", response)
 	}
-	if response := call("GET", "/bible/helloao-testabc/Gen/1", "", "", http.StatusOK); !strings.Contains(response, "Provider test fixture") {
+	if response := call("GET", "/bible/helloao-testabc/Gen/1", readerTokenFor(t, inst), "", http.StatusOK); !strings.Contains(response, "Provider test fixture") {
 		t.Fatalf("reviewed remote chapter unavailable: %s", response)
 	}
 
 	// Upstream changes the edition behind the same ID. An already-cached old
 	// chapter can remain immutable, but an uncached new chapter must not leak.
 	currentHash.Store(nextHash)
-	call("GET", "/bible/helloao-testabc/Gen/2", "", "", http.StatusServiceUnavailable)
+	call("GET", "/bible/helloao-testabc/Gen/2", readerTokenFor(t, inst), "", http.StatusServiceUnavailable)
 	refreshed, err := bible.NewHelloAOBibleProvider(remote.URL+"/api", remote.Client())
 	if err != nil {
 		t.Fatal(err)
 	}
 	inst.h.SetBibleDiscoveryProvider(refreshed)
 	inst.h.SetBibleProvider(&bible.ReviewedProvider{Local: &bible.LocalBibleProvider{DB: conn}, Remote: refreshed})
-	if response := call("GET", "/bible/translations", "", "", http.StatusOK); strings.Contains(response, "helloao-testabc") {
+	if response := call("GET", "/bible/translations", readerTokenFor(t, inst), "", http.StatusOK); strings.Contains(response, "helloao-testabc") {
 		t.Fatalf("revised remote edition still listed as approved: %s", response)
 	}
 	call("POST", "/admin/bible/translations/helloao-testabc/rights", admin, grants, http.StatusConflict)

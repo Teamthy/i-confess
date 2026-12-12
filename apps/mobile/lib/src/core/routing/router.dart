@@ -66,10 +66,8 @@ GoRouter createRouter(
           loc == AppRoutes.onboarding;
 
       if (!auth.isSignedIn) {
-        if (AppRoutes.requiresAuth.any(loc.startsWith)) {
-          return AppRoutes.welcome;
-        }
         if (loc == AppRoutes.splash) return AppRoutes.welcome;
+        if (AppRoutes.requiresAuth(loc)) return AppRoutes.welcome;
         return null;
       }
 

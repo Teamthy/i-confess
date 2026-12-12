@@ -7,7 +7,27 @@ import { useAudio, useToast, useSearch } from "@/lib/ui";
 import { useApp, mutate, track } from "@/lib/store";
 import { appApi } from "@/lib/app-api";
 import { useAuth } from "@/lib/auth-context";
+import { loginFor } from "@/lib/member-gate";
 import { confBySlug, queueItem, sessionBySlug, buildQueue, catBySlug, CONFESSIONS, type Confession, type Category } from "@/lib/data";
+
+const STATIC_DEMO = process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
+
+/**
+ * Member actions on public pages (play, save, start a session, notes).
+ * Marketing and section pages show what I CONFESS is; using it needs an
+ * account (owner rule, Dec 2026). A signed-out visitor who presses one is
+ * sent to sign in and brought back to the same page.
+ */
+function useMemberAction() {
+  const { token } = useAuth();
+  const router = useRouter();
+  const toast = useToast();
+  return (run: () => void) => () => {
+    if (STATIC_DEMO || token) { run(); return; }
+    toast("Sign in to listen and save");
+    router.push(loginFor(window.location.pathname + window.location.search));
+  };
+}
 
 export function HeroCtas() {
   return (
@@ -18,34 +38,34 @@ export function HeroCtas() {
   );
 }
 export function PlayBtn({ slug, small, big, label = "Play" }: { slug: string; small?: boolean; big?: boolean; label?: string }) {
-  const audio = useAudio(); const toast = useToast();
+  const audio = useAudio(); const toast = useToast(); const member = useMemberAction();
   const c = confBySlug(slug); if (!c) return null;
   return (
-    <button className={"btn btn-primary" + (small ? " btn-sm" : big ? " btn-lg" : "")} onClick={() => { audio.play([queueItem(c, "long")]); toast("Playing — " + c.title); }}>
+    <button className={"btn btn-primary" + (small ? " btn-sm" : big ? " btn-lg" : "")} onClick={member(() => { audio.play([queueItem(c, "long")]); toast("Playing — " + c.title); })}>
       <Icon n="play" s={small ? 12 : 14} /> {label}
     </button>
   );
 }
 export function PlayChip({ slug }: { slug: string }) {
-  const audio = useAudio(); const c = confBySlug(slug); if (!c) return null;
-  return <button className="play-chip" aria-label={"Play " + c.title} onClick={() => audio.play([queueItem(c, "long")])}><Icon n="play" s={13} /></button>;
+  const audio = useAudio(); const member = useMemberAction(); const c = confBySlug(slug); if (!c) return null;
+  return <button className="play-chip" aria-label={"Play " + c.title} onClick={member(() => audio.play([queueItem(c, "long")]))}><Icon n="play" s={13} /></button>;
 }
 export function PlaySessionBtn({ slug, big }: { slug: string; big?: boolean }) {
-  const audio = useAudio(); const router = useRouter();
+  const audio = useAudio(); const router = useRouter(); const member = useMemberAction();
   return (
-    <button className={"btn btn-light" + (big ? " btn-lg" : "")} onClick={() => {
+    <button className={"btn btn-light" + (big ? " btn-lg" : "")} onClick={member(() => {
       const s = sessionBySlug(slug); if (!s) return;
       audio.play(buildQueue(s)); track("session_started", { slug }); router.push("/app/player");
-    }}><Icon n="play" s={14} /> Start Session</button>
+    })}><Icon n="play" s={14} /> Start Session</button>
   );
 }
 export function FavBtn({ slug, ghost }: { slug: string; ghost?: boolean }) {
-  const st = useApp(); const toast = useToast();
+  const st = useApp(); const toast = useToast(); const member = useMemberAction();
   const fav = st.favs.includes(slug);
   return (
     <button className={ghost ? "btn btn-ghost" : "icon-btn"} style={!ghost ? { width: 32, height: 32 } : undefined} aria-pressed={fav}
       aria-label={fav ? "Remove from favorites" : "Save to favorites"}
-      onClick={() => { mutate((s) => { s.favs = fav ? s.favs.filter((x) => x !== slug) : [...s.favs, slug]; }); track("content_saved", { slug }); toast(fav ? "Removed from favorites" : "Saved to favorites"); }}>
+      onClick={member(() => { mutate((s) => { s.favs = fav ? s.favs.filter((x) => x !== slug) : [...s.favs, slug]; }); track("content_saved", { slug }); toast(fav ? "Removed from favorites" : "Saved to favorites"); })}>
       <Icon n="heart" s={ghost ? 14 : 15} />{ghost && " Save"}
     </button>
   );
@@ -274,26 +294,26 @@ export function ReviewLog() {
 }
 
 export function MixBtn({ cats, label = "Play mix", big }: { cats: string[]; label?: string; big?: boolean }) {
-  const audio = useAudio(); const toast = useToast();
+  const audio = useAudio(); const toast = useToast(); const member = useMemberAction();
   return (
-    <button className={"btn btn-primary" + (big ? " btn-lg" : "")} onClick={() => {
+    <button className={"btn btn-primary" + (big ? " btn-lg" : "")} onClick={member(() => {
       const q = cats.map((sl) => CONFESSIONS.filter((c) => c.category === (catBySlug(sl)?.name || "")).slice(0, 1)).flat().map((c) => queueItem(c));
       if (!q.length) { toast("Nothing in this mix yet"); return; }
       audio.play(q); toast("Mix queued — " + q.length + " confessions");
-    }}>{label}</button>
+    })}>{label}</button>
   );
 }
 
 export function RadioBtn({ slug }: { slug: string }) {
-  const audio = useAudio(); const toast = useToast();
+  const audio = useAudio(); const toast = useToast(); const member = useMemberAction();
   return (
-    <button className="btn btn-ghost" onClick={() => {
+    <button className="btn btn-ghost" onClick={member(() => {
       const base = confBySlug(slug); if (!base) return;
       const same = CONFESSIONS.filter((c) => c.category === base.category && c.slug !== slug);
       const near = CONFESSIONS.filter((c) => c.category !== base.category && Math.abs(c.intensity - base.intensity) <= 1 && c.slug !== slug);
       const q = [base, ...same, ...near].slice(0, 8).map((c) => queueItem(c));
       audio.play(q); toast("Radio started from “" + base.title + "”");
-    }}><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ width: 14, height: 14 }}><circle cx="12" cy="12" r="2" /><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2" /></svg> Start radio</button>
+    })}><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ width: 14, height: 14 }}><circle cx="12" cy="12" r="2" /><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2" /></svg> Start radio</button>
   );
 }
 
@@ -308,28 +328,29 @@ export function SnippetBtn({ slug }: { slug: string }) {
 }
 
 export function Annotations({ slug }: { slug: string }) {
-  const st = useApp(); const toast = useToast();
+  const st = useApp(); const toast = useToast(); const member = useMemberAction();
   const [val, setVal] = useState(st.annotations[slug] || "");
   return (
     <div className="form-card rv in" style={{ marginTop: 22 }}>
       <h3 className="h4" style={{ marginBottom: 8 }}>Private annotation</h3>
       <p className="small" style={{ marginBottom: 10 }}>A note pinned to this confession. Only you can ever see it.</p>
       <textarea rows={3} value={val} onChange={(e) => setVal(e.target.value)} placeholder="What does this line meet in you?" style={{ width: "100%" }} />
-      <button className="btn btn-primary" style={{ marginTop: 10 }} onClick={() => { mutate((s) => { s.annotations[slug] = val; }); toast(val ? "Annotation saved" : "Annotation cleared"); }}>Save note</button>
+      <button className="btn btn-primary" style={{ marginTop: 10 }} onClick={member(() => { mutate((s) => { s.annotations[slug] = val; }); toast(val ? "Annotation saved" : "Annotation cleared"); })}>Save note</button>
     </div>
   );
 }
 
 export function SnippetAuto({ slug }: { slug: string }) {
-  const audio = useAudio();
+  const audio = useAudio(); const { token } = useAuth();
   React.useEffect(() => {
     if (typeof window === "undefined") return;
+    if (!STATIC_DEMO && !token) return;
     if (new URLSearchParams(window.location.search).get("sn") !== "1") return;
     const c = confBySlug(slug); if (!c) return;
     audio.play([queueItem(c, "short")]);
     const t = setTimeout(() => audio.stop(), 15000);
     return () => clearTimeout(t);
-  }, [slug]);
+  }, [slug, token]);
   return null;
 }
 
