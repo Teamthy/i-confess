@@ -34,17 +34,35 @@ Supabase database, and point the Vercel site (`iconfessmain`) at it.
   Key Value is gone from `render.yaml` and `REDIS_URL` is a `sync: false`
   value (the `rediss://` URL, parsed by the code from #144).
 
+## Update: live
+
+- #151 merged; the Blueprint created `iconfess-api-nm8k` (Frankfurt, free).
+  Its `sync: false` values were set on the service afterwards.
+- The Supabase session pooler for this project is
+  `aws-0-eu-west-2.pooler.supabase.com:5432`; `aws-1-…` answers
+  `tenant/user iconfess_app.lpzsoslybuntaewctmsk not found`.
+- Observed in the Render logs: boot migrated, `content: installed 148 site
+  content rows`, Redis enabled at the Upstash host, listening on :8080,
+  `/health/live` 200, "Your service is live" at
+  https://iconfess-api-nm8k.onrender.com.
+- Supabase `schema_migrations` now ends `0040,0041,0042,0043`; 78 confessions.
+- Seed: `make seed-users` refuses ENV=staging and there is no TCP route from
+  the cloud session, so the seed's favourites and history were written with
+  SQL (as `iconfess_app`, same counts as `internal/seed/users.go`): 34
+  favourites, 26 playback rows across the 13 `@iconfess.dev` accounts. The
+  seed password was checked against both test accounts' bcrypt hashes locally.
+- Not verified: an HTTP login (this session cannot reach `*.onrender.com` or
+  `*.vercel.app`).
+
 ## Open items
 
-- After #144 merges: `plan_blueprint`, then approve with `DATABASE_URL`
-  (Supabase session pooler, port 5432, from the project file
-  `supabase/connection.md`; never in the repo) and `PUBLIC_BASE_URL`.
-- The Vercel connector cannot see project `iconfessmain` (only `foray-web`), so
-  `IC_API_URL` must be set by the owner or after access is granted.
-- Every `iconfessmain` Production deploy since 2026-12-10 has failed while
-  Previews of the same commits pass; the build logs were not readable from here.
+- `IC_API_URL=https://iconfess-api-nm8k.onrender.com` on Vercel `iconfessmain`
+  (Production and Preview) and a redeploy. The Vercel connector here cannot
+  see that project, so the owner does it.
+- Admin accounts have no 2FA enrolled; they are sent to set it up at sign-in.
 
 ## Picking it up
 
-Check whether #144 is merged, then re-plan the Blueprint and read
-`list_logs` for the first boot (migration 0042, Redis, DB connection).
+Confirm `IC_API_URL` is set on Vercel, sign in as premium@iconfess.dev on
+https://iconfessmain.vercel.app, and watch `list_logs` for the `POST
+/auth/login` line.

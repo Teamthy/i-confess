@@ -54,7 +54,7 @@ pooler user is `<role>.<project-ref>`.
 
 | Use | Endpoint | Notes |
 |---|---|---|
-| API server (`DATABASE_URL`) | Session pooler, `aws-…-<region>.pooler.supabase.com:5432` | IPv4. User `iconfess_app.<ref>`. |
+| API server (`DATABASE_URL`) | Session pooler, `aws-…-<region>.pooler.supabase.com:5432` | IPv4. User `iconfess_app.<ref>`. For this project the host is `aws-0-eu-west-2.pooler.supabase.com` (`aws-1-…` answers "tenant/user not found"). |
 | Migrations (`MIGRATION_DATABASE_URL`), Bible load (`BIBLE_DSN`) | Session pooler as above, or direct `db.<ref>.supabase.co:5432` | Direct is IPv6 unless the project has the IPv4 add-on. User `iconfess_app` on direct. |
 | Never | Transaction pooler, port **6543** (shared Supavisor or dedicated PgBouncer) | Refused at startup by both the server and `--migrate`. |
 
