@@ -705,6 +705,7 @@ func (h *Handler) Routes() http.Handler {
 	h.registerVoicePlatformRoutes(mux, authed, voiceMgr, audioMgr)
 	h.registerVoiceIntakeRoutes(mux, authed, voiceMgr, audioMgr)
 	h.registerVoiceOpsRoutes(mux)
+	h.registerVoiceFeederRoutes(mux)
 
 	if h.latency == nil {
 		h.latency = NewRequestLatency()

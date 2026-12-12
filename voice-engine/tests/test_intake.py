@@ -223,6 +223,47 @@ def test_ingest_endpoint_and_errors(worker, store):
     assert e.value.code == 404
 
 
+def test_ingest_reports_live_progress_by_recording(worker, store):
+    rng = np.random.default_rng(3)
+    store.put("voice-private/voices/v/recordings/p.wav", wav.encode(recording(rng, [(120, 4), (120, 3)]), RATE))
+    seen = []
+    orig = ingest.report_progress
+
+    def spy(rid, stage, fraction, *a, **kw):
+        seen.append((stage, fraction, kw.get("state", "running")))
+        return orig(rid, stage, fraction, *a, **kw)
+
+    ingest.report_progress = spy
+    try:
+        post(worker + "/v1/ingest", {"recording_id": "rec_live1", "audio_key": "voice-private/voices/v/recordings/p.wav",
+                                     "segment_prefix": "voice-private/voices/v/segments/p"}).read()
+    finally:
+        ingest.report_progress = orig
+    stages = [s for s, _, _ in seen]
+    # The worker's order, which the API's stage plan mirrors.
+    order = ["extract_audio", "segment", "transcribe", "speaker_match", "sync"]
+    assert [s for s in order if s in stages] == order
+    assert stages.index("transcribe") < stages.index("speaker_match")
+    assert seen[-1][2] == "completed"
+    tx = [f for s, f, _ in seen if s == "transcribe"]
+    assert tx == sorted(tx) and tx[-1] == 1.0
+
+    req = urllib.request.Request(worker + "/v1/ingest/rec_live1/progress", headers={"Authorization": "Bearer t"})
+    got = json.loads(urllib.request.urlopen(req).read())
+    assert got["state"] == "completed" and got["total"] == 2 and "updated_at" not in got
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(urllib.request.Request(worker + "/v1/ingest/rec_unknown/progress",
+                                                      headers={"Authorization": "Bearer t"}))
+    assert e.value.code == 404
+
+
+def test_failed_ingest_marks_progress_failed(store):
+    with pytest.raises(Exception):
+        ingest.ingest({"recording_id": "rec_bad", "audio_key": "voice-private/missing.wav",
+                       "segment_prefix": "voice-private/x"})
+    assert ingest.get_progress("rec_bad")["state"] == "failed"
+
+
 def _encode_media(x, rate, ext, tmp_path, video=False):
     """Encode a test signal into a lossy media file, as a rights holder's
     sermon video or podcast episode would arrive."""

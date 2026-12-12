@@ -57,6 +57,7 @@ func (h *Handler) SetVoiceThresholds(t voiceeval.Thresholds) { h.vthresholds = t
 // after SetQueue.
 func (h *Handler) RegisterVoiceJobs() {
 	h.queue.Register(JobVoiceGenerate, h.runVoiceGeneration)
+	h.queue.Register(JobFeederScript, h.runFeederScript)
 }
 
 func actorOf(r *http.Request) (id, label string) {
@@ -498,6 +499,7 @@ func (h *Handler) runVoiceGeneration(ctx context.Context, job *jobs.Job) error {
 		if errors.Is(stateErr, store.ErrGenerationInactive) {
 			return nil
 		}
+		h.feederRenderFailed(ctx, genID, job, class, cause)
 		if stateErr != nil {
 			return errors.Join(cause, fmt.Errorf("record voice generation failure: %w", stateErr))
 		}
@@ -532,6 +534,7 @@ func (h *Handler) runVoiceGeneration(ctx context.Context, job *jobs.Job) error {
 	if err := h.vplat.AdvanceGeneration(ctx, genID, job.ID, voiceengine.GenProcessing); err != nil {
 		return fail(voiceengine.ClassTransient, err)
 	}
+	h.feederRenderStarted(ctx, genID, job)
 	userText, ok := p["user_text"].(bool)
 	privateUse := userText || g.Purpose == string(voicegov.PurposeConfession)
 	if !ok || !g.ValidAudience() || privateUse != (g.Visibility == "private") || g.VoiceID != str("voice_id") || g.Purpose != str("purpose") {
@@ -615,6 +618,7 @@ func (h *Handler) runVoiceGeneration(ctx context.Context, job *jobs.Job) error {
 		return fail(voiceengine.Classify(err), err)
 	}
 	voiceMetrics.generatedIn(string(res.Engine), time.Since(started), plan.FellBack)
+	h.feederRendered(ctx, completed, plan, res)
 	// Encodings remain best effort; the committed master and its audit are
 	// not rolled back when a later encoding fails or its grant changes.
 	h.encodeVariants(ctx, completed, plan.Use, res.Audio, meta)

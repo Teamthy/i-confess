@@ -26,6 +26,7 @@ const NAV_GROUPS: { label: string; items: [string, string, string][] }[] = [
       ["/admin/bible", "Bible", "book"],
       ["/admin/audio", "Audio & Voices", "mic"],
       ["/admin/voices", "Minister Voices", "mic"],
+      ["/admin/feeder", "Voice Feeder", "chart"],
       ["/admin/moderation", "Moderation", "eye"],
     ],
   },
