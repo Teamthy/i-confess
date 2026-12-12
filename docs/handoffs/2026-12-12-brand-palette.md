@@ -78,3 +78,8 @@ The owner sent the official palette as two images: five primary swatches and fou
 - **Checks:** tsc clean, eslint 0 errors, design and IA checks passed, flutter analyze 0 errors/warnings,
   flutter test 255 pass. Screens: project files `ui-redesign/round10-app-pages/`. Not checked: real devices,
   and the mobile screens with real images (the test harness doesn't render assets).
+- **Header fix (PR 152):** on `/` the header always used white links and a white logo, so when the API was
+  down and the page showed "Content is unavailable", the header disappeared on white. The header now switches to
+  light-on-dark only while an element with `data-dark-hero` (the home `.dhero`) is on the page. The hidden skip
+  link's shadow no longer shows over the logo. I checked with the fixture API, which has no `/site/catalogue`, so
+  it reproduces the unavailable state.
