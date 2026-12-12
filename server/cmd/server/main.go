@@ -184,7 +184,7 @@ func main() {
 		log.Printf("audio: ensured %d canonical bootstrap assets", created)
 	}
 
-	h := api.NewHandler(api.Config{JWTSecret: cfg.JWTSecret, TokenTTL: cfg.TokenTTL, SessionTTL: cfg.SessionTTL, RememberTTL: cfg.RememberTTL}, conn)
+	h := api.NewHandler(api.Config{JWTSecret: cfg.JWTSecret, TokenTTL: cfg.TokenTTL, SessionTTL: cfg.SessionTTL, RememberTTL: cfg.RememberTTL, TrustedDeviceTTL: cfg.TrustedDeviceTTL}, conn)
 	localBible := &bible.LocalBibleProvider{DB: conn}
 	helloAO, providerErr := bible.NewHelloAOBibleProvider(os.Getenv("HELLOAO_BASE_URL"), nil)
 	if providerErr != nil {

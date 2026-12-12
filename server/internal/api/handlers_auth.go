@@ -109,6 +109,11 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		Code string `json:"code"`
 		// Remember is the "Remember me" box. See rememberChoice.
 		Remember *bool `json:"remember"`
+		// TrustDevice asks, with a correct code, to skip the code on this
+		// browser for MFA_TRUSTED_DEVICE_TTL. DeviceToken is what such a
+		// browser sends back on later sign-ins.
+		TrustDevice bool   `json:"trust_device"`
+		DeviceToken string `json:"device_token"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		writeCode(w, http.StatusBadRequest, "AUTH_VALIDATION_FAILED", "invalid request body")
@@ -170,7 +175,17 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		writeCode(w, http.StatusServiceUnavailable, "AUTH_UNAVAILABLE", "sign-in is temporarily unavailable, try again")
 		return
 	}
-	if mErr == nil && enrolment.Enabled {
+	var extra map[string]any
+	trustedDevice := false
+	if mErr == nil && enrolment.Enabled && req.Code == "" && req.DeviceToken != "" {
+		// A browser trusted after an earlier correct code. Only the token's
+		// hash is stored; a forgotten, expired or foreign token just falls
+		// through to asking for the code.
+		if ok, terr := h.users.TrustedDeviceValid(r.Context(), u.ID, auth.HashToken(req.DeviceToken)); terr == nil && ok {
+			trustedDevice = true
+		}
+	}
+	if mErr == nil && enrolment.Enabled && !trustedDevice {
 		if req.Code == "" {
 			// Signals the client to prompt. Deliberately not an error: the
 			// credentials were correct, the login is simply incomplete.
@@ -200,11 +215,20 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 			h.notifySecurityEvent(u.Email, "A recovery code was used to sign in",
 				"If this was not you, change your password and review your devices.")
 		}
+		if req.TrustDevice {
+			if plaintext, hashed, terr := auth.NewOneTimeToken(); terr == nil {
+				if until, derr := h.users.TrustDevice(r.Context(), u.ID, hashed, r.UserAgent(), h.cfg.TrustedDeviceLifetime()); derr == nil {
+					extra = map[string]any{"device_token": plaintext, "device_trusted_until": until.Format(time.RFC3339)}
+				} else {
+					log.Printf("auth: could not trust a device for %s: %v", u.ID, derr)
+				}
+			}
+		}
 	}
 
 	// The password check passed and, if a second factor is enrolled, it was
 	// satisfied above.
-	h.issueToken(w, r, u, mErr == nil && enrolment.Enabled, rememberChoice(req.Remember))
+	h.issueTokenWith(w, r, u, mErr == nil && enrolment.Enabled, rememberChoice(req.Remember), extra)
 }
 
 // rememberChoice reads the "Remember me" box. A client that sends nothing
@@ -232,6 +256,12 @@ func rememberChoice(v *bool) bool {
 // (REMEMBER_TTL, sliding, or SESSION_TTL, fixed; see config.SessionLifetime and
 // store.RotateAuthSession). The access token never outlives the session.
 func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.User, factorSatisfied, remember bool) {
+	h.issueTokenWith(w, r, u, factorSatisfied, remember, nil)
+}
+
+// issueTokenWith is issueToken with extra response fields (a new trusted
+// device token).
+func (h *Handler) issueTokenWith(w http.ResponseWriter, r *http.Request, u *models.User, factorSatisfied, remember bool, extra map[string]any) {
 	role, _ := h.users.AdminRole(r.Context(), u.ID)
 	mfaVerified := factorSatisfied || !h.adminMFARequired
 
@@ -255,6 +285,9 @@ func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.U
 		"mfa_verified":       mfaVerified,
 		"remember":           remember,
 		"session_expires_at": sessionEnd.Format(time.RFC3339),
+	}
+	for k, v := range extra {
+		out[k] = v
 	}
 	if role != "" {
 		// The client uses this to land admins in the console rather than the
@@ -403,6 +436,11 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.users.RevokeSessionsExcept(r.Context(), userID, sessionID); err != nil {
 		log.Printf("auth: failed to revoke sessions after password change for %s: %v", userID, err)
+	}
+	// A trusted device skips the code, so whoever had the old password and a
+	// trusted browser would otherwise still get in.
+	if err := h.users.ForgetTrustedDevices(r.Context(), userID); err != nil {
+		log.Printf("auth: failed to forget trusted devices after password change for %s: %v", userID, err)
 	}
 
 	h.notifySecurityEvent(u.Email, "Your password was changed",
@@ -694,6 +732,9 @@ func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
 	// attacker, so every existing session is ended (S34).
 	if err := h.users.RevokeAllSessions(r.Context(), userID); err != nil {
 		log.Printf("auth: failed to revoke sessions after password reset for %s: %v", userID, err)
+	}
+	if err := h.users.ForgetTrustedDevices(r.Context(), userID); err != nil {
+		log.Printf("auth: failed to forget trusted devices after password reset for %s: %v", userID, err)
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]string{

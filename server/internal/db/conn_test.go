@@ -124,9 +124,10 @@ func TestPostgresSchemaLoads(t *testing.T) {
 	// 128 after 0041 (billing_checkouts); 134 after 0042 (consistency_settings,
 	// consistency_tiers, consistency_profiles, consistency_days,
 	// consistency_category_days, consistency_rewards); 135 after 0043
-	// (site_content); 136 after 0044 (password_blocklist).
-	if tables != 136 {
-		t.Errorf("expected 136 tables, got %d", tables)
+	// (site_content); 136 after 0044 (password_blocklist); 137 after 0045
+	// (mfa_trusted_devices).
+	if tables != 137 {
+		t.Errorf("expected 137 tables, got %d", tables)
 	}
 
 	var fks int
@@ -139,8 +140,9 @@ func TestPostgresSchemaLoads(t *testing.T) {
 	// .profile_id, voice_feeder_events.run_id. 165 after 0041:
 	// billing_checkouts.user_id. 169 after 0042: user_id on consistency_profiles,
 	// consistency_days, consistency_category_days and consistency_rewards.
-	if fks != 169 {
-		t.Errorf("expected 169 foreign keys, got %d", fks)
+	// 170 after 0045: mfa_trusted_devices.user_id.
+	if fks != 170 {
+		t.Errorf("expected 170 foreign keys, got %d", fks)
 	}
 
 	var flags int

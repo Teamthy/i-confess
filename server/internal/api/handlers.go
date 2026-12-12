@@ -241,6 +241,17 @@ type Config struct {
 	// "Remember me" (env SESSION_TTL, REMEMBER_TTL). Empty means the default.
 	SessionTTL  string
 	RememberTTL string
+	// TrustedDeviceTTL is how long "Trust this device" skips the two-factor
+	// code (env MFA_TRUSTED_DEVICE_TTL). Empty means 7 days.
+	TrustedDeviceTTL string
+}
+
+// TrustedDeviceLifetime is how long a trusted device skips the code.
+func (c Config) TrustedDeviceLifetime() time.Duration {
+	if d, err := time.ParseDuration(c.TrustedDeviceTTL); err == nil && d > 0 {
+		return d
+	}
+	return 7 * 24 * time.Hour
 }
 
 // Sign-in lifetimes used when SESSION_TTL or REMEMBER_TTL is empty or cannot

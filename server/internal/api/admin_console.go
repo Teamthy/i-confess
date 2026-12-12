@@ -183,7 +183,7 @@ func (h *Handler) adminMe(w http.ResponseWriter, r *http.Request) {
 	case role == "":
 		access, reason = "no_role", "This account does not hold an admin role."
 	case !state.MFAVerified && !enrolled:
-		access, reason = "mfa_enrol", "Admin roles need two-factor authentication. Turn it on, then sign in again with a code."
+		access, reason = "mfa_enrol", "Admin roles need two-factor authentication. Set it up now: it takes a minute, and you go straight to the console afterwards."
 	case !state.MFAVerified:
 		access, reason = "mfa_signin", "This sign-in did not use your two-factor code. Sign in again and enter the code."
 	}

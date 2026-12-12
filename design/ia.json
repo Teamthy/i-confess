@@ -95,7 +95,9 @@
         "GET /auth/mfa",
         "POST /auth/mfa/begin",
         "POST /auth/mfa/confirm",
-        "POST /auth/mfa/disable"
+        "POST /auth/mfa/disable",
+        "POST /auth/mfa/recovery-codes",
+        "DELETE /auth/mfa/trusted-devices"
       ],
       "notes": ""
     },
