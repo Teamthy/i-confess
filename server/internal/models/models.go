@@ -214,6 +214,9 @@ type Subscription struct {
 	// prepaid plan has no auto-renewal at all.
 	AutoRenew      *bool  `json:"auto_renew,omitempty"`
 	LastVerifiedAt string `json:"last_verified_at,omitempty"`
+	// PurchaseToken is Play's purchase token or Paystack's subscription code.
+	// Never serialised: for Play it is a credential-like identifier.
+	PurchaseToken string `json:"-"`
 }
 
 // ExpiresAt parses EndsAt, reporting whether the row carries a usable expiry.

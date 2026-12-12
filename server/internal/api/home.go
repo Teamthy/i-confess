@@ -213,12 +213,21 @@ func (h *Handler) getSubscription(w http.ResponseWriter, r *http.Request) {
 	// shows nothing. The test that caught this had a free user with an active
 	// row and expected active to be false.
 	active := status == "active" && ent.Plan == entitlements.PlanPremium
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{
+	out := map[string]any{
 		"plan":                plan,
 		"status":              status,
 		"active":              active,
 		"max_session_seconds": ent.MaxSessionSeconds(),
-	})
+	}
+	// Where the plan comes from and when it ends, so a client can say "renews
+	// on" or "ends on" and send the listener to the right place to manage it.
+	if rec, err := h.users.SubscriptionRecord(r.Context(), userID); err == nil && rec != nil {
+		out["provider"] = rec.Provider
+		out["plan_id"] = rec.ProductID
+		out["ends_at"] = rec.EndsAt
+		out["auto_renew"] = rec.AutoRenew
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 // getEntitlements reports what the caller may do, as decided by the server.
