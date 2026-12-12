@@ -7,6 +7,7 @@ import '../../core/routing/routes.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/wf.dart';
+import '../../core/widgets/moment_card.dart';
 import '../../core/widgets/screen.dart';
 import 'explore_providers.dart';
 
@@ -73,6 +74,36 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             label: 'Community stories',
             onTap: () => context.go(AppRoutes.community),
           ),
+          if (_query.isEmpty) ...[
+            const SizedBox(height: IConfess.space6),
+            Text('For the moment you\u2019re in',
+                style: IConfess.subheading.copyWith(color: surfaces.textPrimary)),
+            const SizedBox(height: IConfess.space1),
+            Text('Short sets for the times words matter most.',
+                style: IConfess.bodySm.copyWith(color: surfaces.textSecondary)),
+            const SizedBox(height: IConfess.space3),
+            SizedBox(
+              height: 280,
+              child: ListView.separated(
+                key: const ValueKey('explore-moments'),
+                scrollDirection: Axis.horizontal,
+                itemCount: moments.length,
+                separatorBuilder: (_, _) => const SizedBox(width: IConfess.space3),
+                itemBuilder: (context, i) {
+                  final m = moments[i];
+                  final lead = _bySlug(all, m.categories.first);
+                  return MomentCard(
+                    moment: m,
+                    width: 232,
+                    height: 280,
+                    onTap: lead == null
+                        ? null
+                        : () => context.go(AppRoutes.categoryDetail(lead.id)),
+                  );
+                },
+              ),
+            ),
+          ],
           const SizedBox(height: IConfess.space6),
           _FeaturedRail(state: collections),
           const SizedBox(height: IConfess.space6),
@@ -84,6 +115,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       ),
     );
   }
+}
+
+Category? _bySlug(List<Category> all, String slug) {
+  for (final c in all) {
+    final s = c.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+    if (s == slug) return c;
+  }
+  return null;
 }
 
 /// The horizontal "featured" rail with the card emphasis motion: the card

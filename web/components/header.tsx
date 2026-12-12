@@ -3,13 +3,25 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Logo, Mark } from "./ui";
+import { Logo, Lockup } from "./ui";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
-  const darkHero = pathname === "/" && !scrolled;
+  // White-on-photo only while a dark hero is actually on the page. The home
+  // route can render the "content unavailable" state instead, and white links
+  // and a white logo on that white page were invisible.
+  const [heroOnPage, setHeroOnPage] = useState(false);
+  useEffect(() => {
+    // The hero can mount after the catalogue loads, so keep watching the DOM.
+    const check = () => setHeroOnPage(!!document.querySelector("[data-dark-hero]"));
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [pathname]);
+  const darkHero = heroOnPage && !scrolled;
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
     onScroll();
@@ -40,8 +52,7 @@ export default function Header() {
     <header className={"site-header" + (scrolled ? " scrolled" : "") + (darkHero ? " on-dark" : "")}>
       <div className="header-in container-wide">
       <Link className={"logo" + (darkHero ? " on-dark" : "")} href="/" aria-label="I CONFESS home">
-        <Mark />
-        <span className="lw"><b>I CONFESS</b></span>
+        <Lockup />
       </Link>
       <nav className={"main-nav" + (open ? " open" : "")} aria-label="Main">
         {links.map((l) => (

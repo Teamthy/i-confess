@@ -87,11 +87,25 @@ export function Mark({ s = 30 }: { s?: number }) {
     </svg>
   );
 }
-export function Logo({ onDark, tagline }: { onDark?: boolean; tagline?: boolean }) {
+/** The official lockup (design/brand/source-lockup.jpg, the same one the
+ *  mobile splash shows): the mark beside the Montserrat wordmark, with the
+ *  tagline set to the wordmark's width underneath. `stacked` is the splash
+ *  composition, mark above words. */
+export function Lockup({ tagline = true, stacked, s }: { tagline?: boolean; stacked?: boolean; s?: number }) {
+  return (
+    <span className={"lockup" + (stacked ? " stacked" : "") + (tagline ? "" : " no-tag")}>
+      <Mark s={s ?? (stacked ? 56 : 34)} />
+      <span className="lk-words">
+        <b>I CONFESS</b>
+        {tagline && <small>SPEAK IT. BELIEVE IT. LIVE IT.</small>}
+      </span>
+    </span>
+  );
+}
+export function Logo({ onDark, tagline = true }: { onDark?: boolean; tagline?: boolean }) {
   return (
     <Link className={"logo" + (onDark ? " on-dark" : "")} href="/" style={onDark ? { color: "#fff" } : undefined} aria-label="I CONFESS home">
-      <Mark />
-      <span className="lw"><b>I CONFESS</b>{tagline && <span>SPEAK IT. BELIEVE IT. LIVE IT.</span>}</span>
+      <Lockup tagline={tagline} />
     </Link>
   );
 }

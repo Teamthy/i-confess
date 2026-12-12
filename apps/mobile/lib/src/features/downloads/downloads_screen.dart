@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/theme/gradients.dart';
 import '../../core/widgets/screen.dart';
+import '../../core/widgets/states.dart';
 import 'downloads_providers.dart';
 import '../../core/di/providers.dart';
 
@@ -25,23 +27,22 @@ class DownloadsScreen extends ConsumerWidget {
         data: (loadable) {
           final lib = loadable.valueOrNull;
           if (lib == null || lib.downloads.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.download_done_rounded, size: 48, color: surfaces.textSecondary),
-                  const SizedBox(height: IConfess.space3),
-                  Text('No offline content',
-                      style: IConfess.body.copyWith(color: surfaces.textPrimary)),
-                  Text('Download confessions for offline listening',
-                      style: IConfess.bodySm.copyWith(color: surfaces.textSecondary)),
-                ],
-              ),
+            return ListView(
+              children: [
+                _OfflineHero(used: lib?.used ?? 0, limit: lib?.limit ?? 0),
+                const EmptyState(
+                  icon: Icons.download_outlined,
+                  title: 'Nothing saved offline yet',
+                  message: 'Tap the download icon on any confession and it will be kept here for flights, commutes and bad-network mornings.',
+                ),
+              ],
             );
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _OfflineHero(used: lib.used, limit: lib.limit),
+              const SizedBox(height: IConfess.space4),
               if (expiring.isNotEmpty)
                 Container(
                   width: double.infinity,
@@ -103,6 +104,59 @@ class DownloadsScreen extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// The offline promise and the slot meter, on the brand gradient.
+class _OfflineHero extends StatelessWidget {
+  const _OfflineHero({required this.used, required this.limit});
+  final int used;
+  final int limit;
+
+  @override
+  Widget build(BuildContext context) {
+    const white = IConfess.colorNeutral0;
+    final pct = limit > 0 ? (used / limit).clamp(0.0, 1.0) : 0.0;
+    return Container(
+      key: const ValueKey('downloads-hero'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(IConfess.space5),
+      decoration: BoxDecoration(
+        gradient: AppGradients.brand,
+        borderRadius: BorderRadius.circular(IConfess.radiusLg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.download_rounded, size: 16, color: white),
+              const SizedBox(width: 6),
+              Text('OFFLINE LISTENING',
+                  style: IConfess.caption.copyWith(color: white, fontWeight: FontWeight.w600, letterSpacing: 1.1)),
+            ],
+          ),
+          const SizedBox(height: IConfess.space2),
+          Text('Keep the words when the signal drops.',
+              style: IConfess.heading.copyWith(color: white, height: 1.2)),
+          if (limit > 0) ...[
+            const SizedBox(height: IConfess.space4),
+            Text('$used of $limit offline slots used',
+                style: IConfess.bodySm.copyWith(color: white.withValues(alpha: 0.85))),
+            const SizedBox(height: IConfess.space2),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(IConfess.radiusFull),
+              child: LinearProgressIndicator(
+                value: pct,
+                minHeight: 6,
+                color: white,
+                backgroundColor: white.withValues(alpha: 0.2),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
