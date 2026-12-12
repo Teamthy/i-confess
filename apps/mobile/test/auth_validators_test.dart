@@ -390,13 +390,10 @@ _GoPolicy _readServerPasswordPolicy() {
     return int.parse(match!.group(1)!);
   }
 
-  final block = RegExp(r'commonPasswords = map\[string\]bool\{(.*?)\}', dotAll: true)
+  final block = RegExp(r'CommonPasswordList = strings\.Fields\(`(.*?)`\)', dotAll: true)
       .firstMatch(source);
   expect(block, isNotNull, reason: 'breach blocklist missing from the server policy');
-  final common = RegExp(r'"([^"]+)":\s*true')
-      .allMatches(block!.group(1)!)
-      .map((m) => m.group(1)!)
-      .toSet();
+  final common = block!.group(1)!.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toSet();
   expect(common, isNotEmpty);
 
   return _GoPolicy(constant('MinPasswordLength'), constant('MaxPasswordLength'), common);

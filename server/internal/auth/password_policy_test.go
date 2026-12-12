@@ -19,6 +19,12 @@ func TestValidatePasswordRejects(t *testing.T) {
 		{"        ", "whitespace only - it passes a naive length check"},
 		{"  \t\n  ", "whitespace variants"},
 		{strings.Repeat("a", MaxPasswordLength+1), "over the maximum"},
+		{"password2", "a common word with a digit on the end is still the common word"},
+		{"P@ssw0rd!", "letter swaps are undone before the list lookup"},
+		{"jesus2026", "faith words members reach for first are on the list"},
+		{"abcdefgh", "a run adds almost nothing to the guessing space"},
+		{"aaaaaaaa", "a repeat adds almost nothing"},
+		{"qwertyuiop", "a keyboard row"},
 	}
 
 	for _, tc := range cases {
@@ -35,7 +41,6 @@ func TestValidatePasswordAccepts(t *testing.T) {
 		{"Tr0ub4dor&3xkcd", "mixed everything, also fine"},
 		{"八文字以上のパスワードです", "non-ASCII counts by rune, not byte"},
 		{strings.Repeat("a", MaxPasswordLength), "exactly at the maximum"},
-		{"password2", "not on the blocklist; the policy does not pretend to catch everything"},
 	}
 
 	for _, tc := range cases {

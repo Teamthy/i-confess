@@ -685,17 +685,21 @@ func boolToInt(v bool) int {
 // enrolled second factor (if any) was satisfied. Privileged routes refuse
 // sessions that are not mfa_verified.
 func (s *UserStore) CreateAuthSession(ctx context.Context, userID, platform, userAgent, ip string, ttl time.Duration, mfaVerified bool) (string, error) {
+	return s.OpenAuthSession(ctx, userID, platform, userAgent, ip, ttl, mfaVerified, false)
+}
+
+// OpenAuthSession is CreateAuthSession with the "Remember me" choice. ttl is
+// how long the session lives from now: the caller picks REMEMBER_TTL or
+// SESSION_TTL. remember decides what a refresh does later (see
+// RotateAuthSession).
+func (s *UserStore) OpenAuthSession(ctx context.Context, userID, platform, userAgent, ip string, ttl time.Duration, mfaVerified, remember bool) (string, error) {
 	id := uuid.New().String()
 	expires := time.Now().UTC().Add(ttl).Format(time.RFC3339)
-	mfa := 0
-	if mfaVerified {
-		mfa = 1
-	}
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO refresh_tokens (id, user_id, token_hash, platform, user_agent, ip_address, expires_at, created_at, last_used_at, mfa_verified)
-		VALUES (?,?,?,?,?,?,?,?,?,?)`,
+		`INSERT INTO refresh_tokens (id, user_id, token_hash, platform, user_agent, ip_address, expires_at, created_at, last_used_at, mfa_verified, remember)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
 		id, userID, id, nullIfEmpty(platform), nullIfEmpty(userAgent), nullIfEmpty(ip),
-		expires, now(), now(), mfa)
+		expires, now(), now(), boolInt(mfaVerified), boolInt(remember))
 	return id, err
 }
 
@@ -706,24 +710,29 @@ type SessionStatus struct {
 	Revoked     bool
 	Expired     bool
 	MFAVerified bool
+	// Remember is the "Remember me" choice made at sign-in.
+	Remember bool
+	// ExpiresAt is when the session ends.
+	ExpiresAt time.Time
 }
 
 // AuthSessionStatus looks up a single session.
 func (s *UserStore) AuthSessionStatus(ctx context.Context, sessionID string) (SessionStatus, error) {
 	var revokedAt sql.NullString
 	var expiresAt string
-	var mfaVerified int
+	var mfaVerified, remember int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT revoked_at, expires_at, COALESCE(mfa_verified, 0) FROM refresh_tokens WHERE id = ?`, sessionID).
-		Scan(&revokedAt, &expiresAt, &mfaVerified)
+		`SELECT revoked_at, expires_at, COALESCE(mfa_verified, 0), COALESCE(remember, 0) FROM refresh_tokens WHERE id = ?`, sessionID).
+		Scan(&revokedAt, &expiresAt, &mfaVerified, &remember)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SessionStatus{}, nil
 	}
 	if err != nil {
 		return SessionStatus{}, err
 	}
-	st := SessionStatus{Exists: true, Revoked: revokedAt.Valid && revokedAt.String != "", MFAVerified: mfaVerified == 1}
+	st := SessionStatus{Exists: true, Revoked: revokedAt.Valid && revokedAt.String != "", MFAVerified: mfaVerified == 1, Remember: remember == 1}
 	if t, perr := time.Parse(time.RFC3339, expiresAt); perr == nil {
+		st.ExpiresAt = t
 		st.Expired = time.Now().UTC().After(t)
 	}
 	return st, nil
@@ -1023,33 +1032,63 @@ type SessionFamily struct {
 	Revoked    bool
 }
 
-// RotateSession issues a successor and marks the old session replaced.
+// RotateSession issues a successor and marks the old session replaced. ttl is
+// how far a remembered session slides forward; see RotateAuthSession.
+func (s *UserStore) RotateSession(ctx context.Context, userID, oldSessionID, platform, userAgent, ip string, ttl time.Duration) (string, error) {
+	r, err := s.RotateAuthSession(ctx, userID, oldSessionID, platform, userAgent, ip, ttl)
+	return r.ID, err
+}
+
+// RotatedSession is the successor RotateAuthSession created.
+type RotatedSession struct {
+	ID        string
+	ExpiresAt time.Time
+	Remember  bool
+}
+
+// RotateAuthSession issues a successor and marks the old session replaced.
+//
+// The successor keeps the original's second-factor state and "Remember me"
+// choice. Its end depends on that choice: a remembered session slides to
+// now+slide, so it ends only after that long unused; a session that was not
+// remembered keeps the original end, so refreshing cannot stretch a
+// session-only sign-in past the time it was given at sign-in.
 //
 // Both writes happen in one transaction: a rotation that revoked the old
 // session without creating the new one would sign the user out mid-request.
-func (s *UserStore) RotateSession(ctx context.Context, userID, oldSessionID, platform, userAgent, ip string, ttl time.Duration) (string, error) {
+func (s *UserStore) RotateAuthSession(ctx context.Context, userID, oldSessionID, platform, userAgent, ip string, slide time.Duration) (RotatedSession, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return "", err
+		return RotatedSession{}, err
 	}
 	defer tx.Rollback()
 
 	newID := uuid.New().String()
-	expires := time.Now().UTC().Add(ttl).Format(time.RFC3339)
+	nowT := time.Now().UTC()
 
 	// Preserve the second-factor state: a rotated session must not lose the
 	// MFA verification the original login established, or refresh would quietly
 	// demote an admin session back to password-only.
-	var oldMFA int
-	_ = tx.QueryRowContext(ctx, `SELECT COALESCE(mfa_verified, 0) FROM refresh_tokens WHERE id = ? AND user_id = ?`,
-		oldSessionID, userID).Scan(&oldMFA)
+	var oldMFA, oldRemember int
+	var oldExpires string
+	_ = tx.QueryRowContext(ctx, `SELECT COALESCE(mfa_verified, 0), COALESCE(remember, 0), expires_at FROM refresh_tokens WHERE id = ? AND user_id = ?`,
+		oldSessionID, userID).Scan(&oldMFA, &oldRemember, &oldExpires)
+
+	expires := nowT.Add(slide)
+	if oldRemember != 1 {
+		// Fixed end. An unreadable or missing end falls back to the slide,
+		// never to something longer.
+		if t, perr := time.Parse(time.RFC3339, oldExpires); perr == nil && t.Before(expires) {
+			expires = t
+		}
+	}
 
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO refresh_tokens (id,user_id,token_hash,platform,user_agent,ip_address,expires_at,created_at,last_used_at,mfa_verified)
-		VALUES (?,?,?,?,?,?,?,?,?,?)`,
+		`INSERT INTO refresh_tokens (id,user_id,token_hash,platform,user_agent,ip_address,expires_at,created_at,last_used_at,mfa_verified,remember)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
 		newID, userID, newID, nullIfEmpty(platform), nullIfEmpty(userAgent),
-		nullIfEmpty(ip), expires, now(), now(), oldMFA); err != nil {
-		return "", err
+		nullIfEmpty(ip), expires.Format(time.RFC3339), now(), now(), oldMFA, oldRemember); err != nil {
+		return RotatedSession{}, err
 	}
 
 	// The old session is revoked and linked to its successor. The link is what
@@ -1058,12 +1097,30 @@ func (s *UserStore) RotateSession(ctx context.Context, userID, oldSessionID, pla
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE refresh_tokens SET revoked_at = ?, replaced_by = ? WHERE id = ? AND user_id = ?`,
 		now(), newID, oldSessionID, userID); err != nil {
-		return "", err
+		return RotatedSession{}, err
 	}
 	if err := tx.Commit(); err != nil {
-		return "", err
+		return RotatedSession{}, err
 	}
-	return newID, nil
+	return RotatedSession{ID: newID, ExpiresAt: expires, Remember: oldRemember == 1}, nil
+}
+
+// PasswordBlocked reports whether any of the candidate forms of a password
+// is in the password_blocklist table (migration 0044).
+func (s *UserStore) PasswordBlocked(ctx context.Context, candidates []string) (bool, error) {
+	if len(candidates) == 0 {
+		return false, nil
+	}
+	args := make([]any, len(candidates))
+	marks := make([]string, len(candidates))
+	for i, c := range candidates {
+		args[i] = c
+		marks[i] = "?"
+	}
+	var n int
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM password_blocklist WHERE value IN (`+strings.Join(marks, ",")+`)`, args...).Scan(&n)
+	return n > 0, err
 }
 
 // SessionRotationState reports whether a session was superseded by rotation.

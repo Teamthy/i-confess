@@ -37,6 +37,7 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 		Name     string `json:"display_name"`
 		Timezone string `json:"timezone"`
+		Remember *bool  `json:"remember"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		writeCode(w, http.StatusBadRequest, "AUTH_VALIDATION_FAILED", "invalid request body")
@@ -50,8 +51,8 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	// One policy, applied at every point a password is set. It used to be an
 	// inline length check duplicated per handler, which meant a new entry point
 	// could be added without it and nothing would notice.
-	if err := auth.ValidatePassword(req.Password); err != nil {
-		writeCode(w, http.StatusBadRequest, "AUTH_VALIDATION_FAILED", err.Error())
+	if st := h.checkPassword(r.Context(), req.Password, auth.PasswordHints{Email: req.Email, Name: req.Name}); !st.Acceptable {
+		writePasswordRejected(w, st)
 		return
 	}
 	// An existing address must not be confirmed to the caller (S65). Instead of
@@ -96,7 +97,7 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 
 	// A fresh registration has no second factor enrolled, so no factor was
 	// satisfied. That only matters for admin routes (see issueToken).
-	h.issueToken(w, r, u, false)
+	h.issueToken(w, r, u, false, rememberChoice(req.Remember))
 }
 
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
@@ -106,6 +107,8 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		// Code carries the second factor when the client already has it, so a
 		// user with MFA can sign in with one round trip.
 		Code string `json:"code"`
+		// Remember is the "Remember me" box. See rememberChoice.
+		Remember *bool `json:"remember"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		writeCode(w, http.StatusBadRequest, "AUTH_VALIDATION_FAILED", "invalid request body")
@@ -201,7 +204,15 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 
 	// The password check passed and, if a second factor is enrolled, it was
 	// satisfied above.
-	h.issueToken(w, r, u, mErr == nil && enrolment.Enabled)
+	h.issueToken(w, r, u, mErr == nil && enrolment.Enabled, rememberChoice(req.Remember))
+}
+
+// rememberChoice reads the "Remember me" box. A client that sends nothing
+// keeps the long-lived session every client had before the box existed: the
+// mobile app stays signed in, as phone apps are expected to. The web sign-in
+// form always sends the box's state.
+func rememberChoice(v *bool) bool {
+	return v == nil || *v
 }
 
 // issueToken opens a server-side session and returns an access token bound to
@@ -216,30 +227,34 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 // way to get an MFA-verified session, so an admin who never enrolled cannot
 // reach admin routes until they do. When it is not required, an account with
 // nothing enrolled is treated as verified, which is the development default.
-func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.User, factorSatisfied bool) {
+//
+// remember is the "Remember me" choice. It sets how long the session lives
+// (REMEMBER_TTL, sliding, or SESSION_TTL, fixed; see config.SessionLifetime and
+// store.RotateAuthSession). The access token never outlives the session.
+func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.User, factorSatisfied, remember bool) {
 	role, _ := h.users.AdminRole(r.Context(), u.ID)
 	mfaVerified := factorSatisfied || !h.adminMFARequired
 
-	ttl, err := time.ParseDuration(h.cfg.TokenTTL)
-	if err != nil {
-		ttl = auth.FallbackTokenTTL
-	}
-	sessionID, err := h.users.CreateAuthSession(r.Context(), u.ID,
-		r.Header.Get("X-Platform"), r.UserAgent(), clientIP(r), ttl, mfaVerified)
+	lifetime := h.cfg.SessionLifetime(remember)
+	sessionID, err := h.users.OpenAuthSession(r.Context(), u.ID,
+		r.Header.Get("X-Platform"), r.UserAgent(), clientIP(r), lifetime, mfaVerified, remember)
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "failed to create session")
 		return
 	}
+	sessionEnd := time.Now().UTC().Add(lifetime)
 
-	tok, err := auth.SignSessionToken(h.cfg.JWTSecret, h.cfg.TokenTTL, u.ID, u.Email, role, sessionID)
+	tok, err := auth.SignSessionTokenFor(h.cfg.JWTSecret, h.accessTokenLife(sessionEnd), u.ID, u.Email, role, sessionID)
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "failed to issue token")
 		return
 	}
 	out := map[string]any{
-		"token":        tok,
-		"user":         u,
-		"mfa_verified": mfaVerified,
+		"token":              tok,
+		"user":               u,
+		"mfa_verified":       mfaVerified,
+		"remember":           remember,
+		"session_expires_at": sessionEnd.Format(time.RFC3339),
 	}
 	if role != "" {
 		// The client uses this to land admins in the console rather than the
@@ -255,6 +270,18 @@ func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.U
 		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// accessTokenLife is TOKEN_TTL, cut short so the token ends with its session.
+func (h *Handler) accessTokenLife(sessionEnd time.Time) time.Duration {
+	d, err := time.ParseDuration(h.cfg.TokenTTL)
+	if err != nil {
+		d = auth.FallbackTokenTTL
+	}
+	if left := time.Until(sessionEnd); left < d {
+		d = left
+	}
+	return d
 }
 
 // trustedProxyHops is how many reverse proxies in front of the service append
@@ -324,11 +351,6 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := auth.ValidatePassword(req.NewPassword); err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-
 	userID := h.userID(r)
 	if userID == "" {
 		httpx.WriteError(w, http.StatusUnauthorized, "authentication required")
@@ -349,6 +371,15 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 
 	if !auth.CheckPassword(hash, req.CurrentPassword) {
 		httpx.WriteError(w, http.StatusUnauthorized, "current password is incorrect")
+		return
+	}
+
+	if st := h.checkPassword(r.Context(), req.NewPassword, auth.PasswordHints{Email: u.Email, Name: u.DisplayName}); !st.Acceptable {
+		writePasswordRejected(w, st)
+		return
+	}
+	if auth.CheckPassword(hash, req.NewPassword) {
+		writeCode(w, http.StatusBadRequest, "AUTH_VALIDATION_FAILED", "Choose a password different from your current one.")
 		return
 	}
 
@@ -399,32 +430,78 @@ func (h *Handler) refreshToken(w http.ResponseWriter, r *http.Request) {
 	// must not be able to refresh their way into keeping privileges (S56).
 	role, _ := h.users.AdminRole(r.Context(), claims.Sub)
 
-	ttl, err := time.ParseDuration(h.cfg.TokenTTL)
-	if err != nil {
-		ttl = auth.FallbackTokenTTL
-	}
-
+	// A token without a session id predates session binding; it gets a token
+	// of the usual length and nothing to rotate.
+	sessionEnd := time.Now().UTC().Add(h.cfg.SessionLifetime(false))
 	sessionID := claims.SessionID
+	remember := false
 	if sessionID != "" {
-		rotated, rerr := h.users.RotateSession(r.Context(), claims.Sub, sessionID,
-			r.Header.Get("X-Platform"), r.UserAgent(), clientIP(r), ttl)
+		rotated, rerr := h.users.RotateAuthSession(r.Context(), claims.Sub, sessionID,
+			r.Header.Get("X-Platform"), r.UserAgent(), clientIP(r), h.cfg.SessionLifetime(true))
 		if rerr != nil {
 			httpx.WriteError(w, http.StatusInternalServerError, "failed to rotate session")
 			return
 		}
-		sessionID = rotated
+		sessionID, sessionEnd, remember = rotated.ID, rotated.ExpiresAt, rotated.Remember
 	}
 
-	tok, err := auth.SignSessionToken(h.cfg.JWTSecret, h.cfg.TokenTTL,
+	tok, err := auth.SignSessionTokenFor(h.cfg.JWTSecret, h.accessTokenLife(sessionEnd),
 		claims.Sub, claims.Email, role, sessionID)
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "failed to issue token")
 		return
 	}
 
-	httpx.WriteJSON(w, http.StatusOK, map[string]string{"token": tok})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
+		"token":              tok,
+		"remember":           remember,
+		"session_expires_at": sessionEnd.Format(time.RFC3339),
+	})
 }
 
+// refreshAuthed admits a request to POST /auth/refresh.
+//
+// A live access token is handled exactly as on every other member route. An
+// expired one is admitted only when its session was opened with "Remember
+// me" and is still live server-side (not revoked, not replaced, not past its
+// end): that is what lets a remembered sign-in survive a day or more away,
+// when the 24-hour access token has long since aged out. A session-only
+// sign-in, a revoked session or a replayed one is refused as before.
+func (h *Handler) refreshAuthed(authed func(http.Handler) http.Handler) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		live := authed(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			raw := auth.BearerToken(r)
+			if raw == "" {
+				live.ServeHTTP(w, r)
+				return
+			}
+			if _, err := auth.ParseToken(h.cfg.JWTSecret, raw); err == nil {
+				live.ServeHTTP(w, r)
+				return
+			}
+			c, err := auth.ParseTokenIgnoringExpiry(h.cfg.JWTSecret, raw)
+			if err != nil {
+				live.ServeHTTP(w, r) // answers 401 with the usual body
+				return
+			}
+			st, serr := h.users.AuthSessionStatus(r.Context(), c.SessionID)
+			if serr != nil || !st.Remember {
+				writeCode(w, http.StatusUnauthorized, auth.ReasonSessionExpired, "your session has ended, sign in again")
+				return
+			}
+			// Revocation, replay, account status and the session's own end are
+			// all checked by the same validator every member route uses.
+			state := sessionValidator{h}.ValidateSession(r.Context(), c.Sub, c.SessionID)
+			if !state.Valid {
+				writeCode(w, http.StatusUnauthorized, state.Reason, "your session has ended, sign in again")
+				return
+			}
+			c.Role = state.Role
+			next.ServeHTTP(w, auth.WithClaims(r, c))
+		})
+	}
+}
 func (h *Handler) verifyEmail(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Token string `json:"token"`
@@ -578,8 +655,10 @@ func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
 		writeCode(w, http.StatusBadRequest, "AUTH_TOKEN_INVALID", "token is required")
 		return
 	}
-	if err := auth.ValidatePassword(req.Password); err != nil {
-		writeCode(w, http.StatusBadRequest, "AUTH_VALIDATION_FAILED", err.Error())
+	// A password that fails on its own is refused before the token is looked
+	// at, so the answer for it does not depend on whether the token is good.
+	if st := h.checkPassword(r.Context(), req.Password, auth.PasswordHints{}); !st.Acceptable {
+		writePasswordRejected(w, st)
 		return
 	}
 	// Only hashes are stored, so hash the presented token before lookup.
@@ -587,6 +666,16 @@ func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
 	userID, err := h.users.UserIDByPasswordResetToken(r.Context(), hashed)
 	if err != nil || userID == "" {
 		writeCode(w, http.StatusUnauthorized, "AUTH_TOKEN_INVALID", "invalid or expired reset token")
+		return
+	}
+	// Checked again with the account's own name and email, now that the token
+	// says whose account this is. The lookup above does not use the token up.
+	hints := auth.PasswordHints{}
+	if u, uerr := h.users.ByID(r.Context(), userID); uerr == nil && u != nil {
+		hints = auth.PasswordHints{Email: u.Email, Name: u.DisplayName}
+	}
+	if st := h.checkPassword(r.Context(), req.Password, hints); !st.Acceptable {
+		writePasswordRejected(w, st)
 		return
 	}
 	newHash, err := auth.HashPassword(req.Password)

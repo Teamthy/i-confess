@@ -37,8 +37,22 @@ export type AuthResult =
       /** An admin signed in without a second factor: admin routes will refuse
        * this session until they enrol and sign in again with a code. */
       mfaEnrolmentRequired?: boolean;
+      /** The "Remember me" choice the server applied to this session. */
+      remember?: boolean;
+      /** When the server will end this session (RFC 3339). */
+      sessionExpiresAt?: string;
     }
-  | { ok: false; status: number; code?: string; message: string };
+  | { ok: false; status: number; code?: string; message: string; strength?: PasswordStrength };
+
+/** The API's verdict on a candidate password (POST /auth/password/strength,
+ * and the `strength` field of a refused register, reset or change). */
+export type PasswordStrength = {
+  score: number;
+  label: string;
+  acceptable: boolean;
+  reasons: string[];
+  suggestions: string[];
+};
 
 function messageFor(status: number): string {
   if (status === 401) return "That email and password don't match an account.";
@@ -110,7 +124,8 @@ export async function authFetch(
     // Wrong credentials, missing routes and 500s get our own words; anything
     // else the server explained (validation, rate limits, outages) keeps its.
     const ours = !raw || code === "AUTH_INVALID_CREDENTIALS" || res.status === 404 || res.status === 500;
-    return { ok: false, status: res.status, code, message: ours ? messageFor(res.status) : sentence(raw) };
+    const strength = data.strength && typeof data.strength === "object" ? (data.strength as PasswordStrength) : undefined;
+    return { ok: false, status: res.status, code, message: ours ? messageFor(res.status) : sentence(raw), strength };
   }
 
   // Login with MFA enrolled: 200 + mfa_required. Credentials were correct,
@@ -134,6 +149,8 @@ export async function authFetch(
     code: data.pending === true ? "pending" : undefined,
     message: typeof data.message === "string" ? data.message : undefined,
     mfaEnrolmentRequired: data.mfa_enrolment_required === true,
+    remember: typeof data.remember === "boolean" ? data.remember : undefined,
+    sessionExpiresAt: typeof data.session_expires_at === "string" ? data.session_expires_at : undefined,
   };
 }
 

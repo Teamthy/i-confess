@@ -66,8 +66,10 @@ func TestEveryApplicationTableHasRetentionAndVersionColumns(t *testing.T) {
 	// tiers, profiles, days, category days, rewards).
 	// 135 since 0043 added site_content: the website's journal, FAQ, rails
 	// and ready sessions used to be bundled in the web client.
-	if count != 135 {
-		t.Errorf("application table count=%d, want 135", count)
+	// 136 since 0044 added password_blocklist: the common-password list
+	// every password is checked against.
+	if count != 136 {
+		t.Errorf("application table count=%d, want 136", count)
 	}
 }
 

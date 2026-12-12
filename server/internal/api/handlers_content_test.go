@@ -272,7 +272,7 @@ func TestContentWorkflow(t *testing.T) {
 func createAdminUser(t *testing.T, dbConn interface{}, h *Handler, router http.Handler) string {
 	adminRegisterBody := map[string]string{
 		"email":        "admin@test.com",
-		"password":     "adminpass123",
+		"password":     "steward-of-the-console-77",
 		"display_name": "Admin User",
 		"timezone":     "UTC",
 	}
@@ -311,7 +311,7 @@ func createAdminUser(t *testing.T, dbConn interface{}, h *Handler, router http.H
 	// Re-login as admin to get a new token with admin role
 	adminLoginBody := map[string]string{
 		"email":    "admin@test.com",
-		"password": "adminpass123",
+		"password": "steward-of-the-console-77",
 	}
 	adminLoginReq, _ := json.Marshal(adminLoginBody)
 	adminLoginResp := httptest.NewRecorder()

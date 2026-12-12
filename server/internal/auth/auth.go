@@ -68,6 +68,15 @@ func SignSessionToken(secret, ttl, sub, email, role, sessionID string) (string, 
 		// at all is already a bug.
 		d = FallbackTokenTTL
 	}
+	return SignSessionTokenFor(secret, d, sub, email, role, sessionID)
+}
+
+// SignSessionTokenFor is SignSessionToken with the lifetime as a duration.
+// Sign-in uses it to make the access token end no later than its session.
+func SignSessionTokenFor(secret string, d time.Duration, sub, email, role, sessionID string) (string, error) {
+	if d <= 0 {
+		d = time.Second
+	}
 	claims := Claims{
 		Sub:       sub,
 		Email:     email,
@@ -99,6 +108,40 @@ func ParseToken(secret, tokenStr string) (*Claims, error) {
 	}
 	return claims, nil
 }
+
+// ParseTokenIgnoringExpiry checks a token's signature and signing method but
+// not its expiry. It exists for one caller: refreshing a "Remember me"
+// session whose short-lived access token has aged out while the session
+// itself is still live. The caller must then confirm the session server-side;
+// an expired token alone authorises nothing.
+func ParseTokenIgnoringExpiry(secret, tokenStr string) (*Claims, error) {
+	token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(t *jwt.Token) (any, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, errors.New("unexpected signing method")
+		}
+		return []byte(secret), nil
+	}, jwt.WithoutClaimsValidation())
+	if err != nil || !token.Valid {
+		return nil, ErrUnauthorized
+	}
+	claims, ok := token.Claims.(*Claims)
+	if !ok || claims.SessionID == "" {
+		return nil, ErrUnauthorized
+	}
+	return claims, nil
+}
+
+// BearerToken returns the raw bearer token from a request, or "".
+func BearerToken(r *http.Request) string {
+	h := r.Header.Get("Authorization")
+	if !strings.HasPrefix(h, "Bearer ") {
+		return ""
+	}
+	return strings.TrimPrefix(h, "Bearer ")
+}
+
+// WithClaims returns r carrying c, as the auth middleware does.
+func WithClaims(r *http.Request, c *Claims) *http.Request { return withClaims(r, c) }
 
 // Middleware returns an http middleware that requires a valid bearer token.
 func Middleware(secret string) func(http.Handler) http.Handler {

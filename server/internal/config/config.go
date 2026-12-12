@@ -17,9 +17,15 @@ type Config struct {
 	Port string
 	// DatabaseURL is a lib/pq connection string. PostgreSQL is the only
 	// supported dialect; there is no fallback.
-	DatabaseURL  string
-	JWTSecret    string
-	TokenTTL     string
+	DatabaseURL string
+	JWTSecret   string
+	TokenTTL    string
+	// SessionTTL is how long a sign-in without "Remember me" lasts, counted
+	// from sign-in. Refreshing does not extend it.
+	SessionTTL string
+	// RememberTTL is how long a "Remember me" sign-in lasts unused. Each
+	// refresh moves the end forward by this much.
+	RememberTTL  string
 	Env          string
 	MediaDir     string
 	RedisAddr    string
@@ -144,6 +150,9 @@ func Load() Config {
 		// a stolen token stayed valid for a month, and nothing in the client needs
 		// a token that outlives a working day. Refresh covers longer sessions.
 		TokenTTL: getenv("TOKEN_TTL", "24h"),
+		// Sign-in lifetimes ("Remember me"). See SessionLifetime.
+		SessionTTL:  getenv("SESSION_TTL", "12h"),
+		RememberTTL: getenv("REMEMBER_TTL", "720h"),
 		// Lower-cased, because a safety check keyed on an exact string is a
 		// safety check that a capital letter defeats.
 		Env:          strings.ToLower(getenv("ENV", "development")),
@@ -269,6 +278,14 @@ func (c Config) Validate() error {
 		return fmt.Errorf(
 			"TOKEN_TTL=%s exceeds 24h: an access token that outlives a working day "+
 				"stays usable long after it is stolen; use refresh for longer sessions", c.TokenTTL)
+	}
+	for name, v := range map[string]string{"SESSION_TTL": c.SessionTTL, "REMEMBER_TTL": c.RememberTTL} {
+		if d, err := time.ParseDuration(v); err != nil || d <= 0 {
+			return fmt.Errorf("%s=%q is not a positive Go duration", name, v)
+		}
+	}
+	if d, _ := time.ParseDuration(c.RememberTTL); d > 90*24*time.Hour {
+		return fmt.Errorf("REMEMBER_TTL=%s exceeds 90 days", c.RememberTTL)
 	}
 	if c.AudioSignSecret == "" || c.AudioSignSecret == "dev-only-audio-secret" {
 		return errors.New("AUDIO_SIGN_SECRET must be set to a non-default value in production")

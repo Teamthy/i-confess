@@ -1149,6 +1149,13 @@
   },
   {
     "method": "POST",
+    "path": "/auth/password/strength",
+    "auth": "public",
+    "summary": "Score a candidate password for the strength meter",
+    "tag": "auth"
+  },
+  {
+    "method": "POST",
     "path": "/auth/refresh",
     "auth": "user",
     "summary": "Rotate the session and issue a new access token",
@@ -3582,6 +3589,13 @@
     "auth": "user",
     "summary": "Disable two-factor authentication",
     "tag": "mfa"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/password/strength",
+    "auth": "public",
+    "summary": "Score a candidate password for the strength meter",
+    "tag": "auth"
   },
   {
     "method": "POST",

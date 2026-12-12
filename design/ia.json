@@ -46,6 +46,7 @@
       ],
       "endpoints": [
         "POST /auth/register",
+        "POST /auth/password/strength",
         "POST /auth/verify-email",
         "POST /auth/resend-verification"
       ],

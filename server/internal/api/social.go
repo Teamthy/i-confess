@@ -106,7 +106,7 @@ func (h *Handler) socialSignIn(w http.ResponseWriter, r *http.Request) {
 
 	// No second factor is enrolled, so none was satisfied. That only matters
 	// for admin routes (see issueToken).
-	h.issueToken(w, r, u, false)
+	h.issueToken(w, r, u, false, true)
 }
 
 // errLinkRequiresProof signals that automatic linking was refused.
