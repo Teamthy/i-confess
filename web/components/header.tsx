@@ -9,7 +9,12 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
-  const darkHero = pathname === "/" && !scrolled;
+  // White-on-photo only while a dark hero is actually on the page. The home
+  // route can render the "content unavailable" state instead, and white links
+  // and a white logo on that white page were invisible.
+  const [heroOnPage, setHeroOnPage] = useState(false);
+  useEffect(() => { setHeroOnPage(!!document.querySelector("[data-dark-hero]")); }, [pathname]);
+  const darkHero = heroOnPage && !scrolled;
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
     onScroll();

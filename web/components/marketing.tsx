@@ -17,7 +17,7 @@ export function Home() {
   return (
     <>
       {/* 01 DARK HERO */}
-      <section className="dhero">
+      <section className="dhero" data-dark-hero>
         <div className="dhero-bg" aria-hidden="true">
           <img className="dh-photo" src="/assets/marketing/hero.jpg" alt="" fetchPriority="high" />
           <div className="veil" />
