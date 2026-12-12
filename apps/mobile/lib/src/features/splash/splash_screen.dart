@@ -47,13 +47,6 @@ class SplashScreen extends ConsumerWidget {
                     width: 132,
                     height: 132,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: IConfess.colorNeutral0.withValues(alpha: 0.06),
-                      border: Border.all(
-                        color: IConfess.colorNeutral0.withValues(alpha: 0.12),
-                      ),
-                    ),
                     child: const BrandMarkGlyph(
                       color: IConfess.colorNeutral0,
                       size: 64,

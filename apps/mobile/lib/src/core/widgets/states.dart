@@ -43,7 +43,7 @@ class EmptyState extends StatelessWidget {
                 height: 56,
                 decoration: BoxDecoration(
                   color: surfaces.surface,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(IConfess.radiusMd),
                   border: Border.all(color: surfaces.border),
                 ),
                 child: Icon(icon, color: surfaces.textSecondary, size: 24),

@@ -46,7 +46,20 @@ func (s *PlanStore) Upsert(ctx context.Context, p billing.Plan) error {
 	featuresJSON, _ := json.Marshal(p.Features)
 	_, err := s.db.ExecContext(ctx, `INSERT INTO subscription_plans (id, name, description, interval, trial_days, prices, features, active, created_at, updated_at)
 	 VALUES (?,?,?,?,?,?,?,?,?,?)
-	 ON CONFLICT(id) DO UPDATE SET name=excluded.name, description=excluded.description, interval=excluded.interval, trial_days=excluded.trial_days, prices=excluded.prices, features=excluded.features, updated_at=excluded.updated_at`,
+	 ON CONFLICT(id) DO UPDATE SET name=excluded.name, description=excluded.description, interval=excluded.interval, trial_days=excluded.trial_days, prices=excluded.prices, features=excluded.features, active=1, updated_at=excluded.updated_at`,
 		p.ID, p.Name, p.Description, p.Interval, p.TrialDays, string(pricesJSON), string(featuresJSON), 1, time.Now().UTC().Format(time.RFC3339), time.Now().UTC().Format(time.RFC3339))
 	return err
+}
+
+// Archive marks a plan inactive so it leaves the catalogue. It reports false
+// when no stored plan has that id.
+func (s *PlanStore) Archive(ctx context.Context, id string) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE subscription_plans SET active = 0, updated_at = ? WHERE id = ? AND active = 1`,
+		time.Now().UTC().Format(time.RFC3339), id)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n > 0, nil
 }

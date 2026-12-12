@@ -24,6 +24,7 @@ import (
 	"github.com/Teamthy/i-confess/internal/email"
 	"github.com/Teamthy/i-confess/internal/jobs"
 	"github.com/Teamthy/i-confess/internal/oauth"
+	"github.com/Teamthy/i-confess/internal/paystack"
 	"github.com/Teamthy/i-confess/internal/push"
 	"github.com/Teamthy/i-confess/internal/ratelimit"
 	"github.com/Teamthy/i-confess/internal/seed"
@@ -73,6 +74,23 @@ func main() {
 	log.Printf("billing: verifier %s", billing.DescribeVerifier(billing.VerifierFromEnv()))
 	if err := billing.RequireVerification(); err != nil {
 		log.Fatalf("billing: %v", err)
+	}
+	// Web checkout (Paystack) is optional, but a test key in production or a
+	// live key in staging is refused: one never settles, the other charges
+	// real cards.
+	if ps, err := paystack.FromEnv(); err == nil {
+		log.Printf("billing: paystack web checkout on, %d offer(s)", len(ps.Plans.Offers()))
+	} else {
+		log.Printf("billing: paystack web checkout off (%v)", err)
+	}
+	if problems := paystack.ConfigProblems(os.Getenv("ENV")); len(problems) > 0 {
+		env := strings.ToLower(strings.TrimSpace(os.Getenv("ENV")))
+		for _, p := range problems {
+			log.Printf("billing: %s", p)
+		}
+		if env != "" && env != "development" && env != "test" {
+			log.Fatalf("billing: refusing to start with unsafe Paystack configuration")
+		}
 	}
 
 	schemaMode := os.Getenv("DB_SCHEMA_MODE")

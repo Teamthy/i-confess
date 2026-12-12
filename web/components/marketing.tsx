@@ -1,10 +1,8 @@
 import React from "react";
 import Link from "next/link";
-import { Icon, IconTile, SessionTile, ArticleCard, SectionHead, PhoneMock, EmptyState, Logo, Mark } from "./ui";
+import { Icon, IconTile, SessionTile, ArticleCard, SectionHead, EmptyState, Logo, Mark } from "./ui";
 import { PlayChip, PlayBtn, PlaySessionBtn, FavBtn, ShareBtn, VoicePreviewBtn, ConfTile, ConfessionFilter, ConfDetailTabs, FaqList, NewsletterForm, ContactForm, RailScroll, SearchBtn, HeroCtas, AuthLink, ReviewLog, RadioBtn, SnippetBtn, Annotations, SnippetAuto } from "./islands";
 import { CATEGORIES, CONFESSIONS, ARTICLES, VOICES, PLANS, FAQS, catBySlug, confBySlug, artBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, motifStyle, CAT_IMAGES, confessionsFor } from "@/lib/data";
-import { ART_W, ART_H, shapeCentre, shapeForIndex, shapePaths } from "@/lib/card-shapes";
-import { MARK_PATH, MARK_VIEWBOX } from "@/lib/brand-mark";
 import type { Category, Confession } from "@/lib/data";
 import { CANON } from "@/lib/canon";
 import { VoiceLibrary } from "@/components/voices";
@@ -24,20 +22,18 @@ export function Home() {
           <video className="chrome" autoPlay muted loop playsInline src="/assets/hero-media.mp4" />
           <div className="veil" />
         </div>
-        <span className="badge"><i aria-hidden="true" /> Designed for daily practice</span>
-        <h1>Confessions<br />for the <span style={{ color: "var(--tint1)" }}>real you.</span></h1>
+        <span className="dh-kicker">Speak it. Believe it. Live it.</span>
+        <h1>Confessions<br />for the real you.</h1>
         <p className="sub">Speak the truth about yourself, receive the Word against it, and build a confession practice that becomes part of how you live.</p>
         <div className="dh-cta">
-          <span className="btn-orb"><AuthLink className="btn btn-accent btn-lg" href="/app">Begin your practice</AuthLink><span className="orb" aria-hidden="true" style={{ background: "var(--blue2)", color: "#fff" }}><Icon n="ne" s={16} /></span></span>
+          <AuthLink className="btn btn-light btn-lg" href="/app">Begin your practice</AuthLink>
           <Link className="btn btn-dim btn-lg" href="/explore">Explore the library</Link>
         </div>
-        <div className="logo-row" aria-label="Brand promises">
-          <span>Speak it.</span><span>Believe it.</span><span>Live it.</span><span>{CATEGORIES.length} categories</span><span>{CONFESSIONS.length} confessions</span>
-        </div>
-        <div className="scroll-cue" aria-hidden="true">
-          <span className="mouse" />
-          Scroll down
-        </div>
+        <dl className="dh-facts">
+          <div><dt>{CATEGORIES.length}</dt><dd>categories</dd></div>
+          <div><dt>{CONFESSIONS.length}</dt><dd>reviewed confessions</dd></div>
+          <div><dt>5–15</dt><dd>minute sessions</dd></div>
+        </dl>
       </section>
 
       {/* 03 WHO WE ARE — three pillars */}
@@ -53,15 +49,15 @@ export function Home() {
         </div>
         <ol className="hm-pillars rv in">
           <li>
-            <span className="hm-num">01</span>
+            <span className="hm-num" aria-hidden="true"><Icon n="check" s={18} /></span>
             <div><h3>Reviewed words</h3><p>{CONFESSIONS.length} confessions across {CATEGORIES.length} categories, each read by a person before it is published.</p></div>
           </li>
           <li>
-            <span className="hm-num">02</span>
+            <span className="hm-num" aria-hidden="true"><Icon n="mic" s={18} /></span>
             <div><h3>A licensed voice</h3><p>Every narration voice is released only after its identity and usage rights are cleared.</p></div>
           </li>
           <li>
-            <span className="hm-num">03</span>
+            <span className="hm-num" aria-hidden="true"><Icon n="clock" s={18} /></span>
             <div><h3>Sized to your day</h3><p>Five, ten or fifteen minutes, morning or evening — built from the areas you choose.</p></div>
           </li>
         </ol>
@@ -109,7 +105,7 @@ export function Home() {
         <img src="/assets/immersive.jpg" alt="A person listening with headphones, eyes closed, in soft morning light" loading="lazy" />
         <div className="band-card">
           <div className="bc-top"><span className="eyebrow">Why I CONFESS</span></div>
-          <h3 style={{ fontSize: "clamp(24px,2.6vw,32px)" }}>Five minutes or fifteen.<br /><mark>Sized to your day.</mark></h3>
+          <h3 style={{ fontSize: "clamp(24px,2.6vw,32px)" }}>Five minutes or fifteen.<br />Sized to your day.</h3>
           <div className="bc-foot">
             <p style={{ margin: 0 }}>Start from a category, a single confession or a ready-made session. No gimmicks, no streak guilt.</p>
             <Link className="btn btn-primary" href="/explore">Explore the library</Link>
@@ -236,16 +232,13 @@ export function Home() {
         </div>
         <div className="journal-grid snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
           <ArticleCard a={ARTICLES[0]} img="journal-1.jpg" />
-          <Link className="j-card dark rv in" href="/download">
-            <div className="jd-title">The I CONFESS app — carry the practice with you.</div>
-            <div className="jd-blob" aria-hidden="true" />
-            <PhoneMock />
-            <div className="jd-meta"><Icon n="ast" s={14} /> 2026</div>
-            <span className="j-arrow"><Icon n="ne" s={15} /></span>
-          </Link>
+          <ArticleCard a={ARTICLES[1]} img="cat-peace.jpg" />
           <ArticleCard a={ARTICLES[2]} img="cat-faith.jpg" />
         </div>
       </div></section>
+
+      {/* 11b THE APP */}
+      <AppShowcase />
 
       {/* 12 FAQ */}
       <section className="section" style={{ background: "var(--paper)" }}><div className="container faq">
@@ -261,7 +254,7 @@ export function Home() {
       {/* 13 NEWSLETTER */}
       <section className="news-full"><div className="news rv in">
         <div className="news-left">
-          <span className="ast"><Icon n="ast" s={18} /></span>
+          <span className="ast"><Icon n="mail" s={18} /></span>
           <h2>Latest words,<br />when they're ready.</h2>
           <p>One email when a new category, voice or essay lands. Never more, never sold.</p>
           <NewsletterForm />
@@ -293,6 +286,34 @@ export function Home() {
   );
 }
 
+/** The app, shown with real screens from the product rather than a drawing:
+ *  the phone home and a confession, captured from the app itself. */
+export function AppShowcase({ as: H = "h2" }: { as?: "h1" | "h2" }) {
+  return (
+    <section className="section app-show"><div className="container app-show-in">
+      <div className="as-copy rv in">
+        <span className="eyebrow">The I CONFESS app</span>
+        <H className="h1">Carry the practice with you.</H>
+        <p className="lede">One account on your phone and on the web. Your saved confessions, routines, history and streak follow you, and the words play in the voice you chose.</p>
+        <ul className="as-points">
+          <li><span><Icon n="headphones" s={18} /></span><div><b>Listen anywhere</b>Five, ten or fifteen minutes, on the drive or before sleep.</div></li>
+          <li><span><Icon n="bell" s={18} /></span><div><b>A quiet reminder</b>At the time you pick. Nothing else pings.</div></li>
+          <li><span><Icon n="dl" s={18} /></span><div><b>Offline on mobile</b>Download sessions for bad-network mornings (Premium).</div></li>
+        </ul>
+        <div className="as-actions">
+          <AuthLink className="btn btn-primary btn-lg" href="/app">Open the web app</AuthLink>
+          <span className="as-store" aria-label="App Store, beta coming soon"><b>App Store</b><small>Beta soon</small></span>
+          <span className="as-store" aria-label="Google Play, beta coming soon"><b>Google Play</b><small>Beta soon</small></span>
+        </div>
+      </div>
+      <div className="as-phones rv in" aria-hidden="true">
+        <div className="as-phone back"><img src="/assets/app/app-confession.jpg" alt="" /></div>
+        <div className="as-phone front"><img src="/assets/app/app-home.jpg" alt="" /></div>
+      </div>
+    </div></section>
+  );
+}
+
 /** The navy panel category cards sit on: eyebrow pill, heading, one action. */
 export function CategoryPanel({ eyebrow, title, lede, action, children, as: H = "h2" }: { eyebrow: string; title: React.ReactNode; lede?: string; action?: React.ReactNode; children: React.ReactNode; as?: "h1" | "h2" }) {
   return (
@@ -315,31 +336,18 @@ export function CategoryPanel({ eyebrow, title, lede, action, children, as: H = 
  *  category (by catalogue position), so a category looks the same everywhere. */
 export function TCard({ c }: { c: Category }) {
   const n = confessionsFor(c).length;
-  const shape = shapeForIndex(Math.max(0, CATEGORIES.findIndex((x) => x.slug === c.slug)));
-  const paths = shapePaths(shape);
   const img = CAT_IMAGES[c.slug];
   return (
     <Link href={"/categories/" + c.slug} className="tcard" aria-label={`${c.name} — ${n} confession${n === 1 ? "" : "s"}`}>
       <span className="t-art">
-        <svg viewBox={`0 0 ${ART_W} ${ART_H}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
-          <g className="t-halo">{paths.map((d, k) => <path key={k} d={d} />)}</g>
-          <g className="t-fill">{paths.map((d, k) => <path key={k} d={d} />)}</g>
-          {img ? (
-            <image className="t-img" href={`/assets/${img}`} x="0" y="0" width={ART_W} height={ART_H} preserveAspectRatio="xMidYMid slice" clipPath={`url(#tshape-${shape})`} />
-          ) : (
-            <g clipPath={`url(#tshape-${shape})`}>
-              <rect width={ART_W} height={ART_H} fill="url(#tshape-motif)" />
-              <svg x={shapeCentre(shape)[0] - 28} y={shapeCentre(shape)[1] - 28} width="56" height="56" viewBox={MARK_VIEWBOX}><path fill="rgba(255,255,255,.9)" fillRule="evenodd" d={MARK_PATH} /></svg>
-            </g>
-          )}
-        </svg>
+        {img ? <img src={`/assets/${img}`} alt="" loading="lazy" /> : <span className="t-motif" style={motifStyle(c.slug)} />}
       </span>
       <span className="t-foot">
         <span className="t-text">
           <h3>{c.name}</h3>
           <span className="t-meta">{n} confession{n === 1 ? "" : "s"}</span>
         </span>
-        <span className="t-orb" aria-hidden="true"><Icon n="ne" s={16} /></span>
+        <span className="t-orb" aria-hidden="true"><Icon n="arrow" s={14} /></span>
       </span>
     </Link>
   );
@@ -356,10 +364,7 @@ function CtaBand({ title, cta = "Begin your practice", href = "/register" }: { t
   return (
     <div className="cta-band rv in">
       <h3 className="h2">{title}</h3>
-      <span className="btn-orb" style={{ position: "relative", zIndex: 1 }}>
-        <Link className="btn btn-light btn-lg" href={href}>{cta}</Link>
-        <Link className="orb" href={href} aria-label={cta} style={{ background: "#fff", color: "var(--deep)" }}><Icon n="ne" s={15} /></Link>
-      </span>
+      <Link className="btn btn-primary btn-lg" href={href}>{cta} <Icon n="arrow" s={14} /></Link>
     </div>
   );
 }
@@ -398,14 +403,10 @@ export function Explore() {
 export function Categories() {
   return (
     <section className="section container-wide" style={{ paddingTop: "calc(var(--header-h) + 56px)" }}>
-      <CategoryPanel as="h1"
-        eyebrow="Categories"
-        title={<>{CATEGORIES.length} areas of life. <span className="cp-accent">One practice.</span></>}
+      <SectionHead as="h1" eyebrow="Categories" title={`${CATEGORIES.length} areas of life. One practice.`}
         lede="Every category is a reviewed library of confessions. Order leads with the areas people reach for first in trouble."
-        action={<Link className="btn btn-light" href="/register">Choose mine <Icon n="arrow" s={14} /></Link>}
-      >
-        <div className="tgrid">{CATEGORIES.map((c) => <TCard key={c.slug} c={c} />)}</div>
-      </CategoryPanel>
+        right={<Link className="btn btn-primary" href="/register">Choose mine <Icon n="arrow" s={14} /></Link>} />
+      <div className="tgrid">{CATEGORIES.map((c) => <TCard key={c.slug} c={c} />)}</div>
       <PageStats items={[[String(CATEGORIES.length), "areas of life"], [String(CONFESSIONS.length), "confessions in the library"], ["Every one", "reviewed before publishing"], ["1–15 min", "sessions to fit your day"]]} />
       <div className="form-card rv in" style={{ marginTop: 48, maxWidth: 820 }}>
         <h3 className="h4" style={{ marginBottom: 12 }}>How to choose a category</h3>
@@ -424,21 +425,18 @@ export function CategoryDetail({ slug, library = CONFESSIONS }: { slug: string; 
   const related = CATEGORIES.filter((c) => c.slug !== cat.slug).slice(0, 4);
   return (
     <section className="container-wide" style={{ paddingTop: "calc(var(--header-h) + 40px)", paddingBottom: 96 }}>
-      <div className="dark-block cd-hero rv in">
-        {CAT_IMAGES[cat.slug] ? (
-          <img className="cd-bg" src={`/assets/${CAT_IMAGES[cat.slug]}`} alt="" />
-        ) : (
-          <div className="cd-bg motif" style={motifStyle(cat.slug)} aria-hidden="true" />
-        )}
-        <div className="cd-veil" aria-hidden="true" />
-        <div className="cd-in">
-          <span className="eyebrow on-dark">Category</span>
-          <h1 className="h-display" style={{ marginTop: 14 }}>{cat.name}</h1>
-          <p className="lede" style={{ color: "var(--tint1)", marginTop: 14, maxWidth: "52ch" }}>{cat.tagline} {cat.description}</p>
-          <div style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap" }}>
+      <div className="cd-head rv in">
+        <div className="cd-copy">
+          <Link className="textlink" href="/categories"><Icon n="arrowL" s={12} /> All categories</Link>
+          <h1 className="h1">{cat.name}</h1>
+          <p className="lede">{cat.tagline} {cat.description}</p>
+          <div className="cd-actions">
             <PlaySessionBtn slug={s5.slug} big />
-            <Link className="btn btn-ghost on-dark" href={`/app/session-builder?cat=${cat.slug}`}>Build a session</Link>
+            <Link className="btn btn-ghost" href={`/app/session-builder?cat=${cat.slug}`}>Build a session</Link>
           </div>
+        </div>
+        <div className="cd-photo">
+          {CAT_IMAGES[cat.slug] ? <img src={`/assets/${CAT_IMAGES[cat.slug]}`} alt="" /> : <div className="motif" style={motifStyle(cat.slug)} aria-hidden="true" />}
         </div>
       </div>
       {HEAVY.includes(cat.slug) && <div className="container" style={{ marginTop: 24 }}><CareNote /></div>}
@@ -592,13 +590,13 @@ export function HowItWorks() {
     <section className="section container" style={{ paddingTop: "calc(var(--header-h) + 56px)" }}>
       <SectionHead as="h1" eyebrow="How It Works" title={<>Three movements. <span className="accent">One practice.</span></>} />
       <div className="principle-grid snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
-        <div className="p-card rv in"><span className="venn v1"><i /><i /></span><div className="p-in"><h3>Hear it</h3><p>On the web, your browser’s speech engine reads the confession in a voice available on your device. Listening is the invitation.</p></div></div>
-        <div className="p-card active rv in"><span className="venn v3"><i /><i /></span><div className="p-in"><h3>Speak it</h3><p>Then you say it — out loud, at speaking volume. The words have to survive your own voice.</p></div></div>
-        <div className="p-card rv in"><span className="venn v4"><i /><i /></span><div className="p-in"><h3>Return</h3><p>Daily, in a routine you build. Repetition turns a quote into a posture.</p></div></div>
+        <div className="p-card rv in"><span className="p-ic"><Icon n="headphones" s={20} /></span><div className="p-in"><h3>Hear it</h3><p>On the web, your browser’s speech engine reads the confession in a voice available on your device. Listening is the invitation.</p></div></div>
+        <div className="p-card rv in"><span className="p-ic"><Icon n="mic" s={20} /></span><div className="p-in"><h3>Speak it</h3><p>Then you say it — out loud, at speaking volume. The words have to survive your own voice.</p></div></div>
+        <div className="p-card rv in"><span className="p-ic"><Icon n="repeat" s={20} /></span><div className="p-in"><h3>Return</h3><p>Daily, in a routine you build. Repetition turns a quote into a posture.</p></div></div>
       </div>
       <div className="band rv in" style={{ marginTop: 72 }}>
         <img src="/assets/immersive.jpg" alt="" loading="lazy" />
-        <div className="band-card"><h3>Five minutes is <mark>a complete practice</mark>.</h3><p>A confession, its Scripture, browser speech, and a moment of stillness at the end. Nothing withheld.</p><Link className="btn btn-primary" href="/sessions">Browse Sessions</Link></div>
+        <div className="band-card"><h3>Five minutes is a complete practice.</h3><p>A confession, its Scripture, browser speech, and a moment of stillness at the end. Nothing withheld.</p><Link className="btn btn-primary" href="/sessions">Browse Sessions</Link></div>
       </div>
       <div className="app-section" style={{ marginTop: 64 }}>
         <div className="section-head"><h3 className="h3">What happens in your first week</h3></div>
@@ -619,7 +617,6 @@ export function Premium() {
     <div className={"plan-card rv in" + (gold ? " gold" : "")}>
       <div className="pc-top">
         <span className="eyebrow" style={gold ? { color: "var(--tint2)" } : { color: "var(--blue2)" }}>{p.interval === "year" ? "Annual · Best value" : "Monthly"}</span>
-        <span className="orb sm" aria-hidden="true" style={gold ? { background: "var(--gold)", color: "var(--navy)" } : { background: "var(--light)", color: "var(--blue2)" }}><Icon n="ast" s={12} /></span>
       </div>
       <h3 className="h3" style={{ marginTop: 20 }}>{p.name}</h3>
       <div style={{ marginTop: 8 }}><span className="price">{p.prices.USD}</span> <span className="per">/ {p.interval} · also {p.prices.NGN} NGN</span></div>
@@ -667,7 +664,7 @@ export function Community() {
       <div className="principle-grid snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
         <div className="p-card rv in"><span className="tag private">Private</span><h3>Only you</h3><p>The default. Encrypted to your account, never reviewed, never seen.</p></div>
         <div className="p-card rv in"><span className="tag shared">Shared</span><h3>One person</h3><p>A signed link to someone you choose. It expires when you say so.</p></div>
-        <div className="p-card active rv in"><span className="tag public">Public</span><h3>Community</h3><p>Offered to review, approved by a human, then published with your permission.</p></div>
+        <div className="p-card rv in"><span className="tag public">Public</span><h3>Community</h3><p>Offered to review, approved by a human, then published with your permission.</p></div>
       </div>
       <div className="split rv in" style={{ marginTop: 72 }}>
         <div className="split-img"><img src="/assets/community.jpg" alt="" loading="lazy" /></div>
@@ -676,7 +673,7 @@ export function Community() {
       <div className="app-section" style={{ marginTop: 64 }}>
         <div className="section-head"><h3 className="h3">The life of a community confession</h3></div>
         <div className="card-row snap">
-          {[["1 · Written", "Your words, standing on Scripture honestly. It stays private until you decide otherwise."], ["2 · Submitted", "You offer it for review. A reviewer reads it — not an algorithm."], ["3 · Decided", "Approved or declined with a reason. The decision is recorded and you can withdraw any time."], ["4 · Published", "If approved, it appears with your permission. Private stays private, always."]].map(([d, t]) => (
+          {[["Written", "Your words, standing on Scripture honestly. It stays private until you decide otherwise."], ["Submitted", "You offer it for review. A reviewer reads it — not an algorithm."], ["Decided", "Approved or declined with a reason. The decision is recorded and you can withdraw any time."], ["Published", "If approved, it appears with your permission. Private stays private, always."]].map(([d, t]) => (
             <div className="tile" key={d}><h4>{d}</h4><p>{t}</p></div>
           ))}
         </div>
@@ -756,32 +753,24 @@ export function Stories({ slug }: { slug?: string }) {
 }
 
 export function Download() {
+  return <div style={{ paddingTop: "calc(var(--header-h) + 24px)" }}><AppShowcase as="h1" /></div>;
+}
+
+/** Error, offline and maintenance pages: one icon, a plain line, a way on. */
+export function StatusPage({ icon, title, sub, actions }: { icon: string; title: string; sub: string; actions?: React.ReactNode }) {
   return (
-    <section className="section container" style={{ paddingTop: "calc(var(--header-h) + 56px)" }}>
-      <div className="split">
-        <div className="rv in"><span className="eyebrow">Download</span><h1 className="h1" style={{ marginTop: 16 }}>Carry the practice <span className="accent">with you.</span></h1>
-          <p className="lede" style={{ marginTop: 18 }}>One account across mobile and web. Favorites, history, routines and streaks travel with you.</p>
-          <div style={{ display: "flex", gap: 12, marginTop: 26, flexWrap: "wrap" }}>
-            <Link className="btn btn-primary btn-lg" href="/app">Open the Web App</Link>
-            <span className="btn btn-ghost btn-lg">App Store — beta soon</span>
-            <span className="btn btn-ghost btn-lg">Google Play — beta soon</span>
-          </div>
-          <p className="small" style={{ marginTop: 14 }}>Listings appear when the beta opens. The web app is fully live today.</p></div>
-        <div className="rv in" style={{ display: "flex", justifyContent: "center" }}><PhoneMock big /></div>
-      </div>
+    <section className="section container status-page">
+      <span className="sp-ic" aria-hidden="true"><Icon n={icon} s={28} /></span>
+      <h1 className="h2">{title}</h1>
+      <p className="lede">{sub}</p>
+      {actions && <div className="sp-actions">{actions}</div>}
     </section>
   );
 }
 
 export function NotFoundBody() {
-  return (
-    <section className="section container" style={{ paddingTop: "calc(var(--header-h) + 80px)", textAlign: "center" }}>
-      <span className="eyebrow" style={{ justifyContent: "center" }}>404</span>
-      <h1 className="h-display" style={{ marginTop: 14 }}>This page went <span className="accent">quiet.</span></h1>
-      <p className="lede" style={{ margin: "18px auto", maxWidth: "40ch" }}>The address doesn't match anything in I CONFESS.</p>
-      <div style={{ display: "flex", gap: 12, justifyContent: "center" }}><Link className="btn btn-primary" href="/">Go home</Link><Link className="btn btn-ghost" href="/explore">Explore</Link></div>
-    </section>
-  );
+  return <StatusPage icon="compass" title="We couldn't find that page" sub="The address doesn't match anything in I CONFESS. It may have moved, or the link may be incomplete."
+    actions={<><Link className="btn btn-primary" href="/">Go to home</Link><Link className="btn btn-ghost" href="/explore">Explore the library</Link></>} />;
 }
 
 export function Legal({ kind }: { kind: string }) {
@@ -804,10 +793,7 @@ export function Legal({ kind }: { kind: string }) {
         </aside>
         <div className="legal-body">
           {paras.map((p, i) => (
-            <article className="legal-item rv in" key={i}>
-              <span className="legal-num">{String(i + 1).padStart(2, "0")}</span>
-              <p>{p}</p>
-            </article>
+            <p className="legal-item" key={i}>{p}</p>
           ))}
           <div className="legal-help">
             <span className="it-ic" aria-hidden="true"><Icon n="info" s={18} /></span>
@@ -821,7 +807,7 @@ export function Legal({ kind }: { kind: string }) {
 }
 
 export function HelpCenter() {
-  const main: [string, string, string, string][] = [["/faq", "info", "FAQ", "The eleven honest answers."], ["/app/settings", "gear", "Settings", "Playback, privacy, notifications, accessibility."], ["/app/subscription", "spark", "Subscription", "Plans, trial, cancel, restore."], ["/community-guidelines", "shield", "Guidelines", "What publishes, and why."]];
+  const main: [string, string, string, string][] = [["/faq", "info", "FAQ", "The eleven honest answers."], ["/app/settings", "gear", "Settings", "Playback, privacy, notifications, accessibility."], ["/app/subscription", "card", "Subscription", "Plans, trial, cancel, restore."], ["/community-guidelines", "shield", "Guidelines", "What publishes, and why."]];
   const topics: [string, string, string, string][] = [["/how-it-works", "play", "How a session works", "Hear it, speak it, return to it."], ["/voices", "mic", "Voices & licensing", "Why only licensed voices ship."], ["/content-policy", "check", "How review works", "The one-way pipeline: draft, review, published."], ["/app/history", "clock", "Your history & streak", "Where your sessions live."], ["/download", "dl", "Mobile & offline", "What works today, what is coming."], ["/contact", "edit", "Talk to a human", "We read everything."]];
   return (
     <section className="section container" style={{ paddingTop: "calc(var(--header-h) + 56px)" }}>

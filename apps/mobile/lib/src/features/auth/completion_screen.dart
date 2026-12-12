@@ -75,7 +75,7 @@ class CompletionScreen extends ConsumerWidget {
                 height: 56,
                 decoration: BoxDecoration(
                   color: surfaces.success.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(IConfess.radiusMd),
                 ),
                 child: Icon(
                   Icons.check_rounded,

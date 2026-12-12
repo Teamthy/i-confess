@@ -21,17 +21,16 @@ import (
 // DB (subscription_plans) is source of truth; fallback is billing.DefaultPlans.
 // Prices are never hard-coded in mobile; this is the single source.
 func (h *Handler) listPlans(w http.ResponseWriter, r *http.Request) {
-	plans := billing.DefaultPlans
-	if h.plans != nil {
-		if dbPlans, err := h.plans.List(r.Context()); err == nil && len(dbPlans) > 0 {
-			plans = dbPlans
-		}
-	}
+	plans := h.catalogue(r.Context())
+	// web_checkout lists the (plan, currency) pairs the web can sell through
+	// Paystack. Empty means the web sends listeners to the app stores.
+	offers := nonNilOffers(h.webCheckoutOffers(r.Context()))
 	currency := r.URL.Query().Get("currency")
 	if currency == "" {
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{
-			"plans":      plans,
-			"currencies": billing.Currencies,
+			"plans":        plans,
+			"currencies":   billing.Currencies,
+			"web_checkout": offers,
 		})
 		return
 	}
@@ -43,8 +42,9 @@ func (h *Handler) listPlans(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"plans":      filtered,
-		"currencies": billing.Currencies,
+		"plans":        filtered,
+		"currencies":   billing.Currencies,
+		"web_checkout": offers,
 	})
 }
 
@@ -383,6 +383,7 @@ func (h *Handler) adminUpsertPlan(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "plan id and body are required")
 		return
 	}
+	p.Normalize()
 	if err := p.Validate(); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, err.Error())
 		return
@@ -395,6 +396,7 @@ func (h *Handler) adminUpsertPlan(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "failed to save plan")
 		return
 	}
+	h.recordAudit(r, "plan_saved", "plan", p.ID, "interval="+p.Interval+" ngn="+p.Prices["NGN"].Display, "ok")
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"plan": p})
 }
 

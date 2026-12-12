@@ -90,14 +90,6 @@ export const ADMIN_NAV: AdminGroup[] = [
         icon: "card",
         blurb: "Subscribers, renewals, store events",
         roles: ["analytics_admin", "support_admin"],
-        slot: {
-          engine: "Subscription engine",
-          plan: [
-            "Active subscribers by plan and store, trials and renewals",
-            "Store notification log (Apple, Google) with replay",
-            "Grant or revoke a plan for one account, audited",
-          ],
-        },
       },
       { href: "/admin/pricing", label: "Plans & pricing", icon: "star", blurb: "Plan prices and features", roles: [] },
     ],
