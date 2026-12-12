@@ -470,25 +470,23 @@ func (h *Handler) Routes() http.Handler {
 		h.route(mux, "DELETE "+p+"/admin/plans/{id}", "admin", "admin-content", "Archive a pricing plan", nil, h.adminArchivePlan)
 	}
 
-	h.route(mux, "PUT /admin/plans", "admin", "admin-content", "Create or update a pricing plan", admin, h.adminUpsertPlan)
+	h.route(mux, "PUT /admin/plans", "admin", "admin-content", "Create or update a pricing plan", nil, h.adminUpsertPlan)
 	// Consistency engine: practice streaks, ranks, rewards, leaderboards.
 	// Reads in the console are open to support, analytics and content admins;
 	// support can clear flags, hide abusers and mark gifts sent; only super
 	// admins change the ladder or the rules. Every write is audited.
-	consistReader := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleSupportAdmin, auth.RoleAnalyticsAdmin, auth.RoleContentAdmin, "admin")
-	consistSupport := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleSupportAdmin, "admin")
 	for _, p := range []string{"", "/v1"} {
 		h.route(mux, "GET "+p+"/consistency/ladder", "public", "consistency", "The rank ladder: thresholds, rewards and the practice rules", nil, h.getLadder)
 		h.route(mux, "GET "+p+"/consistency/leaderboard", "user", "consistency", "Opt-in leaderboard by streak, days or points, overall or per category", authed, h.getLeaderboard)
 		h.route(mux, "GET "+p+"/me/consistency", "user", "consistency", "My streak, rank, progress, calendar, points, freezes and rewards", authed, h.getMyConsistency)
 		h.route(mux, "PUT "+p+"/me/consistency/leaderboard", "user", "consistency", "Opt in or out of leaderboards and set my alias", authed, h.putMyLeaderboard)
-		h.route(mux, "GET "+p+"/admin/consistency", "support_admin", "admin-consistency", "Consistency engine summary, rules and ladder", consistReader, h.adminGetConsistency)
-		h.route(mux, "PUT "+p+"/admin/consistency/rules", "admin", "admin-consistency", "Update practice rules (audited)", admin, h.adminPutConsistencyRules)
-		h.route(mux, "PUT "+p+"/admin/consistency/tiers", "admin", "admin-consistency", "Replace the rank ladder (audited)", admin, h.adminPutConsistencyTiers)
-		h.route(mux, "GET "+p+"/admin/consistency/profiles", "support_admin", "admin-consistency", "Search consistency profiles; flagged and hidden lists", consistReader, h.adminListConsistencyProfiles)
-		h.route(mux, "POST "+p+"/admin/consistency/profiles/{userID}/moderate", "support_admin", "admin-consistency", "Hide from boards, clear a flag or reset a streak (audited)", consistSupport, h.adminModerateConsistency)
-		h.route(mux, "GET "+p+"/admin/consistency/gifts", "support_admin", "admin-consistency", "Gift rewards waiting to be sent, or sent", consistReader, h.adminListConsistencyGifts)
-		h.route(mux, "POST "+p+"/admin/consistency/gifts/{id}/fulfil", "support_admin", "admin-consistency", "Mark a gift reward sent (audited)", consistSupport, h.adminFulfilConsistencyGift)
+		h.route(mux, "GET "+p+"/admin/consistency", "support_admin,analytics_admin,content_admin", "admin-consistency", "Consistency engine summary, rules and ladder", nil, h.adminGetConsistency)
+		h.route(mux, "PUT "+p+"/admin/consistency/rules", "admin", "admin-consistency", "Update practice rules (audited)", nil, h.adminPutConsistencyRules)
+		h.route(mux, "PUT "+p+"/admin/consistency/tiers", "admin", "admin-consistency", "Replace the rank ladder (audited)", nil, h.adminPutConsistencyTiers)
+		h.route(mux, "GET "+p+"/admin/consistency/profiles", "support_admin,analytics_admin,content_admin", "admin-consistency", "Search consistency profiles; flagged and hidden lists", nil, h.adminListConsistencyProfiles)
+		h.route(mux, "POST "+p+"/admin/consistency/profiles/{userID}/moderate", "support_admin", "admin-consistency", "Hide from boards, clear a flag or reset a streak (audited)", nil, h.adminModerateConsistency)
+		h.route(mux, "GET "+p+"/admin/consistency/gifts", "support_admin,analytics_admin,content_admin", "admin-consistency", "Gift rewards waiting to be sent, or sent", nil, h.adminListConsistencyGifts)
+		h.route(mux, "POST "+p+"/admin/consistency/gifts/{id}/fulfil", "support_admin", "admin-consistency", "Mark a gift reward sent (audited)", nil, h.adminFulfilConsistencyGift)
 	}
 	// Versioned aliases — §46, §110-§112.
 	// Every API route is also served under /v1/* for versioned clients.

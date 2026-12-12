@@ -2,9 +2,9 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Icon, IconTile, Logo, Mark, SessionTile, EmptyState, PhoneMock } from "./ui";
+import { Icon, IconTile, Logo, Mark, SessionTile, EmptyState, PhoneMock, CatIcon } from "./ui";
 import { ConfTile, PlayBtn, PlayChip, PlaySessionBtn, FavBtn, ShareBtn, MixBtn, RadioBtn, SnippetBtn, Annotations } from "./islands";
-import { TCard } from "./marketing";
+import { TCard, CategoryHero, CareNote, HEAVY } from "./marketing";
 import { useApp, mutate, track } from "@/lib/store";
 import { useAudio, useToast, useSearch } from "@/lib/ui";
 import { CATEGORIES, CONFESSIONS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, MOMENTS, PACKS, type Session, type QueueItem } from "@/lib/data";
@@ -21,21 +21,44 @@ import { CheckoutReturn, ManageBilling, PlanPicker } from "./billing";
 import { SecuritySettings } from "./security-settings";
 import { ConsistencyPage } from "./consistency";
 
-const SIDE_LIBRARY: [string, string, string][] = [
-  ["/app", "home", "Home"],
-  ["/app/categories", "book", "Categories"],
-  ["/app/sessions", "layers", "Sessions"],
-  ["/app/downloads", "dl", "Downloads"],
-  ["/bible", "book", "Bible"],
-  ["/app/voices", "mic", "Voices"],
+type SideLink = [href: string, icon: string, label: string];
+/** The sidebar, grouped: a few top-level sections that open to show their pages. */
+const SIDE_GROUPS: { id: string; label: string; icon: string; items: SideLink[] }[] = [
+  { id: "library", label: "Library", icon: "book", items: [
+    ["/app", "home", "Home"],
+    ["/app/categories", "layers", "Categories"],
+    ["/app/sessions", "play", "Sessions"],
+    ["/bible", "book", "Bible"],
+    ["/app/voices", "mic", "Voices"],
+  ] },
+  { id: "practice", label: "My practice", icon: "flame", items: [
+    ["/app/favorites", "heart", "Favorites"],
+    ["/app/history", "clock", "History"],
+    ["/app/journal", "edit", "Journal"],
+    ["/app/routines", "repeat", "Routines"],
+    ["/app/schedule", "cal", "Schedule"],
+    ["/app/downloads", "dl", "Downloads"],
+  ] },
+  { id: "account", label: "Account", icon: "user", items: [
+    ["/app/profile", "user", "Profile"],
+    ["/app/subscription", "card", "Subscription"],
+    ["/app/settings", "gear", "Settings"],
+    ["/app/support", "msg", "Help and support"],
+  ] },
 ];
-const SIDE_PRACTICE: [string, string, string][] = [
-  ["/app/favorites", "heart", "Favorites"],
-  ["/app/history", "clock", "History"],
-  ["/app/journal", "edit", "Journal"],
-  ["/app/routines", "repeat", "Routines"],
-  ["/app/schedule", "cal", "Schedule"],
-];
+
+/** One collapsible sidebar section. Opens by itself when it holds the current page. */
+function SideSection({ id, label, icon, open, onToggle, children }: { id: string; label: string; icon: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <div className={"side-group side-section" + (open ? " open" : "")}>
+      <button type="button" className="side-section-head" aria-expanded={open} aria-controls={`side-${id}`} onClick={onToggle} title={label}>
+        <Icon n={icon} s={16} /><span className="side-label">{label}</span><span className="side-chev" aria-hidden="true"><Icon n="chevR" s={14} /></span>
+      </button>
+      <div className="side-section-body" id={`side-${id}`} hidden={!open}>{children}</div>
+    </div>
+  );
+}
+
 const BOTTOM: [string, string, string][] = [["/app", "home", "Home"], ["/app/explore", "compass", "Explore"], ["/app/community/create", "plus", "Create"], ["/app/history", "chart", "Activity"], ["/app/profile", "user", "Profile"]];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -57,7 +80,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem("ic-rail", next ? "1" : "0"); } catch { }
     return next;
   });
-  const recent = st.history.slice(0, 14);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ library: true });
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem("ic-side-groups") || "null"); if (saved && typeof saved === "object") setOpenGroups(saved); } catch { }
+  }, []);
+  const toggleGroup = (id: string) => setOpenGroups((g) => {
+    const next = { ...g, [id]: !g[id] };
+    try { localStorage.setItem("ic-side-groups", JSON.stringify(next)); } catch { }
+    return next;
+  });
+  const recent = st.history.slice(0, 8);
   const todayKey = new Date().toDateString();
   const recents: [string, typeof recent][] = [
     ["Today", recent.filter((h) => new Date(h.at).toDateString() === todayKey)],
@@ -92,50 +124,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="side-scroll">
-          {recent.length > 0 && recents.map(([label, items]) => items.length > 0 && (
-            <div className="side-group" key={label}>
-              <span className="side-group-title">{label}</span>
-              {items.map((h, i) => (
-                <Link className="side-recent" href={`/app/confessions/${h.slug}`} key={`${h.slug}-${h.at}-${i}`} title={h.title}>
-                  <span className="sr-tile"><Icon n="play" s={12} /></span>
-                  <span className="sr-title">{h.title}</span>
-                </Link>
+          {SIDE_GROUPS.map((g) => {
+            const holdsCurrent = g.items.some(([h]) => current(h));
+            const open = rail || holdsCurrent || !!openGroups[g.id];
+            return (
+              <SideSection key={g.id} id={g.id} label={g.label} icon={g.icon} open={open} onToggle={() => toggleGroup(g.id)}>
+                <nav aria-label={g.label}>
+                  {g.items.map(([h, ic, l]) => (
+                    <Link key={h} href={h} aria-current={current(h) ? "page" : undefined} title={l}><Icon n={ic} s={16} /> <span className="side-label">{l}</span></Link>
+                  ))}
+                </nav>
+              </SideSection>
+            );
+          })}
+          {recent.length > 0 && !rail && (
+            <SideSection id="recent" label="Recently played" icon="clock" open={!!openGroups.recent} onToggle={() => toggleGroup("recent")}>
+              {recents.map(([label, items]) => items.length > 0 && (
+                <div className="side-recent-group" key={label}>
+                  <span className="side-group-title">{label}</span>
+                  {items.map((h, i) => (
+                    <Link className="side-recent" href={`/app/confessions/${h.slug}`} key={`${h.slug}-${h.at}-${i}`} title={h.title}>
+                      <span className="sr-tile"><Icon n="play" s={12} /></span>
+                      <span className="sr-title">{h.title}</span>
+                    </Link>
+                  ))}
+                </div>
               ))}
-            </div>
-          ))}
-          <div className="side-group">
-            <span className="side-group-title">Library</span>
-            <nav aria-label="Library">
-              {SIDE_LIBRARY.map(([h, ic, l]) => (
-                <Link key={h} href={h} aria-current={current(h) ? "page" : undefined} title={l}><Icon n={ic} s={16} /> <span className="side-label">{l}</span></Link>
-              ))}
-            </nav>
-          </div>
-          <div className="side-group">
-            <span className="side-group-title">Your practice</span>
-            <nav aria-label="Your practice">
-              {SIDE_PRACTICE.map(([h, ic, l]) => (
-                <Link key={h} href={h} aria-current={current(h) ? "page" : undefined} title={l}><Icon n={ic} s={16} /> <span className="side-label">{l}</span></Link>
-              ))}
-            </nav>
-          </div>
+            </SideSection>
+          )}
         </div>
 
-        {!st.promoHidden && (
-          <div className="side-promo">
-            <button className="side-promo-hide" onClick={() => mutate((s) => { s.promoHidden = true; })} aria-label="Hide tour card">Hide</button>
-            <Link className="side-promo-media" href="/how-it-works" aria-label="Take the 90-second tour">
-              <span className="spm-play"><Icon n="play" s={16} /></span>
-              <span className="spm-note">Tour · 90 seconds</span>
-            </Link>
-            <div className="spm-body">
-              <b>See the whole thing in ninety seconds.</b>
-              <p>How confessions, sessions and the reviewed library fit together — no account needed.</p>
-              <div className="spm-actions">
-                <Link className="textlink on-dark" href="/how-it-works">Learn more <Icon n="arrow" s={12} /></Link>
-                <Link className="btn btn-light btn-sm" href="/app/session-builder">Try it now</Link>
-              </div>
-            </div>
+        {!st.promoHidden && !rail && (
+          <div className="side-tour">
+            <Link href="/how-it-works"><span className="st-ic"><Icon n="play" s={12} /></span><span><b>Take the tour</b><em>90 seconds, no account needed</em></span></Link>
+            <button type="button" onClick={() => mutate((s) => { s.promoHidden = true; })} aria-label="Hide the tour link"><Icon n="x" s={12} /></button>
           </div>
         )}
 
@@ -211,6 +233,7 @@ function WfTile({ c }: { c: (typeof CATEGORIES)[number] }) {
   return (
     <Link className="wf-tile" href={`/app/categories/${c.slug}`}>
       {CAT_IMAGES[c.slug] && <img src={`/assets/${CAT_IMAGES[c.slug]}`} alt="" loading="lazy" />}
+      <span className="wt-ic" aria-hidden="true"><CatIcon slug={c.slug} s={16} /></span>
       <span>{c.name}</span>
     </Link>
   );
@@ -565,12 +588,30 @@ function AppHome() {
 
 function AppCategory({ slug }: { slug: string }) {
   const cat = catBySlug(slug); if (!cat) return <EmptyState icon="info" title="Not found" sub="Unknown category." />;
-  const s5 = sessionsFor(cat.slug)[0];
+  const sessions = sessionsFor(cat.slug);
+  const confs = CONFESSIONS.filter((c) => c.category === cat.name);
+  const related = CATEGORIES.filter((c) => c.slug !== cat.slug).slice(0, 6);
   return (
-    <>
-      <Head title={cat.name} sub={cat.tagline} right={s5 ? <PlaySessionBtn slug={s5.slug} /> : undefined} />
-      <div className="wf-grid">{CONFESSIONS.filter((c) => c.category === cat.name).map((c) => <WfCard key={c.slug} c={c} />)}</div>
-    </>
+    <div className="cat-page in-app">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/app/categories">Categories</Link><Icon n="chevR" s={12} /><span aria-current="page">{cat.name}</span></nav>
+      <CategoryHero cat={cat} count={confs.length} actions={<>
+        {sessions[0] && <PlaySessionBtn slug={sessions[0].slug} big />}
+        <Link className="btn btn-ghost btn-lg" href={`/app/session-builder?cat=${cat.slug}`}>Build a session</Link>
+      </>} />
+      {HEAVY.includes(cat.slug) && <div style={{ marginTop: 20 }}><CareNote /></div>}
+      <h2 className="wf-sub">Guided sessions</h2>
+      <div className="sess-cards">{sessions.map((s) => (
+        <div className="sess-card" key={s.slug}>
+          <span className="sc-min"><b>{s.minutes}</b> min</span>
+          <span className="sc-t">{s.minutes === 5 ? "A quick reset" : s.minutes === 10 ? "Steady practice" : "Deep session"}</span>
+          <PlaySessionBtn slug={s.slug} compact label={`Play the ${s.minutes}-minute session`} />
+        </div>))}</div>
+      <div className="section-head" style={{ marginTop: 32 }}><h2 className="wf-sub" style={{ margin: 0 }}>Confessions</h2><span className="sh-count">{confs.length}</span></div>
+      {confs.length ? <div className="wf-grid">{confs.map((c) => <WfCard key={c.slug} c={c} />)}</div>
+        : <EmptyState icon="book" title="Library in review" sub={`New ${cat.name} confessions are with the editorial team.`} />}
+      <h2 className="wf-sub" style={{ marginTop: 32 }}>Related categories</h2>
+      <div className="wf-tiles">{related.map((c) => <WfTile key={c.slug} c={c} />)}</div>
+    </div>
   );
 }
 function AppConfession({ slug }: { slug: string }) {
@@ -676,7 +717,7 @@ function Builder() {
       </form>
       {out && <div className="form-card" style={{ marginTop: 24, maxWidth: 640 }}><h3 className="h4" style={{ marginBottom: 12 }}>{buildQueue(out).length} confessions · ~{out.minutes} min</h3>
         {buildQueue(out).map((q, i) => <div className="list-row" key={i}><div className="lr-main"><h4>{q.title}</h4><p>{q.category}</p></div></div>)}
-        <button className="btn btn-primary btn-lg" style={{ marginTop: 16 }} onClick={() => { audio.play(buildQueue(out)); track("session_started", { built: true }); router.push("/app/player"); }}><Icon n="play" s={14} /> Start Session</button></div>}
+        <button className="btn btn-primary btn-lg" style={{ marginTop: 16 }} onClick={() => { audio.play(buildQueue(out)); track("session_started", { built: true }); router.push("/app/player"); }}><Icon n="play" s={14} /> Start session</button></div>}
     </>
   );
 }
@@ -988,7 +1029,7 @@ function MemoryApp() {
               <div style={{ display: "flex", gap: 10, marginTop: 14 }}><button className="btn btn-primary" onClick={() => grade(m.ref, true)}>I said it</button><button className="btn btn-ghost" onClick={() => grade(m.ref, false)}>Missed it</button></div></>
           ) : <button className="btn btn-ghost" style={{ marginTop: 12 }} onClick={() => setReveal(m.ref)}>Say it from memory, then reveal</button>}
         </div>
-      )) : <EmptyState icon="ast" title="Nothing due today" sub="Add today's verse and it will return on a spaced schedule — 1, 3, 7, 14, 30 days." cta={<button className="btn btn-primary" onClick={addToday}>Add today's verse</button>} />}
+      )) : <EmptyState icon="book" title="Nothing due today" sub="Add today's verse and it will return on a spaced schedule — 1, 3, 7, 14, 30 days." cta={<button className="btn btn-primary" onClick={addToday}>Add today's verse</button>} />}
       {st.memory.length > 0 && <p className="small">{st.memory.length} verse{st.memory.length === 1 ? "" : "s"} in practice · {due.length} due now</p>}
     </>
   );

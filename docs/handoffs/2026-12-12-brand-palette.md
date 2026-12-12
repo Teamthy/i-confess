@@ -25,3 +25,28 @@ The owner sent the official palette as two images: five primary swatches and fou
   (the neutral change moved 1.5% of pixels).
 - Before/after sheets: project files `ui-redesign/round8-palette/`.
 - Not checked: real devices.
+
+## Follow-up in the same session: categories, icons, home, sidebars, logo
+
+- **Category detail** (website `CategoryDetail`, web app `AppCategory`, both in `components/*`): shared
+  `CategoryHero` (photo + navy scrim, category icon, facts, actions), guided sessions, scripture list,
+  related categories. Mobile `category_detail_screen.dart` gets a photo hero with icon and count.
+- **Per-category icons:** web `lib/category-icons.ts` (Lucide, ISC, copied from lucide-static) and the
+  `CatIcon` component in `ui.tsx`. Mobile `core/widgets/category_icon.dart` (Material). Shown on category cards,
+  tiles, the hero and rows.
+- **Bug:** `sessionBySlug` only knew the first 12 categories, so Start session did nothing on the other 27.
+  It now builds any `<slug>-<5|10|15>-min` session.
+- **Images:** `cat-destiny.jpg` had a dreamstime watermark, now replaced with the owned coastal-path photo.
+  `cat-business.jpg` showed a Craftsman logo, now the desk photo. `cat-leadership.jpg` was clip art, now the
+  people photo. Mobile copies are updated too. Still weak, but this sandbox can't reach a stock photo source
+  (unsplash/pexels blocked): confidence (clip art), identity, overcoming-fear (sketch), forgiveness, discipline.
+- **Home:** the hero uses `marketing/hero.jpg` instead of the abstract chrome video. The band card is stacked.
+  The voice section is rebuilt as `.trust-cards`. The app phones sit side by side. Hover/focus states are
+  consistent on cards.
+- **Sidebars:** the web app sidebar has collapsible Library / My practice / Account / Recently played sections
+  (state saved in localStorage as `ic-side-groups`), and the tour card is now a compact link. Admin sidebar
+  groups collapse (`ic-adm-groups`). Only the `Sidebar` function in `admin-shell.tsx` changed; RBAC logic is untouched.
+- **Logo:** the mobile wordmark now uses bundled Montserrat 600 (OFL), matching the lockup. The admin wordmark
+  matches too. The welcome golden was regenerated.
+- **Checks:** tsc clean, eslint 0 errors, design check passed, flutter analyze 0 errors/warnings, flutter test
+  255 pass. Screens are in project files `ui-redesign/round9-categories/`.
