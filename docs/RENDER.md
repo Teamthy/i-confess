@@ -5,7 +5,7 @@
 - **iconfess-api**: the Go API built from `server/Dockerfile`, as
   `ENV=staging` with `STAGING_PREVIEW=true`.
 - **iconfess-redis**: a free Render Key Value (Redis-compatible) instance on
-  Render's private network, wired to `REDIS_ADDR`. No external Redis account
+  Render's private network, wired to `REDIS_URL` (its `connectionString`; the server derives the address from it). No external Redis account
   and no `REDIS_TLS` are needed while it is inside Render.
 
 The database is the Supabase project (see [SUPABASE.md](SUPABASE.md)). The web
