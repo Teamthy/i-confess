@@ -41,6 +41,8 @@ export type AuthResult =
       remember?: boolean;
       /** When the server will end this session (RFC 3339). */
       sessionExpiresAt?: string;
+      /** A new "Trust this device" token, returned once (lib/trusted-device.ts). */
+      deviceToken?: string;
     }
   | { ok: false; status: number; code?: string; message: string; strength?: PasswordStrength };
 
@@ -151,6 +153,7 @@ export async function authFetch(
     mfaEnrolmentRequired: data.mfa_enrolment_required === true,
     remember: typeof data.remember === "boolean" ? data.remember : undefined,
     sessionExpiresAt: typeof data.session_expires_at === "string" ? data.session_expires_at : undefined,
+    deviceToken: typeof data.device_token === "string" ? data.device_token : undefined,
   };
 }
 

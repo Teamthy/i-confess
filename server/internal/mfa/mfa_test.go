@@ -243,3 +243,13 @@ func TestRecoveryCodeEntropy(t *testing.T) {
 		t.Fatalf("recovery code has only %d significant characters", len(normalised))
 	}
 }
+
+func TestQRCodeSVGIsAnImageOfTheURI(t *testing.T) {
+	svg, err := QRCodeSVG(ProvisioningURI("JBSWY3DPEHPK3PXP", "admin@example.com", "I CONFESS"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(svg, "<svg") || !strings.Contains(svg, "<path") || strings.Contains(svg, "JBSWY3DPEHPK3PXP") {
+		t.Fatalf("unexpected SVG (the secret must not appear as text): %.120s", svg)
+	}
+}
