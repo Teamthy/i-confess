@@ -123,9 +123,10 @@ func TestPostgresSchemaLoads(t *testing.T) {
 	// voice_feeder_runs, voice_feeder_events: the minister voice feeder engine);
 	// 128 after 0041 (billing_checkouts); 134 after 0042 (consistency_settings,
 	// consistency_tiers, consistency_profiles, consistency_days,
-	// consistency_category_days, consistency_rewards).
-	if tables != 134 {
-		t.Errorf("expected 134 tables, got %d", tables)
+	// consistency_category_days, consistency_rewards); 135 after 0043
+	// (site_content).
+	if tables != 135 {
+		t.Errorf("expected 135 tables, got %d", tables)
 	}
 
 	var fks int
