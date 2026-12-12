@@ -1,6 +1,8 @@
 package api
 
 import (
+	"time"
+
 	"context"
 	"errors"
 	"net/http"
@@ -191,6 +193,7 @@ func (h *Handler) completeSession(w http.ResponseWriter, r *http.Request) {
 
 	items, _ := h.sess.Items(r.Context(), sess.ID)
 	completed, total := 0, len(items)
+	heardSeconds := 0
 	for i := range items {
 		status := sessions.NormalizeItemStatus(items[i].Status)
 		// Whatever was playing when the listener finished counts as heard.
@@ -202,6 +205,7 @@ func (h *Handler) completeSession(w http.ResponseWriter, r *http.Request) {
 		}
 		if sessions.CountsTowardsCompletion(sessions.ItemStatus(status)) {
 			completed++
+			heardSeconds += items[i].DurationSeconds
 		}
 	}
 
@@ -221,11 +225,24 @@ func (h *Handler) completeSession(w http.ResponseWriter, r *http.Request) {
 	// must never fail a completion the listener actually earned.
 	h.recordTrialDayCompletion(r.Context(), sess.UserID, sess.ID)
 
+	// Consistency: a completed session is verified practice. Credited from
+	// here only (not again from /me/history), so a session counts once.
+	cats, _ := h.consist.SessionCategories(r.Context(), sess.ID)
+	// Credit what was heard, not what was planned: the lengths of the items
+	// that count as completed, and never more than the wall-clock time since
+	// playback started, so start-then-complete cannot claim a full session.
+	credit := heardSeconds
+	if started, err := time.Parse(time.RFC3339, sess.StartedAt); err == nil {
+		credit = min(credit, int(time.Since(started).Seconds()))
+	}
+	practice := consistencySummary(h.creditConsistency(r.Context(), sess.UserID, credit, cats))
+
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"status":          sess.Status,
 		"session":         sess,
 		"items_total":     total,
 		"items_completed": completed,
+		"consistency":     practice,
 	})
 }
 
