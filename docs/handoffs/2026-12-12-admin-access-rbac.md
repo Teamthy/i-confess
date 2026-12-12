@@ -1,6 +1,6 @@
 # Handoff — Admin access and RBAC hardening
 
-**Date:** 2026-12-12 · **Branch:** `claude/project-thread-0effzt` · **Commits:** see PR · **PR:** opened from this branch
+**Date:** 2026-12-12 · **Branch:** `claude/project-thread-0effzt` · **Commits:** see PR · **PR:** https://github.com/Teamthy/i-confess/pull/143
 
 ## Goal
 
