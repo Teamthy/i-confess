@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Icon, Mark } from "@/components/ui";
+import { Icon, Lockup } from "@/components/ui";
 import "./auth.css";
 
 /* Auth screens are app screens, not site pages. On wide windows a photo panel
@@ -13,7 +13,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="ax">
       <aside className="ax-side" aria-hidden="true">
         <img className="ax-photo" src="/assets/immersive.jpg" alt="" />
-        <Link className="ax-logo on-dark" href="/" tabIndex={-1}><Mark s={30} /><b>I CONFESS</b></Link>
+        <Link className="ax-logo on-dark" href="/" tabIndex={-1}><Lockup /></Link>
         <div className="ax-side-copy">
           <figure className="ax-quote">
             <blockquote>“Let the redeemed of the Lord say so.”</blockquote>
@@ -28,7 +28,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </aside>
       <div className="ax-main">
         <header className="ax-top">
-          <Link className="ax-logo" href="/" aria-label="I CONFESS home"><Mark s={26} /><b>I CONFESS</b></Link>
+          <Link className="ax-logo" href="/" aria-label="I CONFESS home"><Lockup s={28} /></Link>
           <Link className="ax-back" href="/"><Icon n="chevL" s={16} /> Back to site</Link>
         </header>
         <main id="main" className="ax-body">{children}</main>

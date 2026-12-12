@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Logo, Mark } from "./ui";
+import { Logo, Lockup } from "./ui";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -40,8 +40,7 @@ export default function Header() {
     <header className={"site-header" + (scrolled ? " scrolled" : "") + (darkHero ? " on-dark" : "")}>
       <div className="header-in container-wide">
       <Link className={"logo" + (darkHero ? " on-dark" : "")} href="/" aria-label="I CONFESS home">
-        <Mark />
-        <span className="lw"><b>I CONFESS</b></span>
+        <Lockup />
       </Link>
       <nav className={"main-nav" + (open ? " open" : "")} aria-label="Main">
         {links.map((l) => (

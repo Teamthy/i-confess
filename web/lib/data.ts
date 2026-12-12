@@ -126,11 +126,10 @@ export const CAT_IMAGES: Record<string, string> = new Proxy({} as Record<string,
 export function sessionsFor(catSlug: string): Session[] {
   return SESSIONS.filter((s) => s.category === catSlug).sort((a, b) => a.minutes - b.minutes);
 }
-export const ALL_SESSIONS: Session[] = CATEGORIES.slice(0, 12).flatMap((c) => sessionsFor(c.slug));
 export const sessionBySlug = (s: string): Session | undefined => {
-  const listed = ALL_SESSIONS.find((x) => x.slug === s);
+  const listed = SESSIONS.find((x) => x.slug === s);
   if (listed) return listed;
-  // Every category has 5/10/15-minute sessions, not only the first twelve listed.
+  // Older links use <category>-<5|10|15>-min.
   const m = /^(.+)-(5|10|15)-min$/.exec(s);
   return m ? sessionsFor(m[1]).find((x) => x.minutes === Number(m[2])) : undefined;
 };

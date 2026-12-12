@@ -3,20 +3,20 @@ import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Icon, IconTile, Logo, Mark, SessionTile, EmptyState, PhoneMock, CatIcon } from "./ui";
-import { ConfTile, PlayBtn, PlayChip, PlaySessionBtn, FavBtn, ShareBtn, MixBtn, RadioBtn, SnippetBtn, Annotations } from "./islands";
+import { ConfTile, PlayBtn, PlaySessionBtn, FavBtn, ShareBtn, RadioBtn, SnippetBtn, Annotations } from "./islands";
 import { TCard, CategoryHero, CareNote, HEAVY } from "./marketing";
 import { useApp, mutate, track } from "@/lib/store";
 import { useAudio, useToast, useSearch } from "@/lib/ui";
-import { CATEGORIES, CONFESSIONS, CURATIONS, MOODS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, MOMENTS, PACKS, type Session, type QueueItem } from "@/lib/data";
+import { CATEGORIES, CONFESSIONS, catBySlug, confBySlug, sessionsFor, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, type Session, type QueueItem } from "@/lib/data";
 import { VoiceLibrary } from "@/components/voices";
 import { SoundSettings } from "./sound-settings";
 import { SessionPlayer } from "./session-player";
 import { SchedulePage, ScheduleReminderSettings } from "./schedules";
-import { useSchedules } from "@/lib/schedule-context";
 import { useAuth } from "@/lib/auth-context";
 import { appApi, useApiData, newIdempotencyKey } from "@/lib/app-api";
 import { addJournal, deleteJournal, addMemoryVerse, reviewMemoryVerse, libraryIndex } from "@/lib/account-sync";
 import { TrialCard } from "./trial";
+import { AppHomePage, ExplorePage, SearchAppPage, CategoriesAppPage, SessionsAppPage, SessionAppPage, DownloadsAppPage, HistoryAppPage, FavoritesAppPage } from "./app-pages";
 import { CheckoutReturn, ManageBilling, PlanPicker } from "./billing";
 import { SecuritySettings } from "./security-settings";
 import { ConsistencyPage } from "./consistency";
@@ -210,7 +210,7 @@ function barTitle(path: string): string {
 /* ---- Wireframe building blocks ------------------------------------------ */
 
 /** Product-style card: photo, bookmark in the corner, title, a meta line and a square action. */
-function WfCard({ c }: { c: (typeof CONFESSIONS)[number] }) {
+export function WfCard({ c }: { c: (typeof CONFESSIONS)[number] }) {
   const audio = useAudio(); const toast = useToast();
   const slug = CATEGORIES.find((k) => k.name === c.category)?.slug || "";
   return (
@@ -229,7 +229,7 @@ function WfCard({ c }: { c: (typeof CONFESSIONS)[number] }) {
 }
 
 /** Tall photo tile with the label at the bottom left. */
-function WfTile({ c }: { c: (typeof CATEGORIES)[number] }) {
+export function WfTile({ c }: { c: (typeof CATEGORIES)[number] }) {
   return (
     <Link className="wf-tile" href={`/app/categories/${c.slug}`}>
       {CAT_IMAGES[c.slug] && <img src={`/assets/${CAT_IMAGES[c.slug]}`} alt="" loading="lazy" />}
@@ -239,60 +239,16 @@ function WfTile({ c }: { c: (typeof CATEGORIES)[number] }) {
   );
 }
 
-/** List row: thumbnail, title, two lines, a small action. */
-function WfRow({ img, title, sub, href, cta = "Open", right }: { img?: string; title: string; sub: string; href: string; cta?: string; right?: React.ReactNode }) {
-  return (
-    <div className="wf-row">
-      <Link className="wf-thumb" href={href} aria-hidden="true" tabIndex={-1}>{img && <img src={`/assets/${img}`} alt="" loading="lazy" />}</Link>
-      <div className="wf-row-main">
-        <Link className="wf-row-title" href={href}>{title}</Link>
-        <p>{sub}</p>
-        <Link className="wf-row-cta" href={href}>{cta}</Link>
-      </div>
-      {right}
-    </div>
-  );
-}
 
-const Head = ({ title, sub, right }: { title: React.ReactNode; sub?: string; right?: React.ReactNode }) => (
+export const Head = ({ title, sub, right }: { title: React.ReactNode; sub?: string; right?: React.ReactNode }) => (
   <div className="app-top"><div><h2 className="h2" style={{ fontSize: "clamp(22px,3vw,32px)" }}>{title}</h2>{sub && <p className="small" style={{ marginTop: 4 }}>{sub}</p>}</div>{right}</div>
 );
 const NeedAuth = () => (
   <div style={{ maxWidth: 520, margin: "40px auto" }}><EmptyState icon="lock" title="Sign in to continue" sub="This area belongs to your I CONFESS account." cta={<><Link className="btn btn-primary" href="/login">Log in</Link><Link className="btn btn-ghost" href="/register">Create account</Link></>} /></div>
 );
-const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const slugOfName = (name: string) => CATEGORIES.find((c) => c.name === name)?.slug || "";
 const isGentleTime = (st: ReturnType<typeof useApp>) => new Date().getHours() >= 21 || (st.history.length > 0 && Date.now() - st.history[0].at > 6 * 864e5);
 
-/** Explore, as the wireframe's tabbed list: a chip row on top, thumbnail rows or tiles below. */
-function ExploreWf() {
-  const [tab, setTab] = useState<"moments" | "moods" | "categories" | "sessions">("moments");
-  const tabs: [typeof tab, string][] = [["moments", "Moments"], ["moods", "Moods"], ["categories", "Categories"], ["sessions", "Sessions"]];
-  return (
-    <>
-      <Head title="Explore" sub="Choose a moment, a mood, or a path through the library." right={<Link className="btn btn-primary btn-sm" href="/app/session-builder"><Icon n="plus" s={13} /> Build a session</Link>} />
-      <div className="wf-chips" role="tablist" aria-label="Explore">
-        {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={"wf-chip" + (tab === id ? " on" : "")} onClick={() => setTab(id)}>{label}</button>)}
-      </div>
-      {tab === "moments" && <div className="wf-rows">{MOMENTS.map((m) => (
-        <div className="wf-row" key={m.id}>
-          <span className="wf-thumb">{CAT_IMAGES[m.cats[0]] && <img src={`/assets/${CAT_IMAGES[m.cats[0]]}`} alt="" loading="lazy" />}</span>
-          <div className="wf-row-main"><span className="wf-row-title">{m.title}</span><p>{m.desc}</p><MixBtn cats={m.cats} label="Queue moment" /></div>
-        </div>
-      ))}</div>}
-      {tab === "moods" && <div className="wf-rows">{MOODS.map((mood) => (
-        <div className="wf-row" key={mood.id}>
-          <span className="wf-thumb">{CAT_IMAGES[mood.cats[0]] && <img src={`/assets/${CAT_IMAGES[mood.cats[0]]}`} alt="" loading="lazy" />}</span>
-          <div className="wf-row-main"><span className="wf-row-title">{mood.title}</span><p>{mood.desc}</p>
-            <div className="wf-row-links">{mood.cats.map((slug) => { const c = catBySlug(slug); return c ? <Link className="wf-row-cta" key={slug} href={`/app/categories/${slug}`}>{c.name}</Link> : null; })}</div>
-          </div>
-        </div>
-      ))}</div>}
-      {tab === "categories" && <div className="wf-tiles">{CATEGORIES.map((c) => <WfTile key={c.slug} c={c} />)}</div>}
-      {tab === "sessions" && <div className="wf-rows">{ALL_SESSIONS.map((s) => <WfRow key={s.slug} img={CAT_IMAGES[s.category]} title={s.title} sub={`${catBySlug(s.category)?.name || s.category} · ${s.minutes} min. ${s.description}`} href={`/app/sessions/${s.slug}`} cta="Open session" />)}</div>}
-    </>
-  );
-}
 
 export function AppPage({ kind, slug, token }: { kind: string; slug?: string; token?: string }) {
   const st = useApp();
@@ -336,16 +292,14 @@ function SettingsNav() {
 function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token?: string }) {
   const st = useApp();
   switch (kind) {
-    case "home": return <AppHome />;
-    case "explore": return <ExploreWf />;
-    case "categories": return <><Head title="Categories" sub="39 areas of life" /><div className="wf-tiles">{CATEGORIES.map((c) => <WfTile key={c.slug} c={c} />)}</div></>;
+    case "home": return <AppHomePage />;
+    case "explore": return <ExplorePage />;
+    case "categories": return <CategoriesAppPage />;
     case "category": return <AppCategory slug={slug!} />;
     case "confessions": return <><Head title="Confessions" sub="The reviewed library" /><div className="wf-grid">{CONFESSIONS.map((c) => <WfCard key={c.slug} c={c} />)}</div></>;
     case "confession": return <AppConfession slug={slug!} />;
-    case "sessions": return <><Head title="Sessions" sub="Assembled to fit your minutes" right={<Link className="btn btn-primary btn-sm" href="/app/session-builder"><Icon n="plus" s={12} /> Build</Link>} />
-      <div className="wf-rows">{ALL_SESSIONS.map((s) => <WfRow key={s.slug} img={CAT_IMAGES[s.category]} title={s.title} sub={`${catBySlug(s.category)?.name || s.category} · ${s.minutes} min. ${s.description}`} href={`/app/sessions/${s.slug}`} cta="Open session" />)}</div>
-      <div className="app-section" style={{ marginTop: 28 }}><div className="section-head"><h3>Offline mixtapes · Premium</h3></div><div className="card-row snap">{PACKS.map((p) => <PackCard key={p.id} id={p.id} title={p.title} desc={p.desc} cats={p.cats} />)}</div></div></>;
-    case "session": return <AppSession slug={slug!} />;
+    case "sessions": return <SessionsAppPage />;
+    case "session": return <SessionAppPage slug={slug!} />;
     case "builder": return <Builder />;
     case "player": return <React.Suspense fallback={<div className="form-card" role="status">Loading player…</div>}><SessionPlayer /></React.Suspense>;
     case "voices": return <VoiceLibrary inApp />;
@@ -357,10 +311,9 @@ function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token
     case "languages": return <LanguagesApp />;
     case "widget": return <WidgetApp />;
     case "wrapped": return <WrappedApp />;
-    case "history": { const cnt: Record<string, number> = {}; st.history.forEach((h) => { cnt[h.slug] = (cnt[h.slug] || 0) + 1; }); const chart = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([sl, n]) => ({ c: confBySlug(sl), n })).filter((x) => x.c); return <><Head title="History" sub="Everything you've returned to" />
-      {chart.length > 0 && <div className="app-section" style={{ marginTop: 0, marginBottom: 24 }}><div className="section-head"><h3>Your chart — most returned to</h3></div><div className="form-card">{chart.map((x, i) => <div className="list-row" key={x.c!.slug}><div className="lr-main"><h4>{i + 1}. {x.c!.title}</h4><p>{x.c!.category} · {x.n} return{x.n === 1 ? "" : "s"}</p></div><PlayChip slug={x.c!.slug} /></div>)}</div><p className="small" style={{ marginTop: 8 }}>Your data only. We never publish global charts.</p></div>}{st.history.length ? <div className="wf-rows">{st.history.map((h, i) => <WfRow key={i} img={CAT_IMAGES[CATEGORIES.find((k) => k.name === h.category)?.slug || ""]} title={h.title} sub={`${h.category} · ${new Date(h.at).toLocaleString()}`} href={`/app/confessions/${h.slug}`} cta="Read details" right={<PlayChip slug={h.slug} />} />)}</div> : <EmptyState icon="clock" title="No history yet" sub="Play a confession or start a session and it will appear here." cta={<Link className="btn btn-primary" href="/app/explore">Explore</Link>} />}</>; }
-    case "favorites": { const favs = st.favs.map(confBySlug).filter(Boolean); return <><Head title="Favorites" sub="Saved words" />{favs.length ? <div className="wf-grid">{favs.map((c) => <WfCard key={c!.slug} c={c!} />)}</div> : <EmptyState icon="heart" title="Nothing saved yet" sub="Tap the heart on any confession to keep it here." cta={<Link className="btn btn-primary" href="/app/confessions">Browse confessions</Link>} />}</>; }
-    case "downloads": return <DownloadsPage />;
+    case "history": return <HistoryAppPage />;
+    case "favorites": return <FavoritesAppPage />;
+    case "downloads": return <DownloadsAppPage />;
     case "schedule": return <SchedulePage />;
     case "routines": return <Routines />;
     case "notifications": return <><Head title="Notifications" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Daily words" sub="A quiet nudge with today's confession" path="notifications.daily" /><Switch title="Reminders" sub="If you miss a morning, we offer the words again at midday" path="notifications.reminders" /><ScheduleReminderSettings /><Switch title="Community" sub="When a submission you follow is approved" path="notifications.community" /><Switch title="Weekly review digest" sub="One optional Sunday email: the words you returned to, plus a journal prompt. Never more." path="notifications.digest" /><div className="setting-row setting-row-wrap"><div><b>Quiet hours</b><span>Browser schedule reminders are suppressed in this window. Mobile push follows your account preference.</span></div><div style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="time" defaultValue={st.settings.notifications.quietStart} style={{ width: 110 }} onChange={(e) => mutate((x) => { x.settings.notifications.quietStart = e.target.value; })} aria-label="Quiet hours start" /><span>–</span><input type="time" defaultValue={st.settings.notifications.quietEnd} style={{ width: 110 }} onChange={(e) => mutate((x) => { x.settings.notifications.quietEnd = e.target.value; })} aria-label="Quiet hours end" /></div></div></div></>;
@@ -389,7 +342,7 @@ function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token
     case "subscription": return <Sub manage={false} />;
     case "subscriptionManage": return <Sub manage />;
     case "subscriptionCallback": return <><Head title="Payment" sub="Paystack" /><Suspense fallback={<p className="small">Loading…</p>}><CheckoutReturn /></Suspense></>;
-    case "search": return <SearchPage />;
+    case "search": return <Suspense fallback={null}><SearchAppPage /></Suspense>;
     case "recommendations": { const rec = (st.user!.interests?.length ? st.user!.interests : ["peace", "healing", "faith", "finance"]).map(catBySlug); const gentle = isGentleTime(st); return <><Head title="For you" sub="Based on the categories you follow, never on hidden guesses." />{gentle && <span className="tag shared" style={{ marginBottom: 12, display: "inline-block" }}>Gentler words for tonight</span>}<div className="wf-grid">{rec.flatMap((c) => CONFESSIONS.filter((x) => x.category === c!.name && (!gentle || x.intensity <= 2)).slice(0, 2)).map((c) => <WfCard key={c.slug} c={c} />)}</div></>; }
     case "daily": { const hr = new Date().getHours(); const morning = hr >= 5 && hr < 17; const poolM = ["confidence", "purpose", "discipline", "favor", "career", "success", "direction", "leadership"]; const poolE = ["peace", "rest", "hope", "forgiveness", "gratitude", "family", "love", "prayer"]; const pool = CONFESSIONS.filter((c) => (morning ? poolM : poolE).includes(slugOfName(c.category))); const t = pool[new Date().getDate() % Math.max(pool.length, 1)] || CONFESSIONS[0]; return <><Head title="Today" sub={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} /><div className="big-tile rv in"><div><span className="eyebrow on-dark">{morning ? "Morning liturgy" : "Evening liturgy"}</span><h3 style={{ marginTop: 8 }}>{t.title}</h3><p>“{t.medium}”</p><p className="small" style={{ marginTop: 8, color: "var(--tint2)" }}>{morning ? "Words to walk out with — spoken before the day speaks to you." : "Words to set the day down with — quieter, closer, kept."}</p></div><PlayBtn slug={t.slug} /></div><div className="form-card" style={{ marginTop: 16 }}>{t.scriptures.map((sc, i) => <div className="scripture" key={i}><b>{sc.book} {sc.chapter}:{sc.verse}</b> · {sc.translation}</div>)}</div></>; }
     case "streaks": { const days = [...new Set(st.history.map((h) => new Date(h.at).toDateString()))]; const counts: Record<string, number> = {}; st.history.forEach((h) => { const k = new Date(h.at).toDateString(); counts[k] = (counts[k] || 0) + 1; }); const cells = Array.from({ length: 84 }, (_, i) => { const d = new Date(Date.now() - (83 - i) * 864e5); const n = counts[d.toDateString()] || 0; return <span key={i} className={"rm-cell l" + Math.min(n, 3)} title={d.toDateString() + (n ? " · " + n : "")} />; }); return <ConsistencyPage local={<><Head title="Streaks" sub="Returning is the practice — missing is human, and unpunished." /><div className="card-row snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}><div className="tile"><span className="t-meta">Current</span><h4 style={{ fontSize: 30 }}>{st.streak.count}d</h4></div><div className="tile"><span className="t-meta">Days played</span><h4 style={{ fontSize: 30 }}>{days.length}</h4></div><div className="tile"><span className="t-meta">This week</span><h4 style={{ fontSize: 30 }}>{days.slice(-7).length}</h4></div></div>
@@ -424,161 +377,11 @@ function ExportBtn() {
   return <button className="btn btn-ghost btn-sm" onClick={go} disabled={busy}>{busy ? "Preparing…" : "Export"}</button>;
 }
 
-/** The listener's schedules (from the account when signed in). */
-function HomeRoutines() {
-  const sch = useSchedules();
-  if (sch.loading) return <p className="small">Loading…</p>;
-  if (!sch.schedules.length) return <div className="tile"><span className="t-meta">Routine</span><h4>Nothing yet</h4><p>Choose a time and a few areas, and the practice is ready when you are.</p><Link className="textlink" href="/app/schedule" style={{ marginTop: 4 }}>Set one up <Icon n="arrow" s={12} /></Link></div>;
-  return (
-    <div className="card-row snap" style={{ gridTemplateColumns: "repeat(2,1fr)" }}>
-      {sch.schedules.slice(0, 4).map((r) => (
-        <div className="tile" key={r.id}><span className="t-meta">{r.time} · {Math.round(r.duration_seconds / 60)} min</span><h4>{r.label}</h4><p>{(r.category_ids || []).map((c) => catBySlug(c)?.name).filter(Boolean).join(" · ") || (r.enabled ? "Ready when you are." : "Paused")}</p><Link className="textlink" href="/app/schedule" style={{ marginTop: 4 }}>Open <Icon n="arrow" s={12} /></Link></div>
-      ))}
-    </div>
-  );
-}
 
-/** Streak, saved words and listening history at a glance, each a link to its page. */
-function PracticeStrip() {
-  const st = useApp();
-  const listened = new Set(st.history.map((h) => new Date(h.at).toDateString())).size;
-  const stats: [string, string, string, string, boolean][] = [
-    ["/app/streaks", "flame", `${st.streak.count}`, "day streak", true],
-    ["/app/favorites", "heart", `${st.favs.length}`, "saved", false],
-    ["/app/history", "clock", `${listened}`, listened === 1 ? "day listened" : "days listened", false],
-  ];
-  return (
-    <nav className="practice-strip" aria-label="Your practice at a glance">
-      {stats.map(([href, ic, n, label, lead]) => (
-        <Link key={href} href={href} className={"pstat" + (lead ? " lead" : "")}>
-          <span className="pstat-ic" aria-hidden="true"><Icon n={ic} s={18} /></span>
-          <span><b>{n}</b><span>{label}</span></span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
-/** The home banner: three slides (today's words, the morning mix, a session
- *  sized to the day), swipeable on touch, rotating gently, paused on hover. */
-function HomeHero({ todays, mixCats }: { todays: (typeof CONFESSIONS)[number]; mixCats: string[] }) {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const todaySlug = CATEGORIES.find((c) => c.name === todays.category)?.slug || "peace";
-  const slides = [
-    { eyebrow: "Today's confession", title: todays.title, sub: todays.short, img: CAT_IMAGES[todaySlug], cta: <PlayBtn slug={todays.slug} label="Play now" /> },
-    { eyebrow: "Made for you", title: "Your Morning Mix", sub: "One confession from each area you follow, queued and never autoplayed.", img: CAT_IMAGES[mixCats[0]] || CAT_IMAGES.peace, cta: <MixBtn cats={mixCats} label="Play the mix" /> },
-    { eyebrow: "Five minutes or fifteen", title: "Build a session", sub: "Pick the areas and the time you have. The engine does the rest.", img: CAT_IMAGES.purpose, cta: <Link className="btn btn-primary" href="/app/session-builder"><Icon n="plus" s={14} /> Build now</Link> },
-  ];
-  useEffect(() => {
-    if (paused) return;
-    const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
-    const t = window.setInterval(() => setI((x) => (x + 1) % slides.length), 7000);
-    return () => window.clearInterval(t);
-  }, [paused, slides.length]);
-  const [x0, setX0] = useState<number | null>(null);
-  return (
-    <section className="home-hero" aria-roledescription="carousel" aria-label="Featured" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-      onTouchStart={(e) => setX0(e.touches[0].clientX)} onTouchEnd={(e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) setI((v) => (v + (dx < 0 ? 1 : slides.length - 1)) % slides.length); setX0(null); }}>
-      <div className="hh-track" style={{ transform: `translateX(-${i * 100}%)` }}>
-        {slides.map((sl, k) => (
-          <div className="hh-slide" key={sl.title} aria-hidden={k !== i} role="group" aria-roledescription="slide" aria-label={`${k + 1} of ${slides.length}`}>
-            <div className="hh-copy">
-              <span className="hh-eyebrow">{sl.eyebrow}</span>
-              <h2>{sl.title}</h2>
-              <p>{sl.sub}</p>
-              <div className="hh-cta">{sl.cta}</div>
-            </div>
-            {sl.img && <div className="hh-art"><img src={`/assets/${sl.img}`} alt="" /></div>}
-          </div>
-        ))}
-      </div>
-      <div className="hh-dots" role="tablist" aria-label="Choose a slide">
-        {slides.map((sl, k) => <button key={sl.title} role="tab" aria-selected={k === i} aria-label={sl.title} onClick={() => setI(k)} />)}
-      </div>
-    </section>
-  );
-}
 
-/** One row of quick destinations, like the category chips on a shop home. */
-function QuickChips() {
-  const items: [string, string, string][] = [["/app/recommendations", "star", "For you"], ["/app/daily", "sun", "Today"], ["/app/sessions", "layers", "Sessions"], ["/bible", "book", "Bible"], ["/app/voices", "mic", "Voices"], ["/app/journal", "edit", "Journal"]];
-  return (
-    <nav className="quick-chips" aria-label="Quick destinations">
-      {items.map(([h, ic, l], k) => (
-        <Link key={h} href={h} className={"qc" + (k === 0 ? " on" : "")}><span className="qc-ic"><Icon n={ic} s={20} /></span><span>{l}</span></Link>
-      ))}
-    </nav>
-  );
-}
 
-/** Top picks: a swipeable rail of confessions from the areas the listener follows. */
-function TopPicks({ cats }: { cats: string[] }) {
-  // One pick per category first, so the rail never shows the same photo twice in a row.
-  const pool = CONFESSIONS.filter((c) => cats.includes(c.category)).length >= 4 ? CONFESSIONS.filter((c) => cats.includes(c.category)) : CONFESSIONS;
-  const seen = new Set<string>();
-  const firsts = pool.filter((c) => (seen.has(c.category) ? false : (seen.add(c.category), true)));
-  const picks = (firsts.length >= 4 ? firsts : [...firsts, ...pool.filter((c) => !firsts.includes(c))]).slice(0, 8);
-  return (
-    <div className="app-section">
-      <div className="section-head"><h3>Top picks</h3><Link className="textlink" href="/app/confessions">View all <Icon n="arrow" s={12} /></Link></div>
-      <div className="pick-rail">
-        {picks.map((c) => {
-          const slug = CATEGORIES.find((k) => k.name === c.category)?.slug || "";
-          return (
-            <article className="pick-card" key={c.slug}>
-              <div className="pk-art">{CAT_IMAGES[slug] && <img src={`/assets/${CAT_IMAGES[slug]}`} alt="" loading="lazy" />}<span className="pk-fav"><FavBtn slug={c.slug} /></span></div>
-              <div className="pk-body">
-                <Link href={`/app/confessions/${c.slug}`} className="pk-title">{c.title}</Link>
-                <span className="pk-cat">{c.category}</span>
-              </div>
-              <span className="pk-play"><PlayChip slug={c.slug} /></span>
-            </article>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
-function AppHome() {
-  const st = useApp(); const u = st.user!;
-  const todays = CONFESSIONS[new Date().getDate() % CONFESSIONS.length];
-  const todaySlug = CATEGORIES.find((k) => k.name === todays.category)?.slug || "peace";
-  const recCats = (u.interests?.length ? u.interests : CATEGORIES.slice(0, 4).map((c) => c.slug)).map(catBySlug).filter(Boolean);
-  const openSearch = useSearch();
-  // One per category first, so the grid never repeats a photo side by side.
-  const names = recCats.map((c) => c!.name);
-  const pool = CONFESSIONS.filter((c) => names.includes(c.category)).length >= 4 ? CONFESSIONS.filter((c) => names.includes(c.category)) : CONFESSIONS;
-  const seen = new Set<string>();
-  const firsts = pool.filter((c) => (seen.has(c.category) ? false : (seen.add(c.category), true)));
-  const featured = (firsts.length >= 4 ? firsts : [...firsts, ...pool.filter((c) => !firsts.includes(c))]).slice(0, 6);
-  return (
-    <>
-      <div className="home-greet wf-desk-only">
-        <div><h1>Hi {u.name.split(" ")[0]}!</h1><span className="hg-hello">Take a moment today.</span></div>
-        <Link className="wf-bar-btn" href="/app/notifications" aria-label="Notifications"><Icon n="bell" s={19} /></Link>
-      </div>
-      <div className="wf-search">
-        <button className="wf-search-field" onClick={openSearch}><Icon n="search" s={17} /><span>Search here…</span></button>
-        <Link className="wf-filter" href="/app/categories" aria-label="Browse by category"><Icon n="sliders" s={18} /></Link>
-      </div>
-      <div className="wf-banner">
-        <div className="wf-banner-copy">
-          <h3>Today’s confession</h3>
-          <p>{todays.title}. {todays.short}</p>
-          <PlayBtn slug={todays.slug} small label="Play now" />
-        </div>
-        {CAT_IMAGES[todaySlug] && <img src={`/assets/${CAT_IMAGES[todaySlug]}`} alt="" />}
-      </div>
-      <div className="section-head wf-head"><h3>Featured confessions</h3><Link className="wf-seeall" href="/app/confessions">See all</Link></div>
-      <div className="wf-grid">{featured.map((c) => <WfCard key={c.slug} c={c} />)}</div>
-      <TrialCard compact />
-      <HandoffCard />
-    </>
-  );
-}
 
 function AppCategory({ slug }: { slug: string }) {
   const cat = catBySlug(slug); if (!cat) return <EmptyState icon="info" title="Not found" sub="Unknown category." />;
@@ -626,17 +429,6 @@ function AppConfession({ slug }: { slug: string }) {
       <div className="wf-related">{related.map((r) => { const rs = CATEGORIES.find((k) => k.name === r.category)?.slug || ""; return <Link key={r.slug} href={`/app/confessions/${r.slug}`} aria-label={r.title} title={r.title}>{CAT_IMAGES[rs] && <img src={`/assets/${CAT_IMAGES[rs]}`} alt="" loading="lazy" />}</Link>; })}</div>
       <div className="wf-cta"><PlayBtn slug={c.slug} label="Play this confession" /></div>
     </div>
-  );
-}
-function AppSession({ slug }: { slug: string }) {
-  const s = sessionBySlug(slug); if (!s) return <EmptyState icon="info" title="Not found" sub="Unknown session." />;
-  const cat = catBySlug(s.category)!;
-  return (
-    <>
-      <Head title={s.title} sub={`${cat.name} · ${s.minutes} min`} />
-      <div style={{ marginBottom: 24, display: "flex", gap: 12, flexWrap: "wrap" }}><PlaySessionBtn slug={s.slug} big /><SaveOffline slug={s.slug} /></div>
-      <div className="form-card">{s.items.map((c) => <div className="list-row" key={c.slug}><div className="lr-main"><h4>{c.title}</h4><p>{c.short}</p></div><PlayChip slug={c.slug} /></div>)}</div>
-    </>
   );
 }
 
@@ -863,19 +655,6 @@ function Sub({ manage }: { manage?: boolean }) {
   );
 }
 
-function SearchPage() {
-  const open = useSearch(); const st = useApp();
-  return (
-    <>
-      <Head title="Search" />
-      <div className="form-card" style={{ maxWidth: 640 }}>
-        <button className="btn btn-primary" onClick={open}><Icon n="search" s={14} /> Open global search</button>
-        <p className="small" style={{ marginTop: 12 }}>Finds confessions, categories, sessions, voices and journal essays.</p>
-        {st.recentSearches.length > 0 && <div className="chip-row" style={{ marginTop: 14 }}>{st.recentSearches.map((r) => <span className="chip" key={r}>{r}</span>)}</div>}
-      </div>
-    </>
-  );
-}
 /** Old device-local share links ("sh-<slug>") now open the public page. */
 function Shared({ token }: { token: string }) {
   const router = useRouter();
@@ -915,31 +694,7 @@ function FeedbackForm() {
   </form>;
 }
 
-/** Offline listening is a mobile-app feature: the app takes a licence
- *  (POST /me/downloads) and stores the audio. A browser caches nothing, so the
- *  web never claims to have saved anything offline. */
-/** The account's offline licences, taken in the mobile app. */
-function DownloadsPage() {
-  const auth = useAuth();
-  const list = useApiData<{ downloads: { id: string; title?: string; duration_seconds: number; expires_at?: string }[]; limit: number; used: number }>(auth.token, "/me/downloads");
-  const cta = <Link className="btn btn-primary btn-sm" href="/download">Get the app</Link>;
-  return (
-    <>
-      <Head title="Downloads" sub="Offline listening lives in the I CONFESS mobile app (Premium). Downloads you make there are listed here." right={cta} />
-      {list.loading ? <p className="small">Loading…</p>
-        : list.error ? <div className="feature-notice" role="alert"><p>{list.error.message}</p><button className="btn btn-ghost btn-sm" onClick={list.reload}>Retry</button></div>
-        : list.data && list.data.downloads.length ? <>
-          <p className="small" style={{ marginBottom: 12 }}>{list.data.used} of {list.data.limit} offline slots used</p>
-          {list.data.downloads.map((d) => <div className="list-row" key={d.id}><div className="lr-main"><h4>{d.title || "Confession"}</h4><p>{Math.round(d.duration_seconds / 60) || 1} min{d.expires_at ? ` · offline until ${new Date(d.expires_at).toLocaleDateString()}` : ""}</p></div><span className="tag private">offline</span></div>)}
-        </>
-        : <EmptyState icon="dl" title="Nothing downloaded yet" sub="In the mobile app, save any confession for bad-network mornings. It will appear here." cta={cta} />}
-    </>
-  );
-}
 
-function SaveOffline({ slug: _slug }: { slug: string }) {
-  return <Link className="btn btn-ghost" href="/download"><Icon n="dl" s={14} /> Listen offline in the app</Link>;
-}
 
 function JournalApp() {
   const st = useApp(); const toast = useToast(); const auth = useAuth();
@@ -1095,16 +850,8 @@ function WidgetApp() {
   );
 }
 
-function PackCard({ title, desc, cats }: { id: string; title: string; desc: string; cats: string[] }) {
-  return (
-    <div className="tile"><span className="t-meta">Pack</span><h4>{title}</h4><p>{desc}</p>
-      <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}><MixBtn cats={cats} label="Queue pack" />
-      <Link className="btn btn-ghost btn-sm" href="/download">Offline in the app</Link></div>
-    </div>
-  );
-}
 
-function HandoffCard() {
+export function HandoffCard() {
   const audio = useAudio(); const toast = useToast();
   const [ho, setHo] = useState<{ slugs: string[]; idx: number } | null>(null);
   useEffect(() => { try { const raw = localStorage.getItem("ic-handoff"); if (raw) setHo(JSON.parse(raw)); } catch { } }, []);

@@ -274,14 +274,14 @@ export function ReviewLog() {
   );
 }
 
-export function MixBtn({ cats, label = "Play mix", big }: { cats: string[]; label?: string; big?: boolean }) {
+export function MixBtn({ cats, label = "Play mix", big, small, light }: { cats: string[]; label?: string; big?: boolean; small?: boolean; light?: boolean }) {
   const audio = useAudio(); const toast = useToast();
   return (
-    <button className={"btn btn-primary" + (big ? " btn-lg" : "")} onClick={() => {
+    <button className={"btn " + (light ? "btn-light" : "btn-primary") + (big ? " btn-lg" : small ? " btn-sm" : "")} onClick={() => {
       const q = cats.map((sl) => CONFESSIONS.filter((c) => c.category === (catBySlug(sl)?.name || "")).slice(0, 1)).flat().map((c) => queueItem(c));
       if (!q.length) { toast("Nothing in this mix yet"); return; }
       audio.play(q); toast("Mix queued — " + q.length + " confessions");
-    }}>{label}</button>
+    }}>{small || light ? <><Icon n="play" s={12} /> {label}</> : label}</button>
   );
 }
 
