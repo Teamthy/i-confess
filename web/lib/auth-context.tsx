@@ -30,6 +30,7 @@ import {
   type ReactNode,
 } from "react";
 import { authFetch, withAdminRole, type AuthUser } from "./auth-client";
+import { deviceTokenFor, forgetDeviceToken, rememberDeviceToken } from "./trusted-device";
 import { clearStoredSession, storeSession, storeUser, storedSession, storedToken, tokenExpiry } from "./session-token";
 
 export type { AuthUser };
@@ -52,7 +53,7 @@ type AuthState = {
   user: AuthUser | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string, code?: string, remember?: boolean) => Promise<LoginOutcome>;
+  login: (email: string, password: string, code?: string, remember?: boolean, trustDevice?: boolean) => Promise<LoginOutcome>;
   logout: () => void;
   /** remember defaults to true: the server's default for a client that does
    * not send the box (sign-up has no box). */
@@ -219,9 +220,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   const login = useCallback(
-    async (email: string, password: string, code?: string, remember = false) => {
-      const res = await authFetch("/auth/login", { email, password, remember, ...(code ? { code } : {}) });
-      if (res.code === "mfa_required") return { ok: false, status: res.status, mfaRequired: true, error: res.message };
+    async (email: string, password: string, code?: string, remember = false, trustDevice = false) => {
+      // A browser trusted after an earlier code sends its device token
+      // instead of a code; the server ignores one it no longer honours.
+      const device = code ? undefined : deviceTokenFor(email);
+      const res = await authFetch("/auth/login", {
+        email, password, remember,
+        ...(code ? { code, trust_device: trustDevice } : {}),
+        ...(device ? { device_token: device } : {}),
+      });
+      if (res.code === "mfa_required") {
+        if (device) forgetDeviceToken(email); // no longer trusted
+        return { ok: false, status: res.status, mfaRequired: true, error: res.message };
+      }
+      if (res.ok && res.deviceToken) rememberDeviceToken(email, res.deviceToken);
       if (!res.ok) return { ok: false, status: res.status, code: res.code, error: res.message ?? "That didn't work." };
       if (res.token && res.user) setToken(res.token, res.user, res.remember ?? remember);
       return { ok: true, status: res.status, user: res.user, mfaEnrolmentRequired: res.mfaEnrolmentRequired };

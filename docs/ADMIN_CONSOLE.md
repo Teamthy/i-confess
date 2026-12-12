@@ -9,9 +9,36 @@ The API decides every permission; the console only hides what a role cannot open
    and `access`: `granted`, `no_role`, `mfa_enrol` or `mfa_signin`.
 2. `AdminGate` (`web/components/admin.tsx`) renders the page only on `granted`;
    otherwise it explains the state and links to the fix.
-3. With `ADMIN_MFA_REQUIRED` on (production default), an admin enrols at
-   `/app/settings/security`, then signs in again with a code. Enrolling never
-   upgrades the session it ran in.
+3. With `ADMIN_MFA_REQUIRED` on (the production default), an admin's first
+   sign-in lands on `/admin/two-factor`. That page is admin-branded and not
+   behind `AdminGate`. The admin:
+   - scans the QR code (drawn by the API as `qr_svg`), or types the setup key;
+   - enters a code and their password, which upgrades the sign-in to an
+     MFA-verified session on the spot (the old session is retired);
+   - saves the recovery codes (copy, download or print) and goes straight to
+     the console.
+
+   Without the password, confirming does not upgrade the session: a stolen
+   session token alone must not be enough. The admin then signs in again
+   with a code.
+
+### Two-factor upkeep (Dec 2026)
+
+- `POST /auth/mfa/recovery-codes {code}` replaces every recovery code. The
+  old set stops working at once.
+- "Trust this device" on the sign-in code step returns a device token, which
+  is stored hashed in `mfa_trusted_devices` (migration 0045). For
+  `MFA_TRUSTED_DEVICE_TTL` (default 7 days, max 30) the password alone signs
+  in on that browser.
+  - Trusted devices are forgotten on a password change or reset, on 2FA
+    disable or reset, and on `DELETE /auth/mfa/trusted-devices`.
+- `POST /admin/users/{id}/mfa/reset {reason}`: super admin only, never on
+  one's own account. The reason (at least 10 characters) goes into
+  `audit_logs` as `mfa_reset`. The reset also ends every session and trusted
+  device of that account, and emails its owner. The button is on Users &
+  Access.
+- Not done: WebAuthn or passkeys as a second factor, and 2FA screens in the
+  mobile app.
 
 ## Sections and extension slots
 

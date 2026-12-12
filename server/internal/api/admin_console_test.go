@@ -66,8 +66,9 @@ func TestAdminMFARequiredEnrolmentPath(t *testing.T) {
 		t.Fatalf("confirm = %d %v", code, out)
 	}
 
-	// Enrolling does not upgrade the session it ran in: someone holding a
-	// stolen password-only session must still know the password.
+	// Enrolling without the password does not upgrade the session it ran in:
+	// someone holding a stolen password-only session must still know the
+	// password. (With the password, see admin_2fa_test.go.)
 	if code, _ := m.do("GET", "/admin/stats", tok, nil); code != http.StatusForbidden {
 		t.Fatalf("enrolment upgraded the old session: %d", code)
 	}

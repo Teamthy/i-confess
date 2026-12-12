@@ -139,7 +139,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   if (me.access === "mfa_enrol") {
     return (
       <AccessState icon="shield" title="Turn on two-factor first" body={me.reason}>
-        <Link className="btn btn-primary" href="/app/settings/security?next=/admin">
+        <Link className="btn btn-primary" href="/admin/two-factor">
           Set up two-factor
         </Link>
       </AccessState>

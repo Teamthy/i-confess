@@ -67,6 +67,7 @@ var Policies = []TablePolicy{
 	{Table: "email_verification_tokens", Action: Erase},
 	{Table: "password_reset_tokens", Action: Erase},
 	{Table: "mfa_secrets", Action: Erase},
+	{Table: "mfa_trusted_devices", Action: Erase},
 	{Table: "user_identities", Action: Erase},
 	{Table: "admin_users", Action: Erase},
 	// Remove role assignments before the user row; retained RBAC catalogue
