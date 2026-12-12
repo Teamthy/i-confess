@@ -39,7 +39,7 @@ dependencies:
   firebase_messaging: ^15.0.0
   # Foreground display on Android, where FCM does not raise a notification for a
   # message the app is already handling.
-  flutter_local_notifications: ^17.0.0
+  flutter_local_notifications: ^23.0.4
   # The device identity a push token is registered against; see
   # lib/src/core/push/platform_device_details.dart for why it is not a serial.
   device_info_plus: ^13.2.0
