@@ -7,7 +7,7 @@ local storage onto Cloudflare R2.
 Code: `server/internal/mediaupload` (rules and pipeline),
 `server/internal/storage/multipart.go` (direct multipart on R2/S3 and the local
 stand-in), `server/internal/api/media_uploads.go` (API and queue job),
-`server/internal/store/media_uploads.go` + migration `0045_media_uploads.sql`,
+`server/internal/store/media_uploads.go` + migration `0047_media_uploads.sql`,
 `web/components/media-uploader.tsx` (drag and drop, upload engine, queue UI),
 `web/components/media-library.tsx` (`/admin/media`), Voice Studio Recordings and
 Rights tabs (`web/components/voice-studio.tsx`).

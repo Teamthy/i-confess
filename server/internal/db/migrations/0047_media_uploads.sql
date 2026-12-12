@@ -1,4 +1,4 @@
--- 0045: direct media uploads and their processing queue.
+-- 0047: direct media uploads and their processing queue.
 --
 -- One row per file an admin uploads. The browser sends the bytes straight to
 -- object storage in parts (Cloudflare R2 or S3 multipart, or the API's local

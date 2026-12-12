@@ -25,11 +25,13 @@ type Config struct {
 	SessionTTL string
 	// RememberTTL is how long a "Remember me" sign-in lasts unused. Each
 	// refresh moves the end forward by this much.
-	RememberTTL  string
-	Env          string
-	MediaDir     string
-	RedisAddr    string
-	QueueWorkers int
+	RememberTTL string
+	// TrustedDeviceTTL is how long "Trust this device" skips the 2FA code.
+	TrustedDeviceTTL string
+	Env              string
+	MediaDir         string
+	RedisAddr        string
+	QueueWorkers     int
 
 	// MediaBaseURL is the local handler prefix in development. With CloudFront
 	// it must be the distribution's bare HTTPS origin so paths match cache rules.
@@ -153,6 +155,8 @@ func Load() Config {
 		// Sign-in lifetimes ("Remember me"). See SessionLifetime.
 		SessionTTL:  getenv("SESSION_TTL", "12h"),
 		RememberTTL: getenv("REMEMBER_TTL", "720h"),
+		// "Trust this device" after a correct 2FA code.
+		TrustedDeviceTTL: getenv("MFA_TRUSTED_DEVICE_TTL", "168h"),
 		// Lower-cased, because a safety check keyed on an exact string is a
 		// safety check that a capital letter defeats.
 		Env:          strings.ToLower(getenv("ENV", "development")),
@@ -279,10 +283,13 @@ func (c Config) Validate() error {
 			"TOKEN_TTL=%s exceeds 24h: an access token that outlives a working day "+
 				"stays usable long after it is stolen; use refresh for longer sessions", c.TokenTTL)
 	}
-	for name, v := range map[string]string{"SESSION_TTL": c.SessionTTL, "REMEMBER_TTL": c.RememberTTL} {
+	for name, v := range map[string]string{"SESSION_TTL": c.SessionTTL, "REMEMBER_TTL": c.RememberTTL, "MFA_TRUSTED_DEVICE_TTL": c.TrustedDeviceTTL} {
 		if d, err := time.ParseDuration(v); err != nil || d <= 0 {
 			return fmt.Errorf("%s=%q is not a positive Go duration", name, v)
 		}
+	}
+	if d, _ := time.ParseDuration(c.TrustedDeviceTTL); d > 30*24*time.Hour {
+		return fmt.Errorf("MFA_TRUSTED_DEVICE_TTL=%s exceeds 30 days", c.TrustedDeviceTTL)
 	}
 	if d, _ := time.ParseDuration(c.RememberTTL); d > 90*24*time.Hour {
 		return fmt.Errorf("REMEMBER_TTL=%s exceeds 90 days", c.RememberTTL)

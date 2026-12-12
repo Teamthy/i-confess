@@ -471,6 +471,19 @@ export function SuperAdminUsers() {
     setMessage(res.ok ? "All sessions revoked" : res.message);
   };
 
+  // For someone who lost both their authenticator and their recovery codes.
+  // Super admin only (the API refuses everyone else); the reason is required
+  // and goes into the audit log. The account is signed out everywhere and
+  // sets two-factor up again at its next sign-in.
+  const resetTwoFactor = async () => {
+    if (!selected) return;
+    const reason = prompt(`Reset two-factor for ${selected.email}?\n\nThey will be signed out everywhere and set it up again at their next sign-in. Say how you confirmed it is really them (goes into the audit log):`);
+    if (reason == null) return;
+    const res = await adminApi(`/admin/users/${encodeURIComponent(selected.id)}/mfa/reset`, token, { method: "POST", body: { reason } });
+    setMessage(res.ok ? `Two-factor reset for ${selected.email}. They were signed out everywhere.` : res.message);
+    if (res.ok) loadDetail(selected);
+  };
+
   return (
     <>
       <h1 className="adm-title">Users & Access</h1>
@@ -594,6 +607,7 @@ export function SuperAdminUsers() {
                     <button className="btn btn-ghost btn-sm" onClick={() => suspendUser("suspended")}>Suspend</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => suspendUser("active")}>Restore</button>
                     <button className="btn btn-ghost btn-sm" onClick={revokeSessions}>Revoke sessions</button>
+                    <button className="btn btn-ghost btn-sm" onClick={resetTwoFactor}>Reset two-factor</button>
                   </div>
 
                   <div className="adm-code" style={{ marginTop: 16 }}>

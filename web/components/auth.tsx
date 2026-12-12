@@ -191,6 +191,8 @@ function Login() {
   // "Remember me": kept signed in on this browser for 30 days unused, instead
   // of until the browser closes (at most 12 hours). The API enforces both.
   const [remember, setRemember] = useState(false);
+  // On the code step: skip the code on this browser for 7 days.
+  const [trustDevice, setTrustDevice] = useState(false);
   // Second step of sign-in: the password was right and the account has 2FA.
   // The credentials are held in memory only for the code request.
   const [mfaStep, setMfaStep] = useState<{ email: string; password: string; note: string } | null>(null);
@@ -206,7 +208,7 @@ function Login() {
    */
   const signIn = async (email: string, password: string, code?: string) => {
     setBusy(true); setProblem(null); setLast({ email, password });
-    const result = await auth.login(email, password, code, remember);
+    const result = await auth.login(email, password, code, remember, trustDevice);
     setBusy(false);
     if (result.ok) {
       setMfaStep(null);
@@ -218,7 +220,7 @@ function Login() {
       // send them to turn it on first rather than to a wall of 403s.
       if (result.mfaEnrolmentRequired) {
         toast("Admin access needs two-factor authentication", "info");
-        router.push(`/app/settings/security?next=${encodeURIComponent(next.startsWith("/admin") ? next : "/admin")}`);
+        router.push("/admin/two-factor");
         return;
       }
       toast("Welcome back", "success");
@@ -263,6 +265,7 @@ function Login() {
           <ProblemBanner problem={problem} />
           <Field label="Code" name="code" icon="lock" required autoFocus inputMode="numeric" autoComplete="one-time-code"
             className="ax-code" error={mfaStep.note || undefined} hint="Lost your phone? Enter one of your recovery codes instead." />
+          <label className="ax-check"><input type="checkbox" name="trust" checked={trustDevice} onChange={(e) => setTrustDevice(e.target.checked)} /> <span>Trust this device for 7 days. Don&apos;t tick this on a shared computer.</span></label>
           <Submit busy={busy} busyLabel="Checking…">Verify and log in</Submit>
         </form>
         <p className="ax-switch"><button className="ax-link" type="button" onClick={() => { setMfaStep(null); setProblem(null); }}>Use a different account</button></p>

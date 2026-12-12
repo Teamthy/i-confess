@@ -51,6 +51,7 @@ export const ADMIN_NAV: AdminGroup[] = [
     label: "Overview",
     sections: [
       { href: "/admin", label: "Overview", icon: "grid", blurb: "Totals and what needs attention", roles: [...CONTENT_TEAM, ...VOICE_TEAM, "support_admin", "moderator", "analytics_admin"] },
+      { href: "/admin/two-factor", label: "Your two-factor", icon: "lock", blurb: "Authenticator, recovery codes, trusted devices", roles: [...CONTENT_TEAM, ...VOICE_TEAM, "support_admin", "moderator", "analytics_admin"] },
     ],
   },
   {

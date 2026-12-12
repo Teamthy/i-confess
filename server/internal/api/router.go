@@ -161,6 +161,8 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "POST /auth/mfa/begin", "user", "mfa", "Start enrolment; returns a server-generated secret", authed, h.beginMFAEnrolment)
 	h.route(mux, "POST /auth/mfa/confirm", "user", "mfa", "Confirm enrolment and receive recovery codes", authed, h.confirmMFAEnrolment)
 	h.route(mux, "POST /auth/mfa/disable", "user", "mfa", "Disable two-factor authentication", authed, h.disableMFA)
+	h.route(mux, "POST /auth/mfa/recovery-codes", "user", "mfa", "Replace every recovery code with a new set (needs a current code)", authed, h.regenerateRecoveryCodes)
+	h.route(mux, "DELETE /auth/mfa/trusted-devices", "user", "mfa", "Forget every trusted device; each asks for a code again", authed, h.forgetTrustedDevices)
 
 	h.route(mux, "GET /auth/sessions", "user", "auth", "List live sign-ins", authed, h.listAuthSessions)
 	h.route(mux, "DELETE /auth/sessions/{id}", "user", "auth", "Sign out one device", authed, h.revokeAuthSession)
@@ -248,6 +250,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "DELETE /admin/users/{id}/roles", "admin", "admin-users", "Remove a role from a user (super only)", nil, h.adminRemoveUserRoleAssignment)
 	h.route(mux, "GET /admin/users/{id}/sessions", "support_admin", "admin-users", "List user sessions", nil, h.adminListUserSessions)
 	h.route(mux, "POST /admin/users/{id}/sessions/revoke", "support_admin", "admin-users", "Revoke all user sessions", nil, h.adminRevokeUserSessions)
+	h.route(mux, "POST /admin/users/{id}/mfa/reset", "admin", "admin-users", "Reset a user's two-factor (super admin only, reason required, audited)", nil, h.adminResetMFA)
 	h.route(mux, "POST /admin/users/{id}/impersonate", "admin", "admin-users", "Impersonate a user for support (super admin only, audited)", nil, h.adminImpersonateUser)
 
 	// RBAC management - super admin only (admin wrapper admits super_admin only)
@@ -574,6 +577,8 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "POST /v1/auth/mfa/begin", "user", "mfa", "Start enrolment; returns a server-generated secret", authed, h.beginMFAEnrolment)
 	h.route(mux, "POST /v1/auth/mfa/confirm", "user", "mfa", "Confirm enrolment and receive recovery codes", authed, h.confirmMFAEnrolment)
 	h.route(mux, "POST /v1/auth/mfa/disable", "user", "mfa", "Disable two-factor authentication", authed, h.disableMFA)
+	h.route(mux, "POST /v1/auth/mfa/recovery-codes", "user", "mfa", "Replace every recovery code with a new set (needs a current code)", authed, h.regenerateRecoveryCodes)
+	h.route(mux, "DELETE /v1/auth/mfa/trusted-devices", "user", "mfa", "Forget every trusted device; each asks for a code again", authed, h.forgetTrustedDevices)
 	h.route(mux, "GET /v1/auth/sessions", "user", "auth", "List live sign-ins", authed, h.listAuthSessions)
 	h.route(mux, "DELETE /v1/auth/sessions/{id}", "user", "auth", "Sign out one device", authed, h.revokeAuthSession)
 	h.route(mux, "POST /v1/auth/logout-all", "user", "auth", "End every session for this account", authed, h.logoutAll)
@@ -678,6 +683,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /v1/search", "public", "content", "Search confessions, categories, voices, Scripture", registerLimit, h.searchAll)
 	// Admin (v1) — mirrors main admin routes with same RBAC wrappers
 	h.route(mux, "GET /v1/admin/stats", "analytics_admin", "admin-ops", "Platform totals", nil, h.adminStats)
+	h.route(mux, "POST /v1/admin/users/{id}/mfa/reset", "admin", "admin-users", "Reset a user's two-factor (super admin only, reason required, audited)", nil, h.adminResetMFA)
 	h.route(mux, "POST /v1/admin/users/{id}/erase", "admin", "admin-users", "Immediate account erasure (super-admin only)", nil, h.adminEraseUser)
 	h.route(mux, "POST /v1/admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "Create a category", nil, h.adminCreateCategory)
 	h.route(mux, "GET /v1/admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "List all categories including drafts", nil, h.adminListCategories)

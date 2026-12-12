@@ -68,10 +68,11 @@ func TestEveryApplicationTableHasRetentionAndVersionColumns(t *testing.T) {
 	// and ready sessions used to be bundled in the web client.
 	// 136 since 0044 added password_blocklist: the common-password list
 	// every password is checked against.
-	// 137 since 0045 added media_uploads: direct uploads and their
+	// 137 since 0045 added mfa_trusted_devices ("Trust this device").
+	// 138 since 0047 added media_uploads: direct uploads and their
 	// processing queue.
-	if count != 137 {
-		t.Errorf("application table count=%d, want 137", count)
+	if count != 138 {
+		t.Errorf("application table count=%d, want 138", count)
 	}
 }
 
