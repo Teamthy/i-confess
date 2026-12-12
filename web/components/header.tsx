@@ -38,6 +38,16 @@ export default function Header() {
     if (saved === "contrast" || saved === "dys") window.localStorage.setItem("ic-theme", resolved);
   }, []);
   useEffect(() => { setOpen(false); }, [pathname]);
+  // The menu sits outside <header>: the scrolled header uses backdrop-filter,
+  // which would make it the containing block of a fixed child and clip it.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [open]);
   const links = [
     { href: "/how-it-works", label: "How it works" },
     { href: "/explore", label: "Explore" },
@@ -73,7 +83,8 @@ export default function Header() {
         </button>
       </div>
       </div>
-      <div className={"mobile-menu" + (open ? " open" : "")}>
+    </header>
+      <div className={"mobile-menu" + (open ? " open" : "")} role="dialog" aria-modal="true" aria-label="Menu" hidden={!open}>
         <div className="mm-top">
           <Logo onDark />
           <button className="mm-close" aria-label="Close menu" onClick={() => setOpen(false)}>
@@ -93,7 +104,6 @@ export default function Header() {
           <Link className="btn btn-primary" href="/register">Get Started</Link>
         </div>
       </div>
-    </header>
     </>
   );
 }

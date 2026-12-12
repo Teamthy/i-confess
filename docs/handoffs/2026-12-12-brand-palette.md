@@ -124,3 +124,16 @@ The owner sent the official palette as two images: five primary swatches and fou
   - `MinisterVoice.photoUrl` reads `photoUrl` or `photo_url` when the server sends one; otherwise the card shows a monogram.
 - **No server change.** Portraits for real minister voices need a cleared photo field on the server, which is a follow-up.
 - **Checks:** tsc, eslint (0 errors), design check, flutter analyze (no new issues) and flutter test (261 pass). Screens are in `ui-redesign/round13-person-cards/`.
+
+## Mobile navbar and auth pages on phones
+
+- **Navbar bug:** once the page had scrolled at all, the header turned into a glass pill (`backdrop-filter`). That made the header the containing block of the `position:fixed` mobile menu, so the open menu was clipped inside the pill.
+  - `.mobile-menu` now renders as a sibling after `</header>`, as a dialog with Escape to close and the body scroll locked.
+  - Its buttons style themselves in `refine.css`.
+  - The scrolled header on phones is almost opaque, so hero text no longer shows through it.
+- **Auth on phones (≤600px, `app/(auth)/auth.css`):**
+  - A navy gradient band holds the white logo and a pill-shaped "Back to site".
+  - The form sits on a white sheet with rounded top corners. The footer follows the sheet.
+  - Spacing is tighter. Inputs are 48px tall with 16px text, which stops iOS zooming into a field on focus.
+- **Markup change:** one line in `components/auth.tsx`. On register, "Forgot password?" now sits on its own line (`.ax-switch-alt`).
+- **Checks:** tsc clean, no overflow at 320px. Screens are in `ui-redesign/round14-nav-auth/`.

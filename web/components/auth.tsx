@@ -528,7 +528,7 @@ function Onboarding() {
             <label className="ax-check"><input type="checkbox" required /> <span>I consent to product analytics and understand my private content is never reviewed unless I submit it. <button type="button" className="ax-link" onClick={() => setModal("consent")}>What this means</button></span></label>
             <Submit busy={busy} busyLabel="Creating account…">Create account</Submit>
           </form>
-          <p className="ax-switch">Already have an account? <Link className="ax-link" href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link> · <Link className="ax-link" href="/forgot-password">Forgot password?</Link></p>
+          <p className="ax-switch">Already have an account? <Link className="ax-link" href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link><span className="ax-switch-alt"><Link className="ax-link" href="/forgot-password">Forgot password?</Link></span></p>
         </>
       )}
       {step === 1 && (

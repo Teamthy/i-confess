@@ -115,6 +115,7 @@ form .ax-btn-primary{margin-top:26px}
 .ax-link:focus-visible{outline:2px solid var(--ax-accent);outline-offset:2px;border-radius:3px}
 .ax-small{font-size:13px}
 .ax-switch{margin:28px 0 0;text-align:center;font-size:14px;color:var(--ax-muted)}
+.ax-switch-alt{display:block;margin-top:8px}
 .ax-row{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:24px}
 
 /* ---- alert banner ---- */
@@ -190,3 +191,33 @@ form .ax-btn-primary{margin-top:26px}
 [data-theme="dark"] .ax-switch-btn{background:var(--ax-line)}
 [data-theme="dark"] .ax-alert.tone-error{background:color-mix(in srgb,var(--err) 16%,var(--deep))}
 [data-theme="dark"] .ax-alert.tone-error b{color:color-mix(in srgb,var(--err) 45%,var(--white))}
+
+/* ---- phones: navy brand band, form on a white sheet, footer right after it ---- */
+@media (max-width:600px){
+  .ax{min-height:100svh;background:var(--deep)}
+  .ax-main{padding:0;background:var(--deep)}
+  .ax-top{padding:calc(14px + env(safe-area-inset-top)) 18px 40px;border:0;background:linear-gradient(135deg,var(--ink,#01011D) 0%,var(--blue,#0A2472) 60%,var(--cobalt,#1A43BF) 100%)}
+  .ax-top .ax-logo{color:var(--white)}
+  .ax-back{color:var(--tint1);background:color-mix(in srgb,var(--white) 10%,transparent);border-radius:999px;height:34px;padding:0 12px 0 8px}
+  .ax-back:hover{background:color-mix(in srgb,var(--white) 18%,transparent);color:var(--white)}
+  .ax-body{flex:1;position:relative;margin-top:-22px;padding:26px 20px 24px;background:var(--ax-page,#fff);border-radius:22px 22px 0 0;align-items:flex-start}
+  .ax-foot{background:var(--ax-page,#fff);padding:14px 20px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--n100);font-size:12px;gap:6px 16px}
+  .ax-foot nav{gap:14px}
+  .ax-head{margin-bottom:22px}
+  .ax-head h1{font-size:25px}
+  .ax-head .sub{font-size:14.5px;margin-top:6px}
+  .ax-badge{width:42px;height:42px;margin-bottom:14px}
+  .ax-field{margin-top:14px}
+  .ax-label-row,.ax-label{margin-bottom:6px}
+  .ax-label-row label,.ax-label{font-size:13px}
+  /* 16px stops iOS zooming into a field on focus */
+  .ax-control input{height:48px;font-size:16px;border-radius:12px}
+  .ax-lead{top:15px}
+  .ax-reveal{top:4px}
+  .ax-btn{height:50px;border-radius:12px}
+  form .ax-btn-primary{margin-top:20px}
+  .ax-switch{line-height:1.5;margin-top:22px}
+  .ax-steps{gap:6px}
+  .ax-steps li{font-size:11.5px}
+}
+[data-theme="dark"] .ax-body,[data-theme="dark"] .ax-foot{background:var(--ax-page)}
