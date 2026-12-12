@@ -94,6 +94,11 @@ type Config struct {
 	// to X-Forwarded-For in front of the API. Default 1 (ingress-nginx); 0
 	// ignores the header.
 	TrustedProxyHops int
+	// AdminMFARequired (ADMIN_MFA_REQUIRED) makes every admin role need an
+	// enrolled, satisfied second factor. When off, an account with no factor
+	// enrolled gets an MFA-verified session (there is nothing to satisfy).
+	// Defaults to on everywhere except development and test.
+	AdminMFARequired bool
 
 	// RedisPassword authenticates with Redis when required.
 	RedisPassword string
@@ -179,6 +184,7 @@ func Load() Config {
 		APNsProduction:        os.Getenv("APNS_PRODUCTION") == "true",
 		FCMServiceAccountPath: os.Getenv("FCM_SERVICE_ACCOUNT"),
 	}
+	cfg.AdminMFARequired = boolEnv("ADMIN_MFA_REQUIRED", !cfg.unsafeDefaultsAllowed())
 	if cfg.DatabaseURL == "" && cfg.unsafeDefaultsAllowed() {
 		cfg.DatabaseURL = "host=127.0.0.1 port=5432 user=iconfess password=iconfess dbname=iconfess sslmode=disable"
 	}
@@ -376,4 +382,14 @@ func splitList(v string) []string {
 		}
 	}
 	return out
+}
+
+// boolEnv reads a true/false variable. Anything unparseable keeps the default,
+// so a typo cannot quietly turn a safety switch off.
+func boolEnv(k string, def bool) bool {
+	b, err := strconv.ParseBool(strings.TrimSpace(getenv(k, "")))
+	if err != nil {
+		return def
+	}
+	return b
 }

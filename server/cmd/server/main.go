@@ -163,6 +163,8 @@ func main() {
 	h.SetProduction(cfg.IsProduction())
 	h.SetCORSOrigins(cfg.CORSAllowedOrigins)
 	h.SetTrustedProxyHops(cfg.TrustedProxyHops)
+	h.SetAdminMFARequired(cfg.AdminMFARequired)
+	h.SetRedisConfigured(cfg.RedisAddr != "")
 	h.BuildEngine()
 	h.SetSigner(objStore)
 

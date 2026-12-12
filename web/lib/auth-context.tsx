@@ -28,11 +28,23 @@ import { authFetch, type AuthUser } from "./auth-client";
 
 export type { AuthUser };
 
+export type LoginOutcome = {
+  ok: boolean;
+  /** HTTP status; 0 means the API could not be reached at all. */
+  status?: number;
+  error?: string;
+  /** Credentials were right; the account wants its second-factor code. */
+  mfaRequired?: boolean;
+  /** Signed in, but an admin role needs 2FA turned on before it works. */
+  mfaEnrolmentRequired?: boolean;
+  user?: AuthUser;
+};
+
 type AuthState = {
   user: AuthUser | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string, code?: string) => Promise<{ ok: boolean; error?: string; mfaRequired?: boolean; user?: AuthUser }>;
+  login: (email: string, password: string, code?: string) => Promise<LoginOutcome>;
   logout: () => void;
   setToken: (token: string, user: AuthUser) => void;
 };
@@ -107,10 +119,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string, code?: string) => {
       const res = await authFetch("/auth/login", { email, password, ...(code ? { code } : {}) });
-      if (res.code === "mfa_required") return { ok: false, mfaRequired: true, error: res.message };
-      if (!res.ok) return { ok: false, error: res.message ?? "That didn't work." };
+      if (res.code === "mfa_required") return { ok: false, status: res.status, mfaRequired: true, error: res.message };
+      if (!res.ok) return { ok: false, status: res.status, error: res.message ?? "That didn't work." };
       if (res.token && res.user) setToken(res.token, res.user);
-      return { ok: true, user: res.user };
+      return { ok: true, status: res.status, user: res.user, mfaEnrolmentRequired: res.mfaEnrolmentRequired };
     },
     [setToken],
   );

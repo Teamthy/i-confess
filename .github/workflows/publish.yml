@@ -50,3 +50,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            RELEASE_VERSION=${{ github.ref_name }}
+            BUILD_TIME=${{ github.event.head_commit.timestamp }}

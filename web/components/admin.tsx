@@ -21,8 +21,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Icon } from "./ui";
 import { useAuth } from "@/lib/auth-context";
+import { useAdminMe } from "./admin-shell";
 
 /* ------------------------------------------------------------ transport */
 
@@ -93,63 +95,92 @@ export function useAdminResource<T>(path: string, enabled = true) {
 
 /* ----------------------------------------------------------------- gate */
 
+/** Renders children only once the server says this session may use the
+ * console; otherwise says why, and what to do about it. The API still
+ * re-checks every request; this just turns a wall of 403s into one sentence. */
 export function AdminGate({ children }: { children: React.ReactNode }) {
-  const { user, token, loading } = useAuth();
-  const me = useAdminResource<{ user?: any; roles?: any[]; permissions?: string[]; role?: string }>(
-    "/admin/users/" + (user ? "" : "") /* placeholder to avoid hook conditional */,
-    !!token && !!user
-  );
-  // Actually load current user detail via dedicated endpoint if available, fallback to token user
-  const [current, setCurrent] = useState<{ role?: string; permissions?: string[] } | null>(null);
+  const { token, loading: authLoading } = useAuth();
+  const { me, loading, error, status, reload } = useAdminMe();
 
-  useEffect(() => {
-    if (!token || !user) return;
-    // Try to get current user's roles via /admin/users/me or via bootstrap - for now use /me and /admin/rbac
-    // We will fetch roles for current user by searching users
-    adminApi<{ users: any[] }>(`/admin/users?search=${encodeURIComponent(user.email || "")}&limit=1`, token).then((res) => {
-      if (res.ok && res.data.users && res.data.users.length > 0) {
-        const u = res.data.users[0];
-        adminApi<any>(`/admin/users/${encodeURIComponent(u.id)}/roles`, token).then((r2) => {
-          if (r2.ok) setCurrent({ role: (r2.data.roles || [])[0]?.name || u.admin_role, permissions: r2.data.permissions });
-        });
-      }
-    });
-  }, [token, user]);
-
-  if (loading) {
+  if (authLoading || (loading && !me && !error)) {
     return (
       <div className="adm-note" role="status">
-        Checking your session…
+        Checking your access…
       </div>
     );
   }
-  if (!token) {
+  if (!token || status === 401) {
     return (
-      <div className="adm-empty">
-        <h2>Administrator sign-in required</h2>
-        <p>
-          The console reads and writes real platform data through the API, which authorises every request
-          server-side. Sign in with an account that holds an admin role.
-        </p>
-        <Link className="btn btn-primary btn-sm" href="/login?next=/admin">
+      <AccessState icon="lock" title="Sign in with an admin account" body="The console reads and writes live data through the API, which checks your role on every request.">
+        <Link className="btn btn-primary" href="/login?next=/admin">
           Sign in
         </Link>
-      </div>
+      </AccessState>
     );
   }
+  if (!me) {
+    return (
+      <AccessState icon="info" title="Can't check your access" body={error || "Try again in a moment."}>
+        <button className="btn btn-primary" type="button" onClick={reload}>
+          Try again
+        </button>
+      </AccessState>
+    );
+  }
+  if (me.access === "no_role") {
+    return (
+      <AccessState icon="user" title="This account isn't an admin" body={`${me.email} has no admin role. A super admin can grant one under Users.`}>
+        <Link className="btn btn-primary" href="/app">
+          Back to the app
+        </Link>
+      </AccessState>
+    );
+  }
+  if (me.access === "mfa_enrol") {
+    return (
+      <AccessState icon="shield" title="Turn on two-factor first" body={me.reason}>
+        <Link className="btn btn-primary" href="/app/settings/security?next=/admin">
+          Set up two-factor
+        </Link>
+      </AccessState>
+    );
+  }
+  if (me.access === "mfa_signin") {
+    return (
+      <AccessState icon="shield" title="Sign in again with your code" body={me.reason}>
+        <SignInAgain />
+      </AccessState>
+    );
+  }
+  return <>{children}</>;
+}
+
+function SignInAgain() {
+  const { logout } = useAuth();
+  const router = useRouter();
+  // Navigate first: signing out re-renders this gate, which would unmount the
+  // button before a Link navigation completes.
+  const go = () => {
+    router.push("/login?next=/admin");
+    logout();
+  };
   return (
-    <>
-      <div className="adm-who" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <span>
-          Signed in as <b>{user?.email}</b>
-        </span>
-        {current?.role && <span className="adm-pill blue">{current.role}</span>}
-        {current?.role === "super_admin" && <span className="adm-pill green">SUPER ADMIN · full access</span>}
-        {current?.permissions && <span className="small">{current.permissions.length} permissions</span>}
-        <span className="small">Every action is audited and re-authorised server-side.</span>
-      </div>
-      {children}
-    </>
+    <button className="btn btn-primary" type="button" onClick={go}>
+      Sign in again
+    </button>
+  );
+}
+
+function AccessState({ icon, title, body, children }: { icon: string; title: string; body: string; children?: React.ReactNode }) {
+  return (
+    <div className="adm-access">
+      <span className="adm-access-ic">
+        <Icon n={icon} s={30} />
+      </span>
+      <h2>{title}</h2>
+      <p>{body}</p>
+      <div className="adm-access-cta">{children}</div>
+    </div>
   );
 }
 
