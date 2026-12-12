@@ -12,6 +12,7 @@ import '../../core/widgets/states.dart';
 import 'confession_providers.dart';
 import '../library/library_providers.dart';
 import '../../core/di/providers.dart';
+import '../../core/widgets/toast.dart';
 
 /// The confession experience — where a listener reads, reflects and acts.
 ///
@@ -131,13 +132,9 @@ class _ConfessionDetailScreenState
       },
       failure: (error) {
         setState(() => _favoriteBusy = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error is ApiError
+        ScaffoldMessenger.of(context).toast(error is ApiError
                 ? error.message
-                : 'Could not update favourite. Try again.'),
-          ),
-        );
+                : 'Could not update favourite. Try again.', tone: ToastTone.error);
       },
     );
   }
@@ -577,12 +574,8 @@ class _AddToCollectionSheet extends ConsumerWidget {
         await ref.read(libraryActionsProvider).addToCollection(collectionId, confessionId);
     if (context.mounted) Navigator.of(context).pop();
     result.when(
-      success: (_) => messenger.showSnackBar(
-        const SnackBar(content: Text('Added to collection')),
-      ),
-      failure: (error) => messenger.showSnackBar(
-        SnackBar(content: Text(ErrorMapper.describe(error).message)),
-      ),
+      success: (_) => messenger.toast('Added to collection', tone: ToastTone.success),
+      failure: (error) => messenger.toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
     );
   }
 }

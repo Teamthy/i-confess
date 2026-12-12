@@ -146,7 +146,7 @@ export function NewsletterForm() {
     setBusy(true);
     const r = await appApi<{ status: string }>("/newsletter", { method: "POST", body: { email } });
     setBusy(false);
-    if (!r.ok) { toast(r.message); return; }
+    if (!r.ok) { toast(r.message, "error"); return; }
     track("newsletter_subscribed");
     setDone(true);
     f.reset();
@@ -173,7 +173,7 @@ export function ContactForm() {
     setBusy(true);
     const r = await appApi<{ reference: string }>("/contact", { method: "POST", body: { name: fd.get("name"), email: fd.get("email"), message: fd.get("message") } });
     setBusy(false);
-    if (!r.ok) { toast(r.message); return; }
+    if (!r.ok) { toast(r.message, "error"); return; }
     setRef(r.data.reference);
     f.reset();
   };
