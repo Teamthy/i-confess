@@ -55,9 +55,9 @@ export const confBySlug = (s: string) => CONFESSIONS.find((c) => c.slug === s);
 export const artBySlug = (s: string) => ARTICLES.find((a) => a.slug === s);
 
 /* deterministic navy motif per slug — ported from the retired app */
-const TONES = ["#00072D", "#051650", "#081D61", "#0A2472", "#123499", "#141918", "#0A0E0D", "#051650"];
+const TONES = ["#00072D", "#051650", "#081D61", "#0A2472", "#123499", "#12141A", "#090A0F", "#051650"];
 export function railColor(slug: string) { let h = 0; for (const ch of slug) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TONES[h % TONES.length]; }
-const PAIRS: Record<string, [string, string]> = { "#00072D": ["#123499", "#00072D"], "#051650": ["#425EAF", "#051650"], "#081D61": ["#123499", "#081D61"], "#0A2472": ["#7288C4", "#0A2472"], "#123499": ["#A3B3DA", "#123499"], "#141918": ["#425EAF", "#141918"], "#0A0E0D": ["#123499", "#0A0E0D"] };
+const PAIRS: Record<string, [string, string]> = { "#00072D": ["#123499", "#00072D"], "#051650": ["#425EAF", "#051650"], "#081D61": ["#123499", "#081D61"], "#0A2472": ["#7288C4", "#0A2472"], "#123499": ["#A3B3DA", "#123499"], "#12141A": ["#425EAF", "#12141A"], "#090A0F": ["#123499", "#090A0F"] };
 export function motifStyle(slug: string): React.CSSProperties { const b = railColor(slug); const p = PAIRS[b] || ["#123499", "#00072D"]; return { background: `linear-gradient(135deg, ${p[0]} 0%, ${p[1]} 78%)` }; }
 
 /** Confessions in a category. Confessions carry the category NAME, not the

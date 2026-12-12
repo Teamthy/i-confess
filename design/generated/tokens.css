@@ -1,8 +1,8 @@
 /* Generated from design/tokens.json by design/generate.py - DO NOT EDIT.
  */
 :root {
-  --ic-color-brand-50: #EBF2FA;
-  --ic-color-brand-100: #D3DDEF;
+  --ic-color-brand-50: #EEF1FB;
+  --ic-color-brand-100: #DDE2F6;
   --ic-color-brand-200: #A3B3DA;
   --ic-color-brand-300: #7288C4;
   --ic-color-brand-400: #425EAF;
@@ -11,19 +11,23 @@
   --ic-color-brand-700: #081D61;
   --ic-color-brand-800: #051650;
   --ic-color-brand-900: #00072D;
+  --ic-color-secondary-cobalt: #1A43BF;
+  --ic-color-secondary-electric: #0D34E9;
+  --ic-color-secondary-ultramarine: #0A0BA4;
+  --ic-color-secondary-ink: #01011D;
   --ic-color-accent-gold: #C9A227;
   --ic-color-neutral-0: #FFFFFF;
-  --ic-color-neutral-50: #F5F7F6;
-  --ic-color-neutral-100: #E9EDEC;
-  --ic-color-neutral-200: #D3DAD8;
-  --ic-color-neutral-300: #B0BAB7;
-  --ic-color-neutral-400: #8A9591;
-  --ic-color-neutral-500: #667270;
-  --ic-color-neutral-600: #4B5654;
-  --ic-color-neutral-700: #333C3A;
-  --ic-color-neutral-800: #212927;
-  --ic-color-neutral-900: #141918;
-  --ic-color-neutral-950: #0A0E0D;
+  --ic-color-neutral-50: #F4F5F8;
+  --ic-color-neutral-100: #E8E9EE;
+  --ic-color-neutral-200: #D1D3DC;
+  --ic-color-neutral-300: #ADB0BD;
+  --ic-color-neutral-400: #878A98;
+  --ic-color-neutral-500: #626676;
+  --ic-color-neutral-600: #484B59;
+  --ic-color-neutral-700: #30333F;
+  --ic-color-neutral-800: #1F212B;
+  --ic-color-neutral-900: #12141A;
+  --ic-color-neutral-950: #090A0F;
   --ic-color-web-warning: #B07C1F;
   --ic-color-web-danger: #B3402F;
   --ic-color-web-paper: #F5F6F9;
@@ -119,12 +123,12 @@
   --ic-theme-dark-info: #7FAEDC;
   --ic-theme-dark-playerBackground: #00072D;
   --ic-theme-light-background: #FFFFFF;
-  --ic-theme-light-surface: #EBF2FA;
+  --ic-theme-light-surface: #EEF1FB;
   --ic-theme-light-surfaceRaised: #FFFFFF;
-  --ic-theme-light-border: #D3DDEF;
+  --ic-theme-light-border: #DDE2F6;
   --ic-theme-light-textPrimary: #00072D;
-  --ic-theme-light-textSecondary: #4B5654;
-  --ic-theme-light-textDisabled: #8A9591;
+  --ic-theme-light-textSecondary: #484B59;
+  --ic-theme-light-textDisabled: #878A98;
   --ic-theme-light-primary: #0A2472;
   --ic-theme-light-primaryStrong: #081D61;
   --ic-theme-light-onPrimary: #FFFFFF;
@@ -132,7 +136,7 @@
   --ic-theme-light-warning: #8A6114;
   --ic-theme-light-danger: #C0453C;
   --ic-theme-light-info: #3A6EA5;
-  --ic-theme-light-playerBackground: #EBF2FA;
+  --ic-theme-light-playerBackground: #EEF1FB;
 }
 
 [data-theme="dark"] {

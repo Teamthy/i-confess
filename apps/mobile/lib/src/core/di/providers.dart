@@ -95,6 +95,10 @@ final communityRepositoryProvider = Provider<CommunityRepository>(
   (ref) => CommunityRepository(ref.watch(apiClientProvider), ref.watch(jsonCacheProvider)),
 );
 
+final consistencyRepositoryProvider = Provider<ConsistencyRepository>(
+  (ref) => ConsistencyRepository(ref.watch(apiClientProvider)),
+);
+
 final bibleRepositoryProvider = Provider<BibleRepository>(
   (ref) => BibleRepository(ref.watch(apiClientProvider)),
 );

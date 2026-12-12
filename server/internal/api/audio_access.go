@@ -46,7 +46,8 @@ func (h *Handler) entitlementsFor(ctx context.Context, userID string) entitlemen
 		log.Printf("entitlements: failed to load plan for user %s, defaulting to free: %v", userID, err)
 		return entitlements.FromPlan(entitlements.PlanFree)
 	}
-	return entitlements.FromPlan(plan)
+	// Rank perks (consistency engine) can add special access on top.
+	return h.applyConsistencyPerks(ctx, userID, entitlements.FromPlan(plan))
 }
 
 // audioContext carries the per-item facts an entitlement decision needs.

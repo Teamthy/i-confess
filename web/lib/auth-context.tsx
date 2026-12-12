@@ -32,6 +32,8 @@ export type LoginOutcome = {
   ok: boolean;
   /** HTTP status; 0 means the API could not be reached at all. */
   status?: number;
+  /** Machine code from authFetch, e.g. "unreachable" when no API answered. */
+  code?: string;
   error?: string;
   /** Credentials were right; the account wants its second-factor code. */
   mfaRequired?: boolean;
@@ -162,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string, code?: string) => {
       const res = await authFetch("/auth/login", { email, password, ...(code ? { code } : {}) });
       if (res.code === "mfa_required") return { ok: false, status: res.status, mfaRequired: true, error: res.message };
-      if (!res.ok) return { ok: false, status: res.status, error: res.message ?? "That didn't work." };
+      if (!res.ok) return { ok: false, status: res.status, code: res.code, error: res.message ?? "That didn't work." };
       if (res.token && res.user) setToken(res.token, res.user);
       return { ok: true, status: res.status, user: res.user, mfaEnrolmentRequired: res.mfaEnrolmentRequired };
     },

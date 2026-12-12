@@ -25,6 +25,7 @@ Engines being built in parallel have a reserved slot:
 | --- | --- | --- |
 | `/admin/feeder` | Minister feeder engine (digestion, script generation, confidence) | `web/app/admin/feeder/page.tsx` |
 | `/admin/subscriptions` | Subscription engine | `web/app/admin/subscriptions/page.tsx` |
+| `/admin/consistency` | Consistency engine (streaks, rank ladder, rewards, leaderboards) | `web/app/admin/consistency/page.tsx` |
 | `/admin/bible` | Bible engine (existing page, extend in place) | `web/app/admin/bible/page.tsx` |
 
 To land an engine: replace `<AdminSlot href=…/>` in its page with the engine's

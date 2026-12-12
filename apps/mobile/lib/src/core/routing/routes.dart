@@ -33,6 +33,8 @@ abstract final class AppRoutes {
   static const bible = '/bible';
   static const confess = '/confess';
   static const activity = '/activity';
+  static const consistency = '/activity/consistency';
+  static const leaderboard = '/activity/leaderboard';
   static const me = '/me';
 
   // Detail routes
