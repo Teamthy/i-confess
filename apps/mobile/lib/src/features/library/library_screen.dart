@@ -11,6 +11,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
 import '../../core/widgets/states.dart';
+import '../../core/widgets/toast.dart';
 import 'library_providers.dart';
 
 /// The library: collections, favourites and the listener's own confessions
@@ -247,9 +248,7 @@ Future<void> _promptCreate(BuildContext context, WidgetRef ref) async {
     success: (_) {},
     // The server is the authority on whether the write happened; saying
     // nothing when it refuses is how a user ends up tapping Create twice.
-    failure: (error) => ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(ErrorMapper.describe(error).message)),
-    ),
+    failure: (error) => ScaffoldMessenger.of(context).toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
   );
 }
 
@@ -575,12 +574,8 @@ class _FavoriteRow extends ConsumerWidget {
     final result = await ref.read(libraryActionsProvider).unfavorite(favorite);
     if (!context.mounted) return;
     result.when(
-      success: (_) => messenger.showSnackBar(
-        const SnackBar(content: Text('Removed from favourites')),
-      ),
-      failure: (error) => messenger.showSnackBar(
-        SnackBar(content: Text(ErrorMapper.describe(error).message)),
-      ),
+      success: (_) => messenger.toast('Removed from favourites', tone: ToastTone.success),
+      failure: (error) => messenger.toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
     );
   }
 
@@ -732,12 +727,8 @@ class _MyConfessionRow extends ConsumerWidget {
       // Deliberately "sent for review", never "published": the moderator
       // decides, and promising publication here would be a promise the client
       // cannot keep.
-      success: (_) => messenger.showSnackBar(
-        const SnackBar(content: Text('Sent for review')),
-      ),
-      failure: (error) => messenger.showSnackBar(
-        SnackBar(content: Text(ErrorMapper.describe(error).message)),
-      ),
+      success: (_) => messenger.toast('Sent for review', tone: ToastTone.success),
+      failure: (error) => messenger.toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
     );
   }
 
@@ -782,12 +773,8 @@ class _MyConfessionRow extends ConsumerWidget {
         );
     if (!context.mounted) return;
     result.when(
-      success: (_) => messenger.showSnackBar(
-        const SnackBar(content: Text('Appeal submitted')),
-      ),
-      failure: (error) => messenger.showSnackBar(
-        SnackBar(content: Text(ErrorMapper.describe(error).message)),
-      ),
+      success: (_) => messenger.toast('Appeal submitted', tone: ToastTone.info),
+      failure: (error) => messenger.toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
     );
   }
 }
@@ -954,9 +941,7 @@ class CollectionDetailScreen extends ConsumerWidget {
         await ref.read(libraryActionsProvider).renameCollection(collectionId, name);
     result.when(
       success: (_) {},
-      failure: (error) => messenger.showSnackBar(
-        SnackBar(content: Text(ErrorMapper.describe(error).message)),
-      ),
+      failure: (error) => messenger.toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
     );
   }
 
@@ -982,9 +967,7 @@ class CollectionDetailScreen extends ConsumerWidget {
         );
     result.when(
       success: (_) {},
-      failure: (error) => messenger.showSnackBar(
-        SnackBar(content: Text(ErrorMapper.describe(error).message)),
-      ),
+      failure: (error) => messenger.toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
     );
   }
 
@@ -1005,12 +988,8 @@ class CollectionDetailScreen extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final result = await ref.read(libraryActionsProvider).updateCover(collectionId, cover);
     result.when(
-      success: (_) => messenger.showSnackBar(SnackBar(
-        content: Text(cover.isEmpty ? 'Cover removed' : 'Cover updated'),
-      )),
-      failure: (error) => messenger.showSnackBar(
-        SnackBar(content: Text(ErrorMapper.describe(error).message)),
-      ),
+      success: (_) => messenger.toast(cover.isEmpty ? 'Cover removed' : 'Cover updated', tone: ToastTone.success),
+      failure: (error) => messenger.toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
     );
   }
 
@@ -1045,9 +1024,7 @@ class CollectionDetailScreen extends ConsumerWidget {
     final result = await ref.read(libraryActionsProvider).deleteCollection(collectionId);
     result.when(
       success: (_) => router.go(AppRoutes.library),
-      failure: (error) => messenger.showSnackBar(
-        SnackBar(content: Text(ErrorMapper.describe(error).message)),
-      ),
+      failure: (error) => messenger.toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
     );
   }
 }
@@ -1200,9 +1177,7 @@ class _CollectionItemRow extends ConsumerWidget {
                       .removeFromCollection(collectionId, item.confessionId);
                   result.when(
                     success: (_) {},
-                    failure: (error) => messenger.showSnackBar(
-                      SnackBar(content: Text(ErrorMapper.describe(error).message)),
-                    ),
+                    failure: (error) => messenger.toast(ErrorMapper.describe(error).message, tone: ToastTone.error),
                   );
                 },
               ),

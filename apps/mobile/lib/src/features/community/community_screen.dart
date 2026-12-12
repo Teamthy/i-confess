@@ -6,6 +6,7 @@ import '../../core/di/providers.dart';
 import '../../core/error/error_mapper.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
+import '../../core/widgets/toast.dart';
 
 final communityFeedProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final response = await ref.watch(apiClientProvider).getCommunityFeed();
@@ -190,7 +191,7 @@ class _PostCardState extends ConsumerState<_PostCard> {
     result.when(
       success: (_) {
         ref.invalidate(communityFeedProvider);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Author blocked')));
+        ScaffoldMessenger.of(context).toast('Author blocked', tone: ToastTone.success);
       },
       failure: (failure) => setState(() => error = ErrorMapper.describe(failure).message),
     );

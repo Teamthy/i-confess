@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Loads real Roboto before any test runs.
+/// Loads the app's real fonts (and Roboto) before any test runs.
 ///
 /// Golden tests are only worth their maintenance cost if the pixels mean
 /// something, and without a font every glyph renders as a box: the comparison
@@ -16,26 +16,34 @@ import 'package:flutter_test/flutter_test.dart';
 /// golden that depends on it is a golden that breaks on a machine that has a
 /// slightly different SDK.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-  await _loadRoboto();
+  await _loadFonts();
   return testMain();
 }
 
-Future<void> _loadRoboto() async {
+Future<void> _loadFonts() async {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // The design tokens ask for 'Inter' and 'Source Serif 4', neither of which
-  // ships with the app, so on any device the platform substitutes. In the test
-  // environment an unknown family renders as placeholder boxes, which would
-  // make every golden illegible. Registering the committed Roboto under the
-  // names the styles request gives real, reproducible glyphs without bundling
-  // licensed fonts.
-  const families = ['Roboto', 'Inter', 'Source Serif 4'];
-  for (final family in families) {
+  // Inter and Source Serif 4 ship with the app (assets/fonts), so goldens use
+  // the real files. Roboto stays registered for anything that asks for the
+  // platform default.
+  Future<void> load(String family, List<String> files) async {
     final loader = FontLoader(family);
-    for (final weight in const ['Regular', 'Medium', 'Bold']) {
-      final bytes = File('test/fonts/Roboto-$weight.ttf').readAsBytesSync();
+    for (final f in files) {
+      final bytes = File(f).readAsBytesSync();
       loader.addFont(Future.value(ByteData.view(bytes.buffer)));
     }
     await loader.load();
   }
+
+  await load('Roboto', [
+    for (final w in const ['Regular', 'Medium', 'Bold']) 'test/fonts/Roboto-$w.ttf',
+  ]);
+  await load('Inter', [
+    for (final w in const ['Regular', 'Medium', 'SemiBold', 'Bold'])
+      'assets/fonts/Inter-$w.ttf',
+  ]);
+  await load('Source Serif 4', [
+    for (final w in const ['Regular', 'It', 'Semibold'])
+      'assets/fonts/SourceSerif4-$w.ttf',
+  ]);
 }

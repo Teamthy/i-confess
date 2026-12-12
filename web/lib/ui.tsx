@@ -19,7 +19,17 @@ export const useAudio = () => {
   if (!audio) throw new Error("useAudio requires UiProvider");
   return audio;
 };
-const ToastCtx = createContext<(m: string) => void>(() => {});
+/** success, error or info. Left out, the tone is read from the words, so the
+ *  older one-argument calls still get the right icon. */
+export type ToastTone = "success" | "error" | "info";
+const ERROR_WORDS = /\b(couldn't|could not|can't|cannot|failed|fail|blocked|don't match|too large|not available|unavailable|isn't available|error|denied|refused|invalid|expired|needs|verify|try again|went wrong|no longer)\b/i;
+const SUCCESS_WORDS = /\b(saved|copied|updated|deleted|removed|created|added|welcome|downloaded|submitted|enabled|moved|logged out|start|started|queued|confirmed|sent|on its way|unsubscribed|subscribed|paused|loaded|done)\b/i;
+function toneOf(message: string): ToastTone {
+  if (ERROR_WORDS.test(message)) return "error";
+  if (SUCCESS_WORDS.test(message)) return "success";
+  return "info";
+}
+const ToastCtx = createContext<(m: string, tone?: ToastTone) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 const SearchCtx = createContext<() => void>(() => {});
 export const useSearch = () => useContext(SearchCtx);
@@ -32,14 +42,16 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const router = useRouter();
   const player = usePlayer();
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<{ text: string; tone: ToastTone } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mpHidden, setMpHidden] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const toast = (message: string) => {
+  const toast = (message: string, tone?: ToastTone) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToastMsg(message);
-    toastTimer.current = setTimeout(() => setToastMsg(null), 4000);
+    const t = tone || toneOf(message);
+    setToastMsg({ text: message, tone: t });
+    // Errors stay a little longer: they usually ask for something.
+    toastTimer.current = setTimeout(() => setToastMsg(null), t === "error" ? 6000 : 4000);
   };
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
   const api: AudioApi = {
@@ -72,7 +84,13 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
               <button className="icon-btn ghost-dark" onClick={api.stop} aria-label="Stop playback"><Icon n="x" s={14} /></button>
             </div>}
           </div>
-          <div className={"toast" + (toastMsg ? " on" : "")} role="status">{toastMsg}</div>
+          <div className={"toast" + (toastMsg ? " on tone-" + toastMsg.tone : "")} role={toastMsg?.tone === "error" ? "alert" : "status"} aria-live={toastMsg?.tone === "error" ? "assertive" : "polite"}>
+            {toastMsg && <>
+              <span className="toast-ic" aria-hidden="true"><Icon n={toastMsg.tone === "success" ? "check" : toastMsg.tone === "error" ? "info" : "info"} s={14} /></span>
+              <span className="toast-text">{toastMsg.text}</span>
+              <button className="toast-x" type="button" aria-label="Dismiss" onClick={() => setToastMsg(null)}><Icon n="x" s={12} /></button>
+            </>}
+          </div>
           <div className={"search-ovl" + (searchOpen ? " open" : "")} onClick={(e) => e.target === e.currentTarget && setSearchOpen(false)}>
             <SearchPanel close={() => setSearchOpen(false)} />
           </div>

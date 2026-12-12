@@ -6,6 +6,7 @@ import 'package:iconfess_api/iconfess_api.dart';
 import '../../core/di/providers.dart';
 import '../../core/routing/routes.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/toast.dart';
 
 /// The listener's trial right now. Not cached: it moves every day.
 final trialOverviewProvider = FutureProvider<Loadable<TrialOverview>>((ref) {
@@ -43,13 +44,7 @@ class _TrialTodayCardState extends ConsumerState<TrialTodayCard> {
           return;
         }
         if (today.premiumVoiceAvailable == false) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'No Premium voice is ready yet — today uses the standard voice.',
-              ),
-            ),
-          );
+          ScaffoldMessenger.of(context).toast('No Premium voice is ready yet — today uses the standard voice.', tone: ToastTone.info);
         }
         if (today.sessions.length == 1) {
           context.go(AppRoutes.playerWithId(today.sessions.first.sessionId));
@@ -59,7 +54,7 @@ class _TrialTodayCardState extends ConsumerState<TrialTodayCard> {
       },
       failure: (error) =>
           ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(error.message))),
+              .toast(error.message, tone: ToastTone.error),
     );
   }
 

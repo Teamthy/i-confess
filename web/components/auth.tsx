@@ -182,7 +182,7 @@ export default function AuthPage({ kind }: { kind: string }) {
         <form onSubmit={(e) => submit(e, async (fd) => {
           // The API answers every address the same way, registered or not.
           const r = await authFetch("/auth/request-password-reset", { email: String(fd.get("email")).trim() });
-          if (!r.ok && r.status !== 0) { toast(r.message); return; }
+          if (!r.ok && r.status !== 0) { toast(r.message, "error"); return; }
           toast("If that address has an account, a reset link is on its way.");
           router.push("/login");
         })}>
@@ -200,7 +200,7 @@ export default function AuthPage({ kind }: { kind: string }) {
           const token = new URLSearchParams(window.location.search).get("token") || "";
           if (!token) { toast("Open this page from the link in your reset email."); return; }
           const r = await authFetch("/auth/reset-password", { token, password: String(fd.get("p1")) });
-          if (!r.ok) { toast(r.message); return; }
+          if (!r.ok) { toast(r.message, "error"); return; }
           toast("Password updated — sign in with the new one");
           router.push("/login");
         })}>

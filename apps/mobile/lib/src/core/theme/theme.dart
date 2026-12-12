@@ -63,11 +63,14 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      // Inter everywhere a widget does not name a role, so Material defaults
+      // (chips, menus, dialogs) match the token styles instead of Roboto.
+      fontFamily: 'Inter',
       colorScheme: scheme,
       scaffoldBackgroundColor: immersive ? p.playerBackground : p.background,
       canvasColor: p.background,
       dividerColor: p.border,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       textTheme: _textTheme(p),
       appBarTheme: AppBarTheme(
         backgroundColor: immersive ? p.playerBackground : p.background,
@@ -225,13 +228,27 @@ abstract final class AppTheme {
         labelTextStyle: WidgetStatePropertyAll(IConfess.label),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: p.primary),
+      // Toasts are an inverse surface, the same on every screen: floating,
+      // 10pt corners, Inter, the action in the light brand tint.
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: p.surfaceRaised,
-        contentTextStyle: IConfess.bodySm.copyWith(color: p.textPrimary),
+        backgroundColor: p.textPrimary,
+        contentTextStyle: IConfess.bodySm.copyWith(
+          color: p.background,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: brightness == Brightness.light
+            ? IConfess.colorBrand200
+            : IConfess.colorBrand600,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(IConfess.radiusLg),
-          side: BorderSide(color: p.border),
+        elevation: 2,
+        insetPadding: const EdgeInsets.fromLTRB(
+          IConfess.space4,
+          0,
+          IConfess.space4,
+          IConfess.space4,
+        ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(10)),
         ),
       ),
       // Elevation is kept to a hairline. The design language is flat surface,

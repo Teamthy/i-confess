@@ -14,6 +14,7 @@ import 'package:iconfess_api/iconfess_api.dart';
 
 import '../../core/di/providers.dart';
 import '../auth/auth_controller.dart';
+import '../../core/widgets/toast.dart';
 import 'offline_package_store.dart';
 import 'translation_picker.dart';
 
@@ -465,7 +466,7 @@ class _BibleScreenState extends ConsumerState<BibleScreen> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).toast(message, tone: ToastTone.info);
   }
 
   Future<String> _queuePrivateMutation(String entity, Map<String, dynamic> payload) async {

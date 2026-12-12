@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/routing/routes.dart';
+import '../../core/theme/gradients.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/wf.dart';
@@ -161,63 +162,65 @@ class HomeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surfaces = AppSurfaces.of(context);
     return Material(
-      color: surfaces.surface,
+      color: IConfess.colorBrand900,
       borderRadius: BorderRadius.circular(wfRadius),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.go(AppRoutes.confess),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Set aside a few minutes',
-                      style: IConfess.subheading
-                          .copyWith(color: surfaces.textPrimary),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Build a session for the time you have.',
-                      style: IConfess.caption.copyWith(
-                        color: surfaces.textSecondary,
-                        fontSize: 13,
+      child: Ink(
+        decoration: const BoxDecoration(gradient: AppGradients.brand),
+        child: InkWell(
+          onTap: () => context.go(AppRoutes.confess),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Set aside a few minutes',
+                        style: IConfess.subheading
+                            .copyWith(color: IConfess.colorNeutral0),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: IConfess.colorBrand800,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'Start now',
+                      const SizedBox(height: 6),
+                      Text(
+                        'Build a session for the time you have.',
                         style: IConfess.caption.copyWith(
-                          color: IConfess.colorNeutral0,
-                          fontWeight: FontWeight.w700,
+                          color: IConfess.colorBrand100,
+                          fontSize: 13,
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: IConfess.colorNeutral0,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Start now',
+                          style: IConfess.caption.copyWith(
+                            color: IConfess.colorBrand800,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: const SizedBox(
-                  width: 104,
-                  height: 104,
-                  child: WfPhoto(asset: 'assets/images/peace.jpg'),
+                const SizedBox(width: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: const SizedBox(
+                    width: 104,
+                    height: 104,
+                    child: WfPhoto(asset: 'assets/images/peace.jpg'),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

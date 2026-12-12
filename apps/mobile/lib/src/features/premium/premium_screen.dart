@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconfess_api/iconfess_api.dart';
 
+import '../../core/theme/gradients.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
+import '../../core/widgets/toast.dart';
 import 'premium_providers.dart';
 import 'purchase_controller.dart';
 
@@ -29,7 +31,7 @@ class PremiumScreen extends ConsumerWidget {
     ref.listen<PurchaseState>(premiumPurchaseControllerProvider, (_, next) {
       final message = next.error ?? next.message;
       if (message == null) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context).toast(message, tone: ToastTone.info);
       ref.read(premiumPurchaseControllerProvider.notifier).clear();
     });
 
@@ -73,30 +75,46 @@ class PremiumScreen extends ConsumerWidget {
               },
             ),
             const SizedBox(height: IConfess.space5),
-            Text('Unlock the full practice',
-                style: IConfess.heading.copyWith(color: surfaces.textPrimary)),
-            const SizedBox(height: IConfess.space2),
-            Text('Longer sessions, premium voices, offline listening, and your own confessions.',
-                style: IConfess.body.copyWith(color: surfaces.textSecondary)),
-            const SizedBox(height: IConfess.space5),
-            // Entitlements
-            entAsync.when(
-              loading: () => const SizedBox.shrink(),
-              error: (_, _) => const SizedBox.shrink(),
-              data: (loadable) {
-                final ent = loadable.valueOrNull;
-                if (ent == null) return const SizedBox.shrink();
-                return Wrap(
-                  spacing: IConfess.space2,
-                  runSpacing: IConfess.space2,
-                  children: [
-                    _EntChip(label: 'Premium voices', enabled: ent.premiumVoices),
-                    _EntChip(label: 'Premium content', enabled: ent.premiumContent),
-                    _EntChip(label: 'Offline', enabled: ent.offlineDownloads),
-                    _EntChip(label: 'Personal', enabled: ent.personalConfessions),
-                  ],
-                );
-              },
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(IConfess.space5),
+              decoration: BoxDecoration(
+                gradient: AppGradients.brand,
+                borderRadius: BorderRadius.circular(IConfess.radiusMd),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.workspace_premium_rounded,
+                      color: IConfess.colorAccentGold, size: 28),
+                  const SizedBox(height: IConfess.space3),
+                  Text('Unlock the full practice',
+                      style: IConfess.heading.copyWith(color: IConfess.colorNeutral0)),
+                  const SizedBox(height: IConfess.space2),
+                  Text('Longer sessions, premium voices, offline listening, and your own confessions.',
+                      style: IConfess.bodySm.copyWith(color: IConfess.colorBrand100, height: 1.55)),
+                  const SizedBox(height: IConfess.space4),
+                  // Entitlements
+                  entAsync.when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, _) => const SizedBox.shrink(),
+                    data: (loadable) {
+                      final ent = loadable.valueOrNull;
+                      if (ent == null) return const SizedBox.shrink();
+                      return Wrap(
+                        spacing: IConfess.space2,
+                        runSpacing: IConfess.space2,
+                        children: [
+                          _EntChip(label: 'Premium voices', enabled: ent.premiumVoices),
+                          _EntChip(label: 'Premium content', enabled: ent.premiumContent),
+                          _EntChip(label: 'Offline', enabled: ent.offlineDownloads),
+                          _EntChip(label: 'Personal', enabled: ent.personalConfessions),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: IConfess.space5),
             // Plans
@@ -198,10 +216,25 @@ class _EntChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Chip(
-      label: Text(label),
-      avatar: Icon(enabled ? Icons.check_rounded : Icons.close_rounded, size: 16),
-      backgroundColor: enabled ? IConfess.colorBrand50 : null,
+    // Sits on the brand gradient: a quiet translucent pill, white text.
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: IConfess.colorNeutral0.withValues(alpha: enabled ? 0.16 : 0.06),
+        borderRadius: BorderRadius.circular(IConfess.radiusSm),
+        border: Border.all(color: IConfess.colorNeutral0.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(enabled ? Icons.check_rounded : Icons.lock_outline_rounded,
+              size: 14, color: IConfess.colorNeutral0),
+          const SizedBox(width: 6),
+          Text(label,
+              style: IConfess.caption.copyWith(
+                  color: IConfess.colorNeutral0, fontWeight: FontWeight.w600)),
+        ],
+      ),
     );
   }
 }
@@ -218,13 +251,18 @@ class _PlanCard extends ConsumerWidget {
     final id = storeProductIdFor(plan.id, apple: gateway.provider == 'apple');
     final products = ref.watch(storeProductsProvider);
     final product = products.asData?.value[id];
+    // The annual plan carries the gradient; the others stay plain cards.
+    final featured = plan.interval.toLowerCase().startsWith('year');
+    final ink = featured ? IConfess.colorNeutral0 : surfaces.textPrimary;
+    final muted = featured ? IConfess.colorBrand100 : surfaces.textSecondary;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(IConfess.space5),
       decoration: BoxDecoration(
-        color: surfaces.surfaceRaised,
-        borderRadius: BorderRadius.circular(IConfess.radiusLg),
-        border: Border.all(color: IConfess.colorBrand200),
+        color: featured ? null : surfaces.surfaceRaised,
+        gradient: featured ? AppGradients.premium : null,
+        borderRadius: BorderRadius.circular(IConfess.radiusMd),
+        border: featured ? null : Border.all(color: surfaces.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,13 +271,13 @@ class _PlanCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(plan.name.isNotEmpty ? plan.name : plan.id,
-                    style: IConfess.subheading.copyWith(color: surfaces.textPrimary)),
+                    style: IConfess.subheading.copyWith(color: ink)),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: IConfess.space2, vertical: IConfess.space1),
                 decoration: BoxDecoration(
                   color: IConfess.colorAccentGold,
-                  borderRadius: BorderRadius.circular(IConfess.radiusFull),
+                  borderRadius: BorderRadius.circular(IConfess.radiusSm),
                 ),
                 child: Text(plan.interval.toUpperCase(),
                     style: IConfess.label.copyWith(color: IConfess.colorNeutral950)),
@@ -247,11 +285,13 @@ class _PlanCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: IConfess.space2),
-          Text(plan.description, style: IConfess.bodySm.copyWith(color: surfaces.textSecondary)),
+          Text(plan.description, style: IConfess.bodySm.copyWith(color: muted)),
           const SizedBox(height: IConfess.space3),
           Text(product?.price ?? (products.isLoading
               ? 'Loading store price…' : 'Unavailable in this store'),
-              style: IConfess.subheading.copyWith(color: surfaces.textPrimary)),
+              style: product == null
+                  ? IConfess.bodySm.copyWith(color: muted)
+                  : IConfess.metric.copyWith(color: ink, fontSize: 24)),
           const SizedBox(height: IConfess.space3),
           if (plan.features.isNotEmpty)
             Column(
@@ -262,9 +302,9 @@ class _PlanCard extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: IConfess.space1),
                     child: Row(
                       children: [
-                        const Icon(Icons.check_rounded, size: 16, color: IConfess.colorBrand600),
+                        Icon(Icons.check_rounded, size: 16, color: featured ? IConfess.colorBrand100 : Theme.of(context).colorScheme.primary),
                         const SizedBox(width: IConfess.space2),
-                        Expanded(child: Text(f, style: IConfess.bodySm.copyWith(color: surfaces.textPrimary))),
+                        Expanded(child: Text(f, style: IConfess.bodySm.copyWith(color: ink))),
                       ],
                     ),
                   ),
@@ -272,6 +312,12 @@ class _PlanCard extends ConsumerWidget {
             ),
           const SizedBox(height: IConfess.space4),
           FilledButton(
+            style: featured
+                ? FilledButton.styleFrom(
+                    backgroundColor: IConfess.colorNeutral0,
+                    foregroundColor: IConfess.colorBrand800,
+                  )
+                : null,
             // Disabled while the store is deciding: two taps on a slow
             // connection is how a user ends up buying twice.
             onPressed: purchase.busy || product == null
@@ -289,7 +335,7 @@ class _PlanCard extends ConsumerWidget {
           Text(
             'Payment is taken by the App Store or Google Play. Premium is activated '
             'by our server once the store confirms the purchase.',
-            style: IConfess.caption.copyWith(color: surfaces.textSecondary),
+            style: IConfess.caption.copyWith(color: muted),
           ),
         ],
       ),

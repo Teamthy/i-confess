@@ -8,6 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
 import 'templates_providers.dart';
 import '../../core/di/providers.dart';
+import '../../core/widgets/toast.dart';
 
 /// Templates list: saved shapes.
 class TemplatesScreen extends ConsumerWidget {
@@ -130,9 +131,7 @@ class TemplateDetailScreen extends ConsumerWidget {
                   final result = await ref.read(templateRepositoryProvider).startTemplate(t.id);
                   result.when(
                     success: (session) => context.go(AppRoutes.player),
-                    failure: (e) => ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to start: $e')),
-                    ),
+                    failure: (e) => ScaffoldMessenger.of(context).toast('Failed to start: $e', tone: ToastTone.error),
                   );
                 },
                 icon: const Icon(Icons.play_arrow_rounded),

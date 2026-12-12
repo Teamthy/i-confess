@@ -10,6 +10,7 @@ import '../../core/widgets/screen.dart';
 import 'settings_providers.dart';
 import '../../core/di/providers.dart';
 import '../../core/push/push_registration.dart';
+import '../../core/widgets/toast.dart';
 
 /// Settings: preferences, notifications, devices, export, deletion, interests.
 class SettingsScreen extends ConsumerWidget {
@@ -77,13 +78,11 @@ class SettingsScreen extends ConsumerWidget {
               try {
                 final json = await ref.read(apiClientProvider).getMeExport();
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Export ready: ${json['url'] ?? 'check email'}')),
-                  );
+                  ScaffoldMessenger.of(context).toast('Export ready: ${json['url'] ?? 'check email'}', tone: ToastTone.info);
                 }
               } catch (e) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                  ScaffoldMessenger.of(context).toast('Failed: $e', tone: ToastTone.error);
                 }
               }
             },
@@ -225,9 +224,7 @@ class _InterestsScreenState extends ConsumerState<InterestsScreen> {
                     success: (_) {
                       if (mounted) context.pop();
                     },
-                    failure: (e) => ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed: $e')),
-                    ),
+                    failure: (e) => ScaffoldMessenger.of(context).toast('Failed: $e', tone: ToastTone.error),
                   );
                 },
                 child: const Text('Save interests'),
@@ -264,9 +261,7 @@ class NotificationsScreen extends ConsumerWidget {
                   try {
                     if (v && await ref.read(pushRegistrarProvider).enable() == null) {
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('Reminders were not enabled. Check notification permission in Settings and try again.'),
-                        ));
+                        ScaffoldMessenger.of(context).toast('Reminders were not enabled. Check notification permission in Settings and try again.', tone: ToastTone.info);
                       }
                       return;
                     }
@@ -275,9 +270,7 @@ class NotificationsScreen extends ConsumerWidget {
                     ref.invalidate(devicesProvider);
                   } catch (_) {
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text('Could not save reminder settings. Please try again.'),
-                      ));
+                      ScaffoldMessenger.of(context).toast('Could not save reminder settings. Please try again.', tone: ToastTone.error);
                     }
                   }
                 },
@@ -385,7 +378,7 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> {
                       if (mounted) context.go(AppRoutes.welcome);
                     } catch (e) {
                       if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                        ScaffoldMessenger.of(context).toast('Failed: $e', tone: ToastTone.error);
                       }
                     } finally {
                       setState(() => _deleting = false);
@@ -433,7 +426,7 @@ class _EnableDeviceRemindersTileState extends ConsumerState<EnableDeviceReminder
       } finally {
         if (mounted) {
           setState(() => _busy = false);
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+          ScaffoldMessenger.of(context).toast(message, tone: ToastTone.info);
         }
       }
     },

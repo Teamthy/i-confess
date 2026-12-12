@@ -7,6 +7,7 @@ import '../../core/error/error_mapper.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
 import '../moderation/moderation_providers.dart';
+import '../../core/widgets/toast.dart';
 
 /// Listener-owned block boundaries and appeals. A block changes only what the
 /// listener is served; it is not a moderation penalty against the other person.
@@ -345,4 +346,4 @@ String _appealStatus(String status) => switch (status) {
     };
 
 void _message(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).toast(text, tone: ToastTone.info);

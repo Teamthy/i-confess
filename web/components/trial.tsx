@@ -50,7 +50,7 @@ export function TrialCard({ compact }: { compact?: boolean }) {
     setBusy(true);
     const r = await appApi<{ state: TrialState }>("/subscriptions/trial", { token: auth.token, method: "POST", idempotencyKey: newIdempotencyKey() });
     setBusy(false);
-    if (!r.ok) { toast(r.message); return; }
+    if (!r.ok) { toast(r.message, "error"); return; }
     mutate((s) => { if (s.user) s.user.plan = "trial"; });
     track("trial_started");
     toast("Your seven days start today");

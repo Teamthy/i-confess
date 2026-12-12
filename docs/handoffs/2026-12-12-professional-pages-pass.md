@@ -47,6 +47,25 @@ and give "The I CONFESS app — carry the practice with you" section a real mobi
   committed); Material icons render as boxes in that harness, which is expected.
 - Not checked: real iOS/Android devices, dark theme screenshots of the new web layer (rules were written for it).
 
+## Follow-up in the same session (fonts, gradients, toasts)
+
+- **Mobile font**: Inter (400/500/600/700) and Source Serif 4 (400, italic, 600) are bundled in
+  `apps/mobile/assets/fonts/` with their OFL licences, declared in `pubspec.yaml`; `ThemeData.fontFamily` is
+  Inter, so the app no longer falls back to Roboto. Tests load both through `test/flutter_test_config.dart`.
+  Ripple is `InkRipple` instead of the sparkle.
+- **Mobile gradients** (owner asked for gradients on mobile only): `core/theme/gradients.dart` (`AppGradients.brand`,
+  `.premium`, navy only). Used on the home banner, the Premium header card and the yearly plan card. Premium price
+  line shows a small muted "Loading store price…" instead of the big metric style; feature checks use the theme
+  primary so they show in dark mode.
+- **Toasts**: mobile `core/widgets/toast.dart` (`ToastTone` success/error/info, `messenger.toast(...)`, which
+  replaces the current snackbar instead of queueing); 30 call sites moved. `me_screen.dart` left alone (PR 134).
+  Snackbar theme is an inverse navy surface, floating, 10px corners. Web `lib/ui.tsx` toast takes a tone
+  (`toast(msg, "error")`), guesses one from the wording when none is given, shows an icon and a dismiss button,
+  errors stay 6s; styles at the end of `refine.css`. `components/app.tsx` not edited (PR 132) and relies on the guess.
+- Verified: web toast on the phone layout (screenshot `ui-redesign/round7/web-toast-phone.png`), tsc clean,
+  eslint 0 errors; `flutter analyze` 0 errors/warnings, `flutter test` 254 pass, welcome golden regenerated for
+  Inter; banner, toasts and Premium (light/dark) rendered through a throwaway widget test (`mobile-*.png` in round7).
+
 ## Open items
 
 - `web/lib/card-shapes.ts` and the `CardShapeDefs` SVG defs are now unused by category cards; safe to delete in a cleanup.
