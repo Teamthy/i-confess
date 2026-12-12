@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -323,6 +324,8 @@ func (h *Handler) adminListUsers(w http.ResponseWriter, r *http.Request) {
 
 	users, err := h.rbac.ListUsersWithRoles(r.Context(), search, limit, offset)
 	if err != nil {
+		// Logged so a 500 here (seen once, not reproduced) can be diagnosed.
+		log.Printf("admin: list users failed: %v", err)
 		httpx.WriteError(w, http.StatusInternalServerError, "failed to load users")
 		return
 	}

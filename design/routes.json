@@ -372,6 +372,13 @@
   },
   {
     "method": "GET",
+    "path": "/admin/me",
+    "auth": "user",
+    "summary": "Who is signed in, their admin roles, and why admin access would be refused",
+    "tag": "admin-ops"
+  },
+  {
+    "method": "GET",
     "path": "/admin/metrics",
     "auth": "admin",
     "summary": "Security event counters",
@@ -418,6 +425,27 @@
     "auth": "support_admin,moderator,content_admin",
     "summary": "Review a user confession (approved|rejected)",
     "tag": "admin-content"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/ops/flags",
+    "auth": "auditor",
+    "summary": "Feature flags with the value each instance is serving",
+    "tag": "admin-ops"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/ops/flags/{key}",
+    "auth": "admin",
+    "summary": "Save a feature flag (super admin, audited; applies on restart)",
+    "tag": "admin-ops"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/ops/overview",
+    "auth": "auditor",
+    "summary": "DevOps overview: build, dependencies, queue, recent errors, latency, rate limits, flags",
+    "tag": "admin-ops"
   },
   {
     "method": "GET",
@@ -2605,6 +2633,13 @@
   },
   {
     "method": "GET",
+    "path": "/v1/admin/me",
+    "auth": "user",
+    "summary": "Who is signed in, their admin roles, and why admin access would be refused",
+    "tag": "admin-ops"
+  },
+  {
+    "method": "GET",
     "path": "/v1/admin/metrics",
     "auth": "admin",
     "summary": "Security event counters",
@@ -2651,6 +2686,27 @@
     "auth": "support_admin,moderator,content_admin",
     "summary": "Review a user confession (approved|rejected)",
     "tag": "admin-content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ops/flags",
+    "auth": "auditor",
+    "summary": "Feature flags with the value each instance is serving",
+    "tag": "admin-ops"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/ops/flags/{key}",
+    "auth": "admin",
+    "summary": "Save a feature flag (super admin, audited; applies on restart)",
+    "tag": "admin-ops"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ops/overview",
+    "auth": "auditor",
+    "summary": "DevOps overview: build, dependencies, queue, recent errors, latency, rate limits, flags",
+    "tag": "admin-ops"
   },
   {
     "method": "GET",

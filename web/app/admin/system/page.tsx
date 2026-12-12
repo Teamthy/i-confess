@@ -1,12 +1,6 @@
-import { AdminGate } from "@/components/admin";
-import { SystemHealthConsole } from "@/components/super-admin";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "System" };
-
+// Folded into /admin/ops when the console was reorganised; kept so old links work.
 export default function Page() {
-  return (
-    <AdminGate>
-      <SystemHealthConsole />
-    </AdminGate>
-  );
+  redirect("/admin/ops");
 }

@@ -706,9 +706,13 @@ func (h *Handler) Routes() http.Handler {
 	h.registerVoiceIntakeRoutes(mux, authed, voiceMgr, audioMgr)
 	h.registerVoiceOpsRoutes(mux)
 	h.registerVoiceFeederRoutes(mux)
+	h.registerAdminConsoleRoutes(mux)
 
 	if h.latency == nil {
 		h.latency = NewRequestLatency()
 	}
-	return RequestIDMiddleware(tracing.Middleware(SecurityHeadersMiddleware(logRequests(mux, h.latency), h.isProd, h.corsOrigins)))
+	if h.recentErrors == nil {
+		h.recentErrors = newErrorRing(50)
+	}
+	return RequestIDMiddleware(tracing.Middleware(SecurityHeadersMiddleware(logRequests(mux, h.latency, h.recentErrors), h.isProd, h.corsOrigins)))
 }

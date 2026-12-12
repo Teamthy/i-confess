@@ -94,9 +94,9 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// A fresh registration has no second factor enrolled, so the session is
-	// MFA-verified by default (there is no factor to satisfy).
-	h.issueToken(w, r, u, true)
+	// A fresh registration has no second factor enrolled, so no factor was
+	// satisfied. That only matters for admin routes (see issueToken).
+	h.issueToken(w, r, u, false)
 }
 
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
@@ -200,8 +200,8 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The password check passed and, if a second factor is enrolled, it was
-	// satisfied above. Issue an MFA-verified session.
-	h.issueToken(w, r, u, true)
+	// satisfied above.
+	h.issueToken(w, r, u, mErr == nil && enrolment.Enabled)
 }
 
 // issueToken opens a server-side session and returns an access token bound to
@@ -210,8 +210,15 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 //
 // mfaVerified records whether the session passed a second factor. Privileged
 // routes refuse sessions that are not mfa_verified.
-func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.User, mfaVerified bool) {
+//
+// factorSatisfied is true only when the caller checked an enrolled second
+// factor. When admin MFA is required (production default), that is the only
+// way to get an MFA-verified session, so an admin who never enrolled cannot
+// reach admin routes until they do. When it is not required, an account with
+// nothing enrolled is treated as verified, which is the development default.
+func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.User, factorSatisfied bool) {
 	role, _ := h.users.AdminRole(r.Context(), u.ID)
+	mfaVerified := factorSatisfied || !h.adminMFARequired
 
 	ttl, err := time.ParseDuration(h.cfg.TokenTTL)
 	if err != nil {
@@ -229,10 +236,17 @@ func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.U
 		httpx.WriteError(w, http.StatusInternalServerError, "failed to issue token")
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"token": tok,
-		"user":  u,
-	})
+	out := map[string]any{
+		"token":        tok,
+		"user":         u,
+		"mfa_verified": mfaVerified,
+	}
+	// Tell the client up front that this admin's session will be refused by
+	// every admin route, so it can send them to enrolment instead of a 403.
+	if role != "" && !mfaVerified {
+		out["mfa_enrolment_required"] = true
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 // trustedProxyHops is how many reverse proxies in front of the service append

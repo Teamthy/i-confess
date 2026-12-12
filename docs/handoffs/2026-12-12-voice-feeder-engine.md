@@ -87,3 +87,13 @@ The owner asked for a rigid "minister feeder engine" in the admin console. It sh
 ## Picking it up
 
 On staging with a real intake worker, upload a sermon and watch `/admin/feeder` Digestion. Then lock a profile and feed 3 catalogue confessions. Check the stage timings and the pacing baseline against real renders.
+
+## Update: merged main (PRs #129, #130)
+
+- Merged origin/main into the branch (no rebase, no force-push). Conflicts resolved: router.go keeps both
+  `registerVoiceFeederRoutes` and `registerAdminConsoleRoutes`; admin layout now uses main's `AdminShell`;
+  `/admin/feeder` keeps the real feeder page and the `slot` placeholder entry was dropped from `web/lib/admin-nav.ts`;
+  `contracts/openapi.json` and `design/routes.json` regenerated.
+- Re-ran: `go vet`, `go test -race ./...` (all ok), golangci-lint (0 issues), gofmt, web typecheck/eslint/build,
+  design generate --check, test_design, test_ia. All passed.
+- PR #132 (subscriptions) also adds migration 0040; it will renumber after this PR merges.

@@ -1,0 +1,146 @@
+/* The admin console's section registry.
+ *
+ * One list drives the sidebar, the overview's "your sections" tiles and the
+ * placeholder pages for engines that are still being built. Adding a section
+ * is one entry here plus a page under app/admin/<path>/page.tsx.
+ *
+ * `roles` mirrors the server's route levels so people only see what they can
+ * open. It is a courtesy, not a boundary: the API re-checks every request,
+ * and super_admin is admitted everywhere (as on the server).
+ *
+ * Extension slots: an entry with `slot` set renders <AdminSlot id=…/> until
+ * its engine lands. The engine's work replaces that page's body and deletes
+ * the `slot` field; the nav entry, path and roles stay put, so links and
+ * bookmarks do not move. */
+
+export type AdminRole =
+  | "super_admin"
+  | "content_admin"
+  | "bible_admin"
+  | "theological_reviewer"
+  | "audio_producer"
+  | "voice_manager"
+  | "ml_engineer"
+  | "support_admin"
+  | "moderator"
+  | "analytics_admin"
+  | "auditor";
+
+export type AdminSection = {
+  href: string;
+  label: string;
+  icon: string;
+  /** One line under the label on the overview tile. */
+  blurb: string;
+  /** Roles (besides super_admin) that can open it. Empty = super admin only. */
+  roles: AdminRole[];
+  /** Set while the engine behind this section is still being built. */
+  slot?: { engine: string; plan: string[] };
+};
+
+export type AdminGroup = { label: string; sections: AdminSection[] };
+
+const VOICE_TEAM: AdminRole[] = ["audio_producer", "voice_manager", "ml_engineer", "auditor"];
+const CONTENT_TEAM: AdminRole[] = ["content_admin", "bible_admin", "theological_reviewer"];
+
+export const ADMIN_NAV: AdminGroup[] = [
+  {
+    label: "Overview",
+    sections: [
+      { href: "/admin", label: "Overview", icon: "grid", blurb: "Totals and what needs attention", roles: [...CONTENT_TEAM, ...VOICE_TEAM, "support_admin", "moderator", "analytics_admin"] },
+    ],
+  },
+  {
+    label: "Content",
+    sections: [
+      { href: "/admin/content", label: "Confessions", icon: "book", blurb: "Categories, drafts, publishing", roles: CONTENT_TEAM },
+      { href: "/admin/moderation", label: "Moderation", icon: "eye", blurb: "Reports, appeals, community posts", roles: ["support_admin", "moderator", "content_admin"] },
+      { href: "/admin/bible", label: "Bible", icon: "book", blurb: "Translations, rights, plans, verse of the day", roles: ["content_admin", "bible_admin"] },
+    ],
+  },
+  {
+    label: "Voice",
+    sections: [
+      { href: "/admin/voices", label: "Minister voices", icon: "mic", blurb: "Rights, recordings, datasets, models", roles: VOICE_TEAM },
+      {
+        href: "/admin/feeder",
+        label: "Feeder engine",
+        icon: "wave",
+        blurb: "Voice digestion and script generation pipeline",
+        roles: VOICE_TEAM,
+      },
+      { href: "/admin/audio", label: "Audio renders", icon: "headphones", blurb: "Generation jobs and render QA", roles: ["audio_producer", "voice_manager"] },
+    ],
+  },
+  {
+    label: "People",
+    sections: [
+      { href: "/admin/users", label: "Users", icon: "user", blurb: "Search, roles, sessions, suspend", roles: ["support_admin"] },
+      { href: "/admin/rbac", label: "Roles", icon: "lock", blurb: "Role definitions and permissions", roles: [] },
+      { href: "/admin/support", label: "Support", icon: "msg", blurb: "Impersonate for support (audited)", roles: [] },
+      { href: "/admin/erase", label: "Erase account", icon: "shield", blurb: "Immediate erasure", roles: [] },
+    ],
+  },
+  {
+    label: "Business",
+    sections: [
+      {
+        href: "/admin/subscriptions",
+        label: "Subscriptions",
+        icon: "card",
+        blurb: "Subscribers, renewals, store events",
+        roles: ["analytics_admin", "support_admin"],
+        slot: {
+          engine: "Subscription engine",
+          plan: [
+            "Active subscribers by plan and store, trials and renewals",
+            "Store notification log (Apple, Google) with replay",
+            "Grant or revoke a plan for one account, audited",
+          ],
+        },
+      },
+      { href: "/admin/pricing", label: "Plans & pricing", icon: "star", blurb: "Plan prices and features", roles: [] },
+    ],
+  },
+  {
+    label: "DevOps",
+    sections: [
+      { href: "/admin/ops", label: "Service status", icon: "chart", blurb: "Build, dependencies, errors, latency", roles: ["auditor"] },
+      { href: "/admin/queue", label: "Job queue", icon: "layers", blurb: "Queued, failed and parked jobs", roles: [] },
+      { href: "/admin/ops/flags", label: "Feature flags", icon: "sliders", blurb: "What each instance is serving", roles: ["auditor"] },
+      { href: "/admin/ops/limits", label: "Rate limits", icon: "clock", blurb: "Limits and their backend", roles: ["auditor"] },
+      { href: "/admin/security", label: "Security", icon: "shield", blurb: "Sign-in failures, events", roles: [] },
+      { href: "/admin/audit", label: "Audit log", icon: "bell", blurb: "Every privileged action", roles: [] },
+    ],
+  },
+];
+
+export const ALL_SECTIONS: AdminSection[] = ADMIN_NAV.flatMap((g) => g.sections);
+
+/** Can this role open the section? super_admin opens everything. */
+export function canOpen(section: AdminSection, role: string | undefined | null): boolean {
+  if (!role) return false;
+  if (role === "super_admin") return true;
+  return (section.roles as string[]).includes(role);
+}
+
+export function sectionFor(path: string): AdminSection | undefined {
+  // Longest match wins, so /admin/ops/flags beats /admin/ops beats /admin.
+  return [...ALL_SECTIONS]
+    .sort((a, b) => b.href.length - a.href.length)
+    .find((s) => path === s.href || (s.href !== "/admin" && path.startsWith(s.href + "/")));
+}
+
+export const ROLE_LABELS: Record<string, string> = {
+  super_admin: "Super admin",
+  content_admin: "Content admin",
+  bible_admin: "Bible admin",
+  theological_reviewer: "Theological reviewer",
+  audio_producer: "Audio producer",
+  voice_manager: "Voice manager",
+  ml_engineer: "ML engineer",
+  support_admin: "Support admin",
+  moderator: "Moderator",
+  analytics_admin: "Analytics admin",
+  auditor: "Auditor",
+};
