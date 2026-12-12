@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"crypto/tls"
-	"github.com/Teamthy/i-confess/internal/mediaupload"
 	"log"
 	"net"
 	"net/http"
@@ -13,6 +12,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/Teamthy/i-confess/internal/mediaupload"
 
 	"github.com/Teamthy/i-confess/internal/ai"
 	"github.com/Teamthy/i-confess/internal/api"

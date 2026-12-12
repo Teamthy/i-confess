@@ -1,8 +1,9 @@
 package api
 
 import (
-	"github.com/Teamthy/i-confess/internal/storage"
 	"net/http"
+
+	"github.com/Teamthy/i-confess/internal/storage"
 
 	"github.com/Teamthy/i-confess/internal/auth"
 	"github.com/Teamthy/i-confess/internal/ratelimit"

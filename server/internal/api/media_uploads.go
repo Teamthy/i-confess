@@ -366,7 +366,7 @@ func (h *Handler) adminGetUpload(w http.ResponseWriter, r *http.Request) {
 
 // mediaView adds the derivative roles (keys stay server-side).
 func (h *Handler) mediaView(up *store.MediaUpload) map[string]any {
-	roles := []string{}
+	roles := make([]string, 0, len(up.Derivatives))
 	for _, d := range up.Derivatives {
 		roles = append(roles, d.Role)
 	}

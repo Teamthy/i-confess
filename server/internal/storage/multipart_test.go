@@ -45,7 +45,7 @@ func TestLocalMultipartRoundTrip(t *testing.T) {
 	}
 	h := l.UploadHandler()
 	chunks := [][]byte{bytes.Repeat([]byte("a"), 1000), bytes.Repeat([]byte("b"), 10)}
-	var parts []CompletedPart
+	parts := make([]CompletedPart, 0, 2)
 	// Send the parts out of order: storage must join them by number.
 	for _, n := range []int{2, 1} {
 		u, err := l.PresignUploadPart(ctx, key, id, n, time.Minute)

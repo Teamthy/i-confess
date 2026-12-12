@@ -2,11 +2,12 @@ package api
 
 import (
 	"context"
-	"github.com/Teamthy/i-confess/internal/mediaupload"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Teamthy/i-confess/internal/mediaupload"
 
 	"github.com/Teamthy/i-confess/internal/db"
 
