@@ -50,7 +50,7 @@ remaining code and doc items and turns the rest into an owner checklist.
 
 ## Open items
 
-- Custom admin roles (audit item 12) left to the auth thread, which owns roles.
+- Custom admin roles (audit item 12) were fixed by the auth thread in PR 163.
 - Migration 0046 applies on Render's next boot (`DB_SCHEMA_MODE=migrate`); check the Supabase
   security advisor afterwards.
 - Legal text is a draft. Do not treat it as reviewed.

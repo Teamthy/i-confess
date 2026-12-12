@@ -32,7 +32,7 @@ on Supabase, Redis on Upstash, web on Vercel. See [RENDER.md](RENDER.md) and [SU
 | 9 | No branch protection on `main` | Owner: Settings › Branches, require the CI checks |
 | 10 | Web "Delete account" led to an Export-only page | **Fixed 12 Dec** (`web/components/delete-account.tsx`, uses `/me/deletion`) |
 | 11 | No CSP; token in localStorage; lint skipped in builds | **CSP + HSTS added, lint runs in `next build` (12 Dec).** httpOnly-cookie sessions remain a follow-up for the auth thread |
-| 12 | Custom admin roles grant nothing; routes check role names, not permissions | Auth thread |
+| 12 | Custom admin roles grant nothing; routes check role names, not permissions | **Fixed in PR 163** (custom roles grant their configured permissions) |
 | 13 | No admin has 2FA enrolled on the live service; no QR code | QR setup, recovery codes and trusted devices landed in PR 159. Each admin still enrols once on the live service |
 | 14 | No backups or recovery runbook for Supabase/Render | Open. [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md) now names the gap; owner picks a paid plan or a scheduled `pg_dump` |
 | 15 | G-24: runtime role owns the schema (`DB_SCHEMA_MODE=migrate`) | Open ([MIGRATION-ROLE-SEPARATION.md](MIGRATION-ROLE-SEPARATION.md)) |
