@@ -38,7 +38,7 @@ an unrelated app and was not touched).
 
 ## Open items
 
-- Migrations after 0040 (e.g. 0041 from PR #132) are not applied on Supabase.
+- 0041 (billing_checkouts, PR #132) applied on Supabase after the handoff was first written (129 tables, 165 FKs, owned by iconfess_app). Migrations after 0041 are not applied.
 - Redis is still needed (Supabase has none): e.g. Upstash with `REDIS_TLS=true`.
 - `make bible-load` must run from a machine that reaches Supabase, ebible.org
   and raw.githubusercontent.com.
@@ -49,5 +49,5 @@ an unrelated app and was not touched).
 ## Picking it up
 
 Apply pending migrations with `--migrate` using the session pooler URL, or with
-`make migrate-sql AFTER=0040 ROLE=iconfess_app SEARCH_PATH=iconfess` and paste
+`make migrate-sql AFTER=0041 ROLE=iconfess_app SEARCH_PATH=iconfess` and paste
 the output into the Supabase SQL editor.
