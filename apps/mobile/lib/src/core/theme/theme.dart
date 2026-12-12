@@ -106,7 +106,11 @@ abstract final class AppTheme {
         ),
         border: _inputBorder(p.border),
         enabledBorder: _inputBorder(p.border),
-        focusedBorder: _inputBorder(p.primary, width: 1.5),
+        // Light mode focuses in the brand's electric blue, as the web does; on dark
+        // surfaces electric falls under 3:1, so the lighter primary is used.
+        focusedBorder: _inputBorder(
+            brightness == Brightness.light ? IConfess.colorSecondaryElectric : p.primary,
+            width: 1.5),
         errorBorder: _inputBorder(p.danger),
         hintStyle: IConfess.bodySm.copyWith(color: p.textSecondary),
       ),

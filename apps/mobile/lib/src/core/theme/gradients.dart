@@ -4,27 +4,29 @@ import 'tokens.dart';
 
 /// The two brand gradients the app uses, and nowhere else.
 ///
-/// Both stay inside the navy ramp, run corner to corner, and are used only on
+/// Both use only the owner's brand palette (navy ramp plus the secondary
+/// ink, cobalt and ultramarine), run corner to corner, and are used only on
 /// surfaces that should feel premium or invite an action: the home banner, the
 /// paywall header and the annual plan. No glows, no rainbow stops, no
 /// gradients on text or icons.
 abstract final class AppGradients {
-  /// Deep navy to brand navy. Home banner and paywall header.
+  /// Ink through royal navy to cobalt. Home banner and paywall header. The dark
+  /// end sits behind the text so white copy keeps its contrast.
   static const LinearGradient brand = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      IConfess.colorBrand900,
+      IConfess.colorSecondaryInk,
       IConfess.colorBrand700,
-      IConfess.colorBrand500,
+      IConfess.colorSecondaryCobalt,
     ],
     stops: [0, 0.55, 1],
   );
 
-  /// A quieter navy for cards that sit beside the brand gradient.
+  /// Deep navy to ultramarine, for the annual plan card beside the brand gradient.
   static const LinearGradient premium = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [IConfess.colorBrand800, IConfess.colorBrand600],
+    colors: [IConfess.colorBrand800, IConfess.colorSecondaryUltramarine],
   );
 }
