@@ -1,0 +1,75 @@
+# Render Blueprint: the I CONFESS Go API as a login-and-browse PREVIEW.
+#
+# What this runs: the Go API (server/Dockerfile) as ENV=staging with
+# STAGING_PREVIEW=true, a Render Key Value instance for rate limits and cache
+# invalidation, and the Supabase database. Audio storage and email are not set
+# up yet, so media is local and ephemeral and email uses the log sender
+# (verification and reset links appear in this service's private logs).
+# Production refuses STAGING_PREVIEW; see docs/RENDER.md for the move to the
+# full setup (R2 media, Postmark email, a real billing verifier).
+#
+# Secrets are never in this file: `sync: false` values are entered in the
+# Render dashboard, and generateValue makes Render create them.
+services:
+  - type: web
+    name: iconfess-api
+    runtime: docker
+    region: frankfurt # closest Render region to the Supabase project (London)
+    plan: free # sleeps after 15 idle minutes; first request then takes ~1 min
+    branch: main
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /health/live
+    buildFilter:
+      paths:
+        - server/**
+        - render.yaml
+    envVars:
+      - key: ENV
+        value: staging
+      - key: STAGING_PREVIEW
+        value: "true"
+      - key: PORT
+        value: "8080"
+      # Supabase session pooler as iconfess_app (port 5432, sslmode=require).
+      # Never the transaction pooler on 6543: the server refuses it.
+      - key: DATABASE_URL
+        sync: false
+      # Migrations run at boot as iconfess_app, which owns schema iconfess.
+      - key: DB_SCHEMA_MODE
+        value: migrate
+      - key: DB_MAX_OPEN_CONNS
+        value: "8"
+      - key: DB_MAX_IDLE_CONNS
+        value: "4"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AUDIO_SIGN_SECRET
+        generateValue: true
+      # The web site's origin (the Vercel URL): email links point at its
+      # /verify-email and /reset-password pages. Must be https.
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: REDIS_ADDR
+        fromService:
+          type: keyvalue
+          name: iconfess-redis
+          property: hostport
+      - key: STORAGE_PROVIDER
+        value: local
+      - key: MEDIA_DIR
+        value: /app/data/media
+      - key: EMAIL_PROVIDER
+        value: log
+      - key: BILLING_VERIFIER
+        value: disabled
+      # Render's edge appends one X-Forwarded-For hop in front of the API.
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+
+  - type: keyvalue
+    name: iconfess-redis
+    region: frankfurt
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: [] # private network only
