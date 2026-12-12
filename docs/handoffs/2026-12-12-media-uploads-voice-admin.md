@@ -1,6 +1,6 @@
 # Handoff — media upload system + Voice Studio restyle
 
-**Date:** 2026-12-12 · **Branch:** `claude/project-thread-rzvf81` · **PR:** see branch PR
+**Date:** 2026-12-12 · **Branch:** `claude/project-thread-rzvf81` · **PR:** https://github.com/Teamthy/i-confess/pull/164
 
 ## Goal
 
@@ -41,6 +41,7 @@ delivery, R2 behind a config switch, wired into Voice Studio intake and the feed
   rights PDF filed with SHA, sermon.mp4 uploaded → recording created → feeder run held
   ("no intake worker"); /admin/media WAV upload → probe + loudnorm AAC copy → ready;
   fake WAV rejected; content_admin refused voice uploads. Screens: project files `media-uploads/`.
+- CI golangci-lint flagged goimports grouping (3 files) and two prealloc hints; fixed in a follow-up commit.
 - **Not run:** golangci-lint (local binary built with Go 1.25, can't load 1.26 config; CI runs it),
   `next build`, real R2 (no bucket/credentials), Render/Vercel.
 
