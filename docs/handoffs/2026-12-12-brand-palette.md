@@ -97,3 +97,16 @@ The owner sent the official palette as two images: five primary swatches and fou
 - **Width:** `.app-main` and `.ap-page` no longer have a max-width. The grids use auto-fill, so wide screens add columns instead of leaving space on the right.
 - **Admin:** nav items get a native `title` tooltip with the label and blurb. There are no other admin changes.
 - **Checks:** tsc clean, eslint 0 errors, design and IA checks passed. Screenshots at 1440 and 1910 px are in `ui-redesign/round11-sidebar/`. Mobile was not changed, because its tab bar already shows labels. Touch devices get no hover tooltips, so the expanded sidebar (with labels) is the touch path.
+
+## Mobile responsive pass (after PR 157)
+
+- **Owner report:** a Chrome devtools Pixel 9 Pro (427 px) screenshot with the home hero cut off, captioned "its not mobile responsive yet".
+- **What I could reproduce:** at 427 px, the local dev and production builds render the page correctly. In the owner's screenshot every element is uniformly about 2x larger, which fits a zoomed-in view, for example from a double tap. I couldn't reach the live site from here to confirm.
+- **Fixes, in `refine.css` under "Mobile responsive pass":**
+  - `touch-action: manipulation` stops accidental double-tap zoom. Pinch zoom still works.
+  - Text size adjust is fixed at 100%.
+  - Long words in text break instead of widening the page. Media is capped at 100% width.
+  - The app section (`.app-show-in`) overflowed at 320 px. Fixed with `minmax(0,1fr)`.
+  - Hero stats now sit in 3 columns, Bible stats in a 2x2 grid, and the hero buttons are full width on phones.
+- **Header:** one menu button on phones. The grid shortcut became an "Open the app" button inside the menu. The menu links are smaller, so the whole menu fits on a 320 px screen.
+- **Overflow audit:** a script lists any element wider than the viewport. It came back clean for 31 public and Bible pages at 320, 390 and 768 px, and for 37 signed-in app pages at 320 and 390 px. Admin pages were not audited, because they need an MFA-verified admin session. Screens are in `ui-redesign/round12-mobile/`.
