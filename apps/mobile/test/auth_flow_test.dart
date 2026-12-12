@@ -8,6 +8,7 @@ import 'package:iconfess/src/core/routing/router.dart';
 import 'package:iconfess/src/core/persistence/persistence.dart';
 import 'package:iconfess/src/core/routing/routes.dart';
 import 'package:iconfess/src/features/auth/auth_controller.dart';
+import 'package:iconfess/src/features/auth/trusted_device_store.dart';
 import 'package:iconfess/src/features/auth/widgets/auth_form.dart';
 import 'package:iconfess_api/iconfess_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -281,6 +282,89 @@ void main() {
           reason: 'the password was correct; a page-level failure would send '
               'someone back to change it');
       expect(find.text('One more step'), findsOneWidget);
+    });
+  });
+
+  group('two-factor at sign-in', () {
+    Future<void> reachCodeStep(WidgetTester tester) async {
+      api.respond('/auth/login', {'mfa_required': true});
+      await pumpApp(tester);
+      await goTo(tester, AppRoutes.signIn);
+      await enter(tester, 'Email', 'Grace@Example.com');
+      await enter(tester, 'Password', 'correct horse battery');
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('trusting the device stores its token and the next sign-in skips the code',
+        (tester) async {
+      await reachCodeStep(tester);
+
+      api.respond('/auth/login', {
+        'token': 'after-mfa',
+        'user': {'id': 'u1'},
+        'device_token': 'dev-token-1',
+        'device_trusted_until': DateTime.now().add(const Duration(days: 7)).toUtc().toIso8601String(),
+      });
+      await enter(tester, 'Authentication code', '123456');
+      await tester.ensureVisible(find.byKey(const ValueKey('trust-device')));
+      await tester.tap(find.byKey(const ValueKey('trust-device')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify'));
+      await tester.pumpAndSettle();
+
+      expect(api.bodyOf('/auth/login')?['trust_device'], isTrue);
+      final key = TrustedDeviceStore.keyFor('grace@example.com');
+      expect(offlineStorage.values[key], contains('dev-token-1'),
+          reason: 'the device token goes to the keystore, keyed by account');
+      expect(key, isNot(contains('grace')),
+          reason: 'the keystore key must not spell out who signed in');
+
+      // Next sign-in as the same account sends the token.
+      final outcome = await container
+          .read(authControllerProvider.notifier)
+          .signIn(email: 'grace@example.com', password: 'correct horse battery');
+      expect(outcome, isA<SignedIn>());
+      expect(api.bodyOf('/auth/login')?['device_token'], 'dev-token-1');
+      expect(api.bodyOf('/auth/login')?.containsKey('code'), isFalse);
+    });
+
+    testWidgets('a device token the server no longer accepts is forgotten', (tester) async {
+      final store = TrustedDeviceStore(offlineStorage);
+      await store.save('grace@example.com', 'old-token', DateTime.now().add(const Duration(days: 1)));
+      await reachCodeStep(tester);
+
+      expect(api.bodyOf('/auth/login')?['device_token'], 'old-token');
+      expect(find.text('One more step'), findsOneWidget);
+      expect(await store.read('grace@example.com'), isNull);
+    });
+
+    testWidgets('a recovery code can be used instead, with its own field and wording',
+        (tester) async {
+      await reachCodeStep(tester);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('toggle-recovery')));
+      await tester.tap(find.byKey(const ValueKey('toggle-recovery')));
+      await tester.pumpAndSettle();
+      expect(field('Recovery code'), findsOneWidget);
+      expect(inputOf(tester, 'Recovery code').keyboardType, TextInputType.text,
+          reason: 'recovery codes have letters; a number pad would lock people out');
+
+      api.respondWith(
+        '/auth/login',
+        const ApiError(status: 401, code: ErrorCodes.mfaCodeInvalid, message: 'that code is not valid'),
+      );
+      await enter(tester, 'Recovery code', 'ABCD-EFGH');
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify'));
+      await tester.pumpAndSettle();
+      expect(find.text('That recovery code isn’t valid or was already used.'), findsOneWidget);
+
+      api.respond('/auth/login', {'token': 'after-recovery', 'user': {'id': 'u1'}});
+      await enter(tester, 'Recovery code', 'JKMN-PQRS');
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify'));
+      await tester.pumpAndSettle();
+      expect(api.bodyOf('/auth/login')?['code'], 'JKMN-PQRS');
+      expect(await tokens.read(), 'after-recovery');
     });
   });
 
