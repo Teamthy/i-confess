@@ -17,10 +17,18 @@ import '../persistence/persistence.dart';
 /// time. Startup work happens inside the providers, so constructing the
 /// [ProviderScope] in a test does not touch a platform channel.
 
+/// The live API, used when a build does not pass `ICONFESS_API_URL`.
+///
+/// This is the Render service (docs/RENDER.md). The previous default,
+/// `api.i-confess.app`, never had a DNS record, so release builds could not
+/// reach any server. When the production domain exists, change this one line
+/// or build with `--dart-define=ICONFESS_API_URL=https://<domain>`.
+const defaultApiBaseUrl = 'https://iconfess-api-nm8k.onrender.com';
+
 /// The API base URL. Overridden per environment and in tests.
 final apiBaseUrlProvider = Provider<String>((ref) {
   const fromEnv = String.fromEnvironment('ICONFESS_API_URL');
-  return fromEnv.isEmpty ? 'https://api.i-confess.app' : fromEnv;
+  return fromEnv.isEmpty ? defaultApiBaseUrl : fromEnv;
 });
 
 /// Non-secret storage. Async because SharedPreferences hands back a future.

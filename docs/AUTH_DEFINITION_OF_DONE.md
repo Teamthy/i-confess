@@ -1,5 +1,10 @@
 # Authentication — Definition of Done audit
 
+> **Historical.** Written before the web and mobile clients existed. Both now exist (`web/`,
+> `apps/mobile/`) and use these endpoints; the closing section's question is answered. Remember
+> me and server-checked password strength landed in PR 156. Open auth work is tracked in
+> [OPEN-WORK-RECONCILIATION.md](OPEN-WORK-RECONCILIATION.md).
+
 **395 tests pass**, race-clean, `go vet` and `gofmt` clean.
 
 I audited every line of the DoD against the actual code rather than from

@@ -1,3 +1,8 @@
+> **Historical snapshot (last verified 29 September 2026).** Kept because code and later docs
+> cite it. It predates the Render/Supabase deployment, Paystack billing, the admin console, the
+> consistency engine and 60+ migrations' worth of schema (135+ tables now, not 70). For what is
+> open today, read [OPEN-WORK-RECONCILIATION.md](OPEN-WORK-RECONCILIATION.md).
+
 **Last verified:** 2026-09-29, ledger 67. The full Go race suite passed with
 PostgreSQL 17.10 and Redis 7.4; all packages were `ok` or `[no test files]`.
 `go build -modfile=/tmp/local.mod ./...` and `go vet -modfile=/tmp/local.mod

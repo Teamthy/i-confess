@@ -137,18 +137,15 @@ is exactly what an attacker with a stolen session does first.
 
 ---
 
-## Still outstanding
+## Still outstanding (updated 12 December 2026)
 
-- **Passkeys / WebAuthn.** Not started. TOTP covers the MFA requirement; passkeys
-  are a separate credential type needing CBOR and attestation handling.
-- **Push delivery to APNs/FCM.** Devices and preferences are modelled and tokens
-  are collected, but nothing sends. Scheduled sessions therefore do not fire on
-  a phone — the largest remaining functional gap.
-- **Offline downloads** (§28). `audio_downloads` exists; no handlers.
-- **Flutter and Next.js clients.** Still backend-only.
+- **Passkeys / WebAuthn.** Not started. TOTP covers the MFA requirement.
 - **Sweeper coordination.** The deletion sweep runs hourly in-process. Correct
   for one instance; at multiple replicas it needs a lock so two sweepers do not
   duplicate work. The per-account transaction makes it safe, just wasteful.
 
-Next I would do **push delivery**: scheduling is the product's core habit loop,
-and without it a scheduled 6 AM session silently never arrives.
+Done since this was written: push delivery to APNs and FCM
+(`server/internal/push/providers.go`, live once `FCM_SERVICE_ACCOUNT` and the
+APNs key are configured), offline downloads (`server/internal/api/downloads.go`),
+and both clients. Deletion is available on mobile (Settings › Delete account)
+and on the web (Settings › Privacy, `web/components/delete-account.tsx`).

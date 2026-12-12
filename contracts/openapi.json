@@ -22236,6 +22236,50 @@
         ]
       }
     },
+    "/site/legal/{kind}": {
+      "get": {
+        "operationId": "getSiteLegalByKind",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limited; honour Retry-After"
+          }
+        },
+        "summary": "The privacy policy or terms of service, as Markdown",
+        "tags": [
+          "content"
+        ]
+      }
+    },
     "/subscription": {
       "get": {
         "operationId": "getSubscription",
@@ -45808,6 +45852,50 @@
           }
         },
         "summary": "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/v1/site/legal/{kind}": {
+      "get": {
+        "operationId": "getV1SiteLegalByKind",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limited; honour Retry-After"
+          }
+        },
+        "summary": "The privacy policy or terms of service, as Markdown",
         "tags": [
           "content"
         ]
