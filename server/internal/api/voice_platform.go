@@ -732,6 +732,15 @@ func (h *Handler) adminUpdateVoiceGrant(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
+func (h *Handler) adminListRightsDocuments(w http.ResponseWriter, r *http.Request) {
+	docs, err := h.vplat.RightsDocuments(r.Context(), r.PathValue("id"))
+	if err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "failed to list rights documents")
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"documents": docs})
+}
+
 func (h *Handler) adminAddRightsDocument(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		DocumentType string `json:"documentType"`
@@ -1050,6 +1059,7 @@ func (h *Handler) registerVoicePlatformRoutes(mux *http.ServeMux, authed func(ht
 		h.route(mux, "GET "+pfx+"/admin/voices/{id}/grant", vm, "admin-voice", "Granular rights grant with live evaluation", nil, h.adminGetVoiceGrant)
 		h.route(mux, "PUT "+pfx+"/admin/voices/{id}/grant", vm, "admin-voice", "Replace granular rights terms (attested)", nil, h.adminUpdateVoiceGrant)
 		h.route(mux, "POST "+pfx+"/admin/voices/{id}/rights-documents", vm, "admin-voice", "File a signed rights document", nil, h.adminAddRightsDocument)
+		h.route(mux, "GET "+pfx+"/admin/voices/{id}/rights-documents", "audio_producer,voice_manager", "admin-voice", "Rights documents on file (titles and checksums)", nil, h.adminListRightsDocuments)
 		h.route(mux, "POST "+pfx+"/admin/voices/{id}/review", vm, "admin-voice", "Move rights to UNDER_REVIEW", nil, h.adminTransitionVoice(voicegov.StatusUnderReview))
 		h.route(mux, "POST "+pfx+"/admin/voices/{id}/approve", vm, "admin-voice", "Approve voice rights", nil, h.adminTransitionVoice(voicegov.StatusApproved))
 		h.route(mux, "POST "+pfx+"/admin/voices/{id}/restrict", vm, "admin-voice", "Restrict voice rights", nil, h.adminTransitionVoice(voicegov.StatusRestricted))

@@ -44,7 +44,8 @@ type S3Presigner interface {
 // personal render, a source recording, or rights-controlled Bible content.
 // Keep infrastructure/media-cloudfront.yaml's ordered behaviors in sync.
 func noStoreMedia(key string) bool {
-	return strings.HasPrefix(key, VoiceRenderPrefix) || strings.HasPrefix(key, "voice-private/") || strings.HasPrefix(key, "bible/")
+	return strings.HasPrefix(key, VoiceRenderPrefix) || strings.HasPrefix(key, "voice-private/") || strings.HasPrefix(key, "bible/") ||
+		strings.HasPrefix(key, MediaUploadPrefix)
 }
 
 // S3Storage implements ObjectStorage for Amazon S3 using the AWS SDK v2.
@@ -55,6 +56,8 @@ type S3Storage struct {
 	region     string
 	cdnDomain  string
 	cloudFront *cloudFrontSigner
+	// partPresigner signs direct multipart part uploads (multipart.go).
+	partPresigner s3PartPresigner
 }
 
 // NewS3Storage creates a working S3 storage provider.
@@ -94,8 +97,9 @@ func NewS3Storage(cfg *StorageConfig) (ObjectStorage, error) {
 		return nil, err
 	}
 	client := s3.NewFromConfig(awscfg, clientOpts...)
+	presign := s3.NewPresignClient(client)
 	return &S3Storage{
-		client: client, presigner: s3.NewPresignClient(client), bucket: cfg.S3Bucket,
+		client: client, presigner: presign, partPresigner: presign, bucket: cfg.S3Bucket,
 		region: cfg.S3Region, cdnDomain: cfg.CDNDomain, cloudFront: cloudFront,
 	}, nil
 }
@@ -499,6 +503,9 @@ func (l *LocalStorage) List(ctx context.Context, prefix string) ([]string, error
 	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
+		}
+		if d.IsDir() && d.Name() == ".multipart" {
+			return filepath.SkipDir
 		}
 		if d.IsDir() || strings.HasSuffix(p, ".meta.json") || strings.HasSuffix(p, ".tmp") {
 			return nil

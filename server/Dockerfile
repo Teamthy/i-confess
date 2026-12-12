@@ -14,7 +14,10 @@ RUN CGO_ENABLED=1 GOOS=linux go build -trimpath \
  && CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/iconfess-bible-import ./cmd/bible-import
 
 FROM alpine:3.20
-RUN apk add --no-cache ca-certificates tzdata \
+# ffmpeg/ffprobe: the media upload pipeline probes uploads and makes
+# loudness-normalised playback copies (internal/mediaupload). Without them the
+# server still accepts uploads and records those steps as skipped.
+RUN apk add --no-cache ca-certificates tzdata ffmpeg \
  && addgroup -g 10001 -S iconfess \
  && adduser -u 10001 -S -D -H -G iconfess iconfess \
  && mkdir -p /app/data/media /tmp/iconfess \

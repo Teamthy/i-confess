@@ -185,10 +185,7 @@ func (h *Handler) adminUploadRecording(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	h.feederIntakeUploaded(r.Context(), rec, len(data), ext)
-	if rec.ProcessingPermission {
-		h.enqueueIngest(r.Context(), rec)
-	}
+	h.registerRecordingIntake(r.Context(), rec, len(data), ext)
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"recording": rec})
 }
 

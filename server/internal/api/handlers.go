@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"github.com/Teamthy/i-confess/internal/mediaupload"
 	"net/http"
 	"strings"
 	"sync"
@@ -100,6 +101,13 @@ type Handler struct {
 	vworker *voiceengine.WorkerClient
 	vintake VoiceIntakeConfig
 	db      *db.DB
+	// Direct media uploads (media_uploads.go). media is nil until
+	// SetMediaUploads; mediaObjects is the raw (unscoped) object store.
+	media           *store.MediaUploadStore
+	mediaObjects    storage.ObjectStorage
+	mediaTools      mediaupload.Tools
+	mediaJobTimeout time.Duration
+	mediaUploadMW   http.Handler
 	// devTokenSink receives one-time tokens in development and tests. Nil in
 	// production, where tokens go only to the email queue.
 	devTokenSink func(purpose, email, token string)

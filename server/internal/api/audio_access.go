@@ -34,6 +34,11 @@ func (h *Handler) SetSigner(s storage.ObjectStorage) {
 // nil and serves audio from the CDN instead.
 func (h *Handler) SetMediaHandler(handler http.Handler) { h.mediaHandler = handler }
 
+// SetMediaUploadHandler installs the development stand-in for the bucket's
+// part-upload endpoint (storage.LocalUploadPrefix). Production sends parts to
+// R2 or S3 directly and leaves this nil.
+func (h *Handler) SetMediaUploadHandler(handler http.Handler) { h.mediaUploadMW = handler }
+
 // entitlementsFor loads the authenticated user's plan and resolves it to
 // capabilities. An unreadable plan degrades to Free rather than to Premium:
 // a database hiccup must never hand away the paid catalogue.

@@ -625,3 +625,41 @@ func (s *VoicePlatformStore) BestZeroShotScore(ctx context.Context, voiceID stri
 	}
 	return nf(v), nil
 }
+
+// RightsDocumentOnFile reports whether a rights document is on file for the
+// voice. Upload sessions check it before any bytes are sent, so an admin
+// learns of a wrong document id now rather than after a long upload.
+func (s *VoicePlatformStore) RightsDocumentOnFile(ctx context.Context, voiceID, docID string) (bool, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM voice_rights_documents WHERE id = ? AND voice_id = ?`, docID, voiceID).Scan(&n)
+	return n > 0, err
+}
+
+// RightsDocument is a filed licence document (the file stays private).
+type RightsDocument struct {
+	ID           string `json:"id"`
+	DocumentType string `json:"documentType"`
+	Title        string `json:"title"`
+	SHA256       string `json:"sha256"`
+	UploadedBy   string `json:"uploadedBy,omitempty"`
+	CreatedAt    string `json:"createdAt"`
+}
+
+// RightsDocuments lists the documents filed for a voice, newest first.
+func (s *VoicePlatformStore) RightsDocuments(ctx context.Context, voiceID string) ([]RightsDocument, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, document_type, title, sha256, COALESCE(uploaded_by,''), created_at
+		FROM voice_rights_documents WHERE voice_id = ? AND deleted_at IS NULL ORDER BY created_at DESC`, voiceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []RightsDocument{}
+	for rows.Next() {
+		var d RightsDocument
+		if err := rows.Scan(&d.ID, &d.DocumentType, &d.Title, &d.SHA256, &d.UploadedBy, &d.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}

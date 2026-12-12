@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/Teamthy/i-confess/internal/storage"
 	"net/http"
 
 	"github.com/Teamthy/i-confess/internal/auth"
@@ -59,6 +60,9 @@ func (h *Handler) Routes() http.Handler {
 	// expiry rules as the production CDN (PRD S11).
 	if h.mediaHandler != nil {
 		mux.Handle("GET /media/", h.mediaHandler)
+	}
+	if h.mediaUploadMW != nil {
+		mux.Handle("PUT "+storage.LocalUploadPrefix+"/", h.mediaUploadMW)
 	}
 
 	// The website's public forms, each rate-limited per address in its own
@@ -744,6 +748,7 @@ func (h *Handler) Routes() http.Handler {
 	// Licensed minister voice platform (bare and /v1).
 	h.registerVoicePlatformRoutes(mux, authed)
 	h.registerVoiceIntakeRoutes(mux, authed)
+	h.registerMediaUploadRoutes(mux)
 	h.registerVoiceOpsRoutes(mux)
 	h.registerVoiceFeederRoutes(mux)
 	h.registerAdminConsoleRoutes(mux)

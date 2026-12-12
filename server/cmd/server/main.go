@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"github.com/Teamthy/i-confess/internal/mediaupload"
 	"log"
 	"net"
 	"net/http"
@@ -216,6 +217,9 @@ func main() {
 	if !cfg.IsProduction() {
 		if local, ok := objStore.(*storage.LocalStorage); ok {
 			h.SetMediaHandler(local.Handler("/media"))
+			// Stand-in for the bucket's part-upload endpoint, so direct
+			// uploads work the same way without R2 (docs/MEDIA-UPLOADS.md).
+			h.SetMediaUploadHandler(local.UploadHandler())
 		}
 	}
 
@@ -358,6 +362,17 @@ func main() {
 	h.SetQueue(jobQueue)
 	queue := h.GetQueue()
 
+	// Direct media uploads: browser -> object storage in signed parts, then a
+	// queued verify/probe/transcode/publish pipeline. ffmpeg and ffprobe are
+	// found on PATH (the Docker image installs them); MEDIA_TRANSCODER=none
+	// turns them off.
+	mediaTools := mediaupload.DetectTools(os.Getenv("MEDIA_TRANSCODER"))
+	h.SetMediaUploads(objStore, mediaTools, voiceJobTimeout(time.Duration(envFloat("JOB_STALE_AFTER_MINUTES", 15)*float64(time.Minute))))
+	h.StartMediaUploadSweeper(context.Background())
+	if _, ok := storage.AsMultipart(objStore); ok {
+		log.Printf("media: direct uploads enabled (storage=%s, ffmpeg=%t, ffprobe=%t)", cfg.StorageProvider, mediaTools.FFmpeg != "", mediaTools.FFprobe != "")
+	}
+
 	var voiceJobs []string
 	// Licensed minister voice platform. GPU workers (voice-engine/) are
 	// separate processes; the API only ever talks HTTP to them.
@@ -446,7 +461,7 @@ func main() {
 	worker := jobs.NewWorker(queue, cfg.QueueWorkers)
 	worker.Start(context.Background())
 	defer worker.Stop()
-	log.Printf("queue: %d workers, handlers %v", cfg.QueueWorkers, append(installed, voiceJobs...))
+	log.Printf("queue: %d workers, handlers %v", cfg.QueueWorkers, append(append(installed, voiceJobs...), api.JobMediaProcess))
 
 	// Fire scheduled session reminders. A one-minute tick keeps delivery
 	// within a minute of the user's chosen time; the occurrence key makes a

@@ -59,6 +59,7 @@ export const ADMIN_NAV: AdminGroup[] = [
       { href: "/admin/content", label: "Confessions", icon: "book", blurb: "Categories, drafts, publishing", roles: CONTENT_TEAM },
       { href: "/admin/moderation", label: "Moderation", icon: "eye", blurb: "Reports, appeals, community posts", roles: ["support_admin", "moderator", "content_admin"] },
       { href: "/admin/bible", label: "Bible", icon: "book", blurb: "Translations, rights, plans, verse of the day", roles: ["content_admin", "bible_admin"] },
+      { href: "/admin/media", label: "Media uploads", icon: "upload", blurb: "Upload audio and images, processing queue", roles: ["content_admin", "audio_producer", "voice_manager"] },
     ],
   },
   {
