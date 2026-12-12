@@ -1,4 +1,4 @@
--- 0045: pin search_path on the Bible trigger functions.
+-- 0046: pin search_path on the Bible trigger functions.
 --
 -- Supabase's security advisor flags these five functions (from 0023) with
 -- "function_search_path_mutable": they resolve table names through the

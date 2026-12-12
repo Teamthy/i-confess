@@ -21,7 +21,7 @@ remaining code and doc items and turns the rest into an owner checklist.
 - **Security:** `web/next.config.mjs` sends a Content-Security-Policy (same-origin scripts and
   `connect-src`, no framing; `'unsafe-inline'` scripts stay because of Next's inline bootstrap and
   the theme script) and HSTS in production. ESLint now runs in `next build`.
-  Migration `0045_function_search_path.sql` pins `search_path` (FROM CURRENT) on the five Bible
+  Migration `0046_function_search_path.sql` pins `search_path` (FROM CURRENT) on the five Bible
   trigger functions flagged by Supabase's advisor.
 - **Legal:** the privacy policy and terms moved to `server/internal/legal/{privacy,terms}.md`
   (one copy; `docs/legal/*` point there) and were rewritten for the running system: Paystack web
@@ -51,7 +51,7 @@ remaining code and doc items and turns the rest into an owner checklist.
 ## Open items
 
 - Custom admin roles (audit item 12) left to the auth thread, which owns roles.
-- Migration 0045 applies on Render's next boot (`DB_SCHEMA_MODE=migrate`); check the Supabase
+- Migration 0046 applies on Render's next boot (`DB_SCHEMA_MODE=migrate`); check the Supabase
   security advisor afterwards.
 - Legal text is a draft. Do not treat it as reviewed.
 - Everything that needs the owner's accounts or decisions is the checklist at the end of

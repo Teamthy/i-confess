@@ -33,11 +33,11 @@ on Supabase, Redis on Upstash, web on Vercel. See [RENDER.md](RENDER.md) and [SU
 | 10 | Web "Delete account" led to an Export-only page | **Fixed 12 Dec** (`web/components/delete-account.tsx`, uses `/me/deletion`) |
 | 11 | No CSP; token in localStorage; lint skipped in builds | **CSP + HSTS added, lint runs in `next build` (12 Dec).** httpOnly-cookie sessions remain a follow-up for the auth thread |
 | 12 | Custom admin roles grant nothing; routes check role names, not permissions | Auth thread |
-| 13 | No admin has 2FA enrolled on the live service; no QR code | Auth thread; each admin enrols once |
+| 13 | No admin has 2FA enrolled on the live service; no QR code | QR setup, recovery codes and trusted devices landed in PR 159. Each admin still enrols once on the live service |
 | 14 | No backups or recovery runbook for Supabase/Render | Open. [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md) now names the gap; owner picks a paid plan or a scheduled `pg_dump` |
 | 15 | G-24: runtime role owns the schema (`DB_SCHEMA_MODE=migrate`) | Open ([MIGRATION-ROLE-SEPARATION.md](MIGRATION-ROLE-SEPARATION.md)) |
 | 16 | Minister voice previews play on the public voices page before licensing | Open (design/voice owner) |
-| 17 | Supabase `function_search_path_mutable` warnings (5) | **Fixed 12 Dec** by migration 0045 (applies at the next boot) |
+| 17 | Supabase `function_search_path_mutable` warnings (5) | **Fixed 12 Dec** by migration 0046 (applies at the next boot) |
 | 18 | No error tracking or uptime alerting | Open. Owner picks Sentry/OTel; an uptime check on `/health/ready` is the minimum |
 | 19 | 19 dependabot PRs | Open. Merge in batches with CI green |
 
