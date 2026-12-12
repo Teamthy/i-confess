@@ -1382,6 +1382,7 @@ html{scroll-behavior:smooth}
 .bcompare-picker{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
 .bcompare-picker button{border:1px solid var(--n200);border-radius:var(--r-pill);background:var(--white);padding:9px 15px;font-size:12px;font-weight:600;color:var(--n600)}
 .bcompare-picker button.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.bcompare-picker button small{font-weight:500;opacity:.7;margin-left:4px}
 .bcompare{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:16px}
 .bcompare-col{border:1px solid var(--n100);border-radius:var(--r-16);padding:20px;background:var(--white)}
 .bcompare-col header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--n100)}

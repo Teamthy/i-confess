@@ -223,7 +223,7 @@ export function BibleSearchPage({ initialQuery, initialTranslation }: { initialQ
 
 /* --------------------------------------------------------- translations */
 
-/* The reviewed registry is generated (scripts/gen-bible-registry.py from
+/* The reviewed registry is generated (`make bible-registry` from
    server/internal/bible/registry.go) so the provenance of every reviewed
    edition — file, digest, licence — renders without the API. It holds no
    scripture text. The JSON is a union of differently-shaped entries (only
@@ -243,6 +243,10 @@ type ReviewedVersion = {
   omitted_books?: string[];
   omitted_chapters?: string[];
   attribution: string;
+  attribution_text?: string;
+  copyright?: string;
+  source: string;
+  source_url: string;
   source_file: string;
   sha256: string;
   bytes: number;
@@ -372,7 +376,24 @@ export function BibleTranslationsPage() {
               </p>
               {omissions.length > 0 && <p className="small">Declared omissions: {omissions.join(", ")}</p>}
               {v.licence_note && <p className="btrans-attr">{v.licence_note}</p>}
-              <p className="btrans-attr">{v.attribution}</p>
+              {v.attribution_text && <p className="btrans-attr">{v.attribution_text}</p>}
+              <p className="btrans-attr">
+                {v.source_url ? (
+                  <a className="textlink" href={v.source_url} rel="noopener noreferrer" target="_blank">
+                    {v.attribution}
+                  </a>
+                ) : (
+                  v.attribution
+                )}
+                {v.licence_url && (
+                  <>
+                    {" · "}
+                    <a className="textlink" href={v.licence_url} rel="noopener noreferrer license" target="_blank">
+                      {v.licence}
+                    </a>
+                  </>
+                )}
+              </p>
               <div className="btrans-meta">
                 sha256 {v.sha256.slice(0, 12)}… · {v.source_file}
               </div>
@@ -1261,9 +1282,10 @@ export function BibleComparePage({ initialReference }: { initialReference?: stri
             key={t.id}
             aria-pressed={chosen.includes(t.id)}
             className={chosen.includes(t.id) ? "on" : undefined}
+            title={`${t.name} · ${t.language_name || t.language_code}`}
             onClick={() => toggle(t.id)}
           >
-            {t.abbreviation || t.id}
+            {t.abbreviation || t.id} <small>{t.language_name || t.language_code}</small>
           </button>
         ))}
         {translations.length < 2 && (

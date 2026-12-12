@@ -15,6 +15,7 @@ import 'package:iconfess_api/iconfess_api.dart';
 import '../../core/di/providers.dart';
 import '../auth/auth_controller.dart';
 import 'offline_package_store.dart';
+import 'translation_picker.dart';
 
 T? _firstOrNull<T>(Iterable<T> values) {
   final iterator = values.iterator;
@@ -740,17 +741,7 @@ class _BibleScreenState extends ConsumerState<BibleScreen> {
   Future<void> _showComparison() async {
     final chapter = _chapter;
     if (chapter == null || _translations.length < 2) return;
-    final second = await showModalBottomSheet<BibleTranslation>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(child: ListView(
-        shrinkWrap: true,
-        children: [
-          Padding(padding: const EdgeInsets.all(16), child: Text(_t('compare'), style: Theme.of(context).textTheme.titleLarge)),
-          ..._translations.where((item) => item.id != chapter.translation.id).map((item) => ListTile(title: Text('${item.abbreviation} · ${item.name}'), onTap: () => Navigator.pop(context, item))),
-        ],
-      )),
-    );
+    final second = await showTranslationPicker(context, translations: _translations, title: _t('compare'), exclude: {chapter.translation.id});
     if (second == null) return;
     try {
       final data = await _repository.compare('${chapter.book.name} ${chapter.chapter}', [chapter.translation.id, second.id]);
@@ -1139,15 +1130,22 @@ class _BibleScreenState extends ConsumerState<BibleScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: Column(children: [
-                    DropdownButtonFormField<BibleTranslation>(
-                      value: translation,
-                      decoration: InputDecoration(labelText: _t('translation'), border: const OutlineInputBorder()),
-                      items: _translations.map((item) => DropdownMenuItem(value: item, child: Text('${item.abbreviation} · ${item.name}', overflow: TextOverflow.ellipsis))).toList(),
-                      onChanged: (value) {
-                        if (value == null) return;
+                    // Twenty translations across thirteen languages do not
+                    // fit a flat dropdown; the picker groups them by language
+                    // and searches without needing tone marks.
+                    InkWell(
+                      key: const Key('bible-translation-field'),
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () async {
+                        final value = await showTranslationPicker(context, translations: _translations, title: _t('translation'), selectedID: translation?.id);
+                        if (value == null || value.id == translation?.id) return;
                         setState(() { _translation = value; _chapter = null; _books = const []; _chapterNumber = 1; });
                         _loadBooks(resetBook: true);
                       },
+                      child: InputDecorator(
+                        decoration: InputDecoration(labelText: _t('translation'), border: const OutlineInputBorder(), suffixIcon: const Icon(Icons.expand_more)),
+                        child: Text(translation == null ? '' : '${translation.abbreviation} · ${translation.languageName}', overflow: TextOverflow.ellipsis),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Row(children: [

@@ -21,7 +21,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "./ui";
 import { useToast } from "@/lib/ui";
 import { track } from "@/lib/store";
-import { CatalogNotice, Unavailable, useCatalog, useFocusRetry, StructureBrowser } from "./bible";
+import { CatalogNotice, Unavailable, useCatalog, useFocusRetry, StructureBrowser, groupByLanguage } from "./bible";
 import {
   BOOKS,
   HIGHLIGHT_COLORS,
@@ -611,10 +611,17 @@ export function BibleReader({
             disabled={!catalog.translations?.length}
           >
             {(catalog.translations || []).length === 0 && <option value="">No approved translation</option>}
-            {(catalog.translations || []).map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.abbreviation || t.id}
-              </option>
+            {/* The closed select shows only the abbreviation, so the open list
+                carries the language as a heading: twenty editions in thirteen
+                languages are not identifiable by abbreviation alone. */}
+            {groupByLanguage(catalog.translations || []).map(([language, items]) => (
+              <optgroup key={language} label={language}>
+                {items.map((t) => (
+                  <option key={t.id} value={t.id} title={t.name}>
+                    {t.abbreviation || t.id}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>
