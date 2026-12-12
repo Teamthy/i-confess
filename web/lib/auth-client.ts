@@ -18,6 +18,10 @@ export type AuthUser = {
   email_verified: boolean;
   mfa_enabled?: boolean;
   avatar_url?: string;
+  /** The account's admin role, when it has one. A routing hint for the UI
+   * (land in /admin, show the console link); the API re-checks the role from
+   * the session on every admin request, so this value grants nothing. */
+  admin_role?: string;
 };
 
 export type AuthResult =
@@ -94,13 +98,36 @@ export async function authFetch(
   }
 
   const token = typeof data.token === "string" ? data.token : "";
+  const user = data.user ? withAdminRole(data.user as AuthUser, data.admin_role) : undefined;
   return {
     ok: true,
     status: res.status,
     token,
-    user: data.user as AuthUser | undefined,
+    user,
     code: data.pending === true ? "pending" : undefined,
     message: typeof data.message === "string" ? data.message : undefined,
     mfaEnrolmentRequired: data.mfa_enrolment_required === true,
   };
+}
+
+/** Attach the server's `admin_role` (sent beside `user`, not inside it). */
+export function withAdminRole(user: AuthUser, role: unknown): AuthUser {
+  const out: AuthUser = { ...user };
+  if (typeof role === "string" && role) out.admin_role = role;
+  else delete out.admin_role;
+  return out;
+}
+
+/**
+ * Where a successful sign-in should land.
+ *
+ * An explicit `?next=` wins (it was already checked by safeNext). Without one,
+ * an account with an admin role opens the console and everyone else opens the
+ * listener app. Before this, every sign-in went to /app, so a super admin
+ * landed in the listener portal with no way into the console.
+ */
+export function landingFor(search: string, next: string, adminRole?: string): string {
+  const explicit = new URLSearchParams(search).has("next");
+  if (explicit) return next;
+  return adminRole ? "/admin" : next;
 }

@@ -544,11 +544,15 @@ func (h *Handler) adminSetFlag(w http.ResponseWriter, r *http.Request) {
 
 // ------------------------------------------------------------------ routes
 
+// lvlOpsRead is who can read DevOps state: auditors and analytics admins
+// (system:read and system:metrics). Changing anything stays super admin.
+const lvlOpsRead = "auditor,analytics_admin"
+
 func (h *Handler) registerAdminConsoleRoutes(mux *http.ServeMux) {
 	for _, pfx := range []string{"", "/v1"} {
 		h.route(mux, "GET "+pfx+"/admin/me", AuthUser, "admin-ops", "Who is signed in, their admin roles, and why admin access would be refused", nil, h.adminMe)
-		h.route(mux, "GET "+pfx+"/admin/ops/overview", auth.RoleAuditor, "admin-ops", "DevOps overview: build, dependencies, queue, recent errors, latency, rate limits, flags", nil, h.adminOpsOverview)
-		h.route(mux, "GET "+pfx+"/admin/ops/flags", auth.RoleAuditor, "admin-ops", "Feature flags with the value each instance is serving", nil, h.adminListFlags)
+		h.route(mux, "GET "+pfx+"/admin/ops/overview", lvlOpsRead, "admin-ops", "DevOps overview: build, dependencies, queue, recent errors, latency, rate limits, flags", nil, h.adminOpsOverview)
+		h.route(mux, "GET "+pfx+"/admin/ops/flags", lvlOpsRead, "admin-ops", "Feature flags with the value each instance is serving", nil, h.adminListFlags)
 		h.route(mux, "PUT "+pfx+"/admin/ops/flags/{key}", AuthAdmin, "admin-ops", "Save a feature flag (super admin, audited; applies on restart)", nil, h.adminSetFlag)
 	}
 }

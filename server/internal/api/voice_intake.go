@@ -725,19 +725,19 @@ func (h *Handler) adminListMinisterVoices(w http.ResponseWriter, r *http.Request
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"voices": out})
 }
 
-func (h *Handler) registerVoiceIntakeRoutes(mux *http.ServeMux, authed, voiceMgr, audioMgr func(http.Handler) http.Handler) {
+func (h *Handler) registerVoiceIntakeRoutes(mux *http.ServeMux, authed func(http.Handler) http.Handler) {
 	const vm = "voice_manager"
 	const am = "audio_producer,voice_manager"
 	for _, pfx := range []string{"", "/v1"} {
 		h.route(mux, "POST "+pfx+"/voices/stream", "user", "voice", "Stream a live synthetic preview (not cached)", authed, h.streamMinisterVoice)
 
 		h.route(mux, "GET "+pfx+"/admin/minister-voices", lvlVoiceRead, "admin-voice", "All minister voices with effective rights status", nil, h.adminListMinisterVoices)
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/recordings", am, "admin-voice", "Upload a licensed source recording", audioMgr, h.adminUploadRecording)
-		h.route(mux, "GET "+pfx+"/admin/voices/{id}/recordings", am, "admin-voice", "List source recordings", audioMgr, h.adminListRecordings)
-		h.route(mux, "GET "+pfx+"/admin/recordings/{id}", am, "admin-voice", "Recording with ingestion report", audioMgr, h.adminGetRecording)
-		h.route(mux, "POST "+pfx+"/admin/recordings/{id}/ingest", am, "admin-voice", "Re-run ingestion", audioMgr, h.adminReingestRecording)
-		h.route(mux, "GET "+pfx+"/admin/voices/{id}/segments", am, "admin-voice", "Intake segments for review", audioMgr, h.adminListSegments)
-		h.route(mux, "POST "+pfx+"/admin/segments/{id}/review", am, "admin-voice", "Approve (with verified transcript) or reject a segment", audioMgr, h.adminReviewSegment)
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/recordings", am, "admin-voice", "Upload a licensed source recording", nil, h.adminUploadRecording)
+		h.route(mux, "GET "+pfx+"/admin/voices/{id}/recordings", am, "admin-voice", "List source recordings", nil, h.adminListRecordings)
+		h.route(mux, "GET "+pfx+"/admin/recordings/{id}", am, "admin-voice", "Recording with ingestion report", nil, h.adminGetRecording)
+		h.route(mux, "POST "+pfx+"/admin/recordings/{id}/ingest", am, "admin-voice", "Re-run ingestion", nil, h.adminReingestRecording)
+		h.route(mux, "GET "+pfx+"/admin/voices/{id}/segments", am, "admin-voice", "Intake segments for review", nil, h.adminListSegments)
+		h.route(mux, "POST "+pfx+"/admin/segments/{id}/review", am, "admin-voice", "Approve (with verified transcript) or reject a segment", nil, h.adminReviewSegment)
 		h.route(mux, "POST "+pfx+"/admin/voices/{id}/datasets", lvlVoiceML, "admin-voice", "Freeze approved segments into an immutable dataset version", nil, h.adminFreezeDataset)
 		h.route(mux, "GET "+pfx+"/admin/voices/{id}/datasets", lvlVoiceRead, "admin-voice", "List dataset versions", nil, h.adminListDatasets)
 		h.route(mux, "POST "+pfx+"/admin/voices/{id}/training-runs", lvlVoiceML, "admin-voice", "Request a fine-tuning run (zero-shot first)", nil, h.adminCreateTrainingRun)

@@ -24,7 +24,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { authFetch, type AuthUser } from "./auth-client";
+import { authFetch, withAdminRole, type AuthUser } from "./auth-client";
 
 export type { AuthUser };
 
@@ -82,6 +82,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setLoading(false);
   }, []);
+
+  // Re-read the account once a stored session is restored. The copy in
+  // localStorage dates from sign-in, so a role granted or revoked since then
+  // (or a session revoked elsewhere) would otherwise go unnoticed until some
+  // page happened to get a 401. Only a 401 clears the session: an unreachable
+  // API (the no-backend demo deployment) leaves it as it is.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    fetch("/api/me", { cache: "no-store", headers: { accept: "application/json", authorization: `Bearer ${token}` } })
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.status === 401) {
+          setTokenState(null);
+          setUser(null);
+          try {
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as { user?: AuthUser; admin_role?: string } | null;
+        if (cancelled || !data?.user) return;
+        setUser((prev) => {
+          const next = withAdminRole({ ...(prev || {}), ...data.user } as AuthUser, data.admin_role);
+          try {
+            localStorage.setItem(USER_KEY, JSON.stringify(next));
+          } catch {
+            // ignore
+          }
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // Once per restored or new token, not on every user change.
+  }, [token]);
 
   const setToken = useCallback((t: string, u: AuthUser) => {
     setTokenState(t);

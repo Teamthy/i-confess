@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 	"strings"
@@ -69,6 +70,21 @@ func (h *Handler) RouteTable() []Route {
 // being described, so the spec cannot silently omit an endpoint.
 func (h *Handler) route(mux *http.ServeMux, pattern, auth, tag, summary string,
 	wrap func(http.Handler) http.Handler, fn http.HandlerFunc) {
+
+	// A role-level route is enforced from its declared level alone. Passing a
+	// wrapper as well is how the declared level and the real check drifted
+	// apart before (a route documented as "support_admin" that also admitted
+	// analytics_admin), so it is refused at startup rather than reviewed for.
+	if lvl := strings.ToLower(strings.TrimSpace(auth)); wrap != nil && lvl != "" && lvl != AuthPublic && lvl != AuthUser {
+		panic(fmt.Sprintf("route %s: level %q is enforced from the declaration; pass a nil wrapper", pattern, auth))
+	}
+	if lvl := strings.ToLower(strings.TrimSpace(auth)); lvl != "" && lvl != AuthPublic && lvl != AuthUser {
+		for _, role := range rolesFor(lvl) {
+			if !knownRole(role) {
+				panic(fmt.Sprintf("route %s: unknown role %q in level %q", pattern, role, auth))
+			}
+		}
+	}
 
 	var handler http.Handler = fn
 	if wrap != nil {

@@ -37,7 +37,7 @@ classes in `globals.css` (stats row, cards, tables, pills, banners).
 
 ## DevOps
 
-- `GET /admin/ops/overview` (super_admin, auditor): build and process, dependency
+- `GET /admin/ops/overview` (super_admin, auditor, analytics_admin): build and process, dependency
   checks (PostgreSQL, Redis, queue, email, media signing, cache bus), queue
   counts and the last 20 failed or parked jobs, the last 50 server errors on this
   instance, latency p50/p95/p99, cache, rate-limit rules and backend, counters,
@@ -47,3 +47,22 @@ classes in `globals.css` (stats row, cards, tables, pills, banners).
   next restart" until the next deploy.
 - Numbers are per API instance. Behind several replicas each page load may hit a
   different one; Prometheus (`/metrics`) is the cross-instance view.
+
+## Access and roles
+
+- **Landing.** Sign-in returns `admin_role` beside `user` when the account
+  holds an admin role (`GET /me` returns it too). The web app sends such
+  accounts to `/admin` unless `?next=` names somewhere else, and shows an
+  "Admin console" link in the app sidebar and on Profile. The field is a
+  routing hint only; every admin route re-reads the role from the session.
+- **One source of truth.** The level passed to `h.route` (third argument) is
+  the policy that runs. Role-level routes must pass a nil wrapper; `h.route`
+  panics at startup if one passes its own wrapper or names an unknown role.
+  `TestEveryRoleGetsExactlyItsDeclaredRoutes` signs in as every built-in role
+  and checks each admin route admits exactly the roles its level names.
+- **Nav.** `roles` in `web/lib/admin-nav.ts` mirrors those levels so people
+  only see sections they can open. Change both together.
+- Read-only oversight: `auditor` and `analytics_admin` read service status,
+  flags, limits and the audit log; `analytics_admin` also reads security,
+  queue, stats and billing. Bible editorial routes admit `bible_admin`
+  (content admins draft, theological reviewers review cross-references).
