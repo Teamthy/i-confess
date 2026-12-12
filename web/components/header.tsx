@@ -88,9 +88,7 @@ export default function Header() {
           <Link href="/help">Help</Link>
         </nav>
         <div className="mm-actions">
-          <Link className="grid-btn" href="/app" aria-label="Open the app">
-            <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
-          </Link>
+          <Link className="btn btn-ghost on-dark mm-app" href="/app">Open the app</Link>
           <Link className="btn btn-ghost on-dark" href="/login">Log in</Link>
           <Link className="btn btn-primary" href="/register">Get Started</Link>
         </div>
