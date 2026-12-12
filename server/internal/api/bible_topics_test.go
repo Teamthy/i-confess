@@ -52,7 +52,7 @@ func TestBibleTopicsAreBuiltFromReviewedCitationsOnly(t *testing.T) {
 	seedTopicCitation(t, conn, "trust", "Trust", "conf-topic-3", "published", "Rom", 8, "28")
 	seedTopicCitation(t, conn, "trust", "Trust", "conf-topic-draft", "draft", "Ps", 23, "1")
 
-	status, body := doRequest(t, inst.srv, "GET", "/v1/bible/topics", "", "")
+	status, body := doRequest(t, inst.srv, "GET", "/v1/bible/topics", readerTokenFor(t, inst), "")
 	if status != http.StatusOK {
 		t.Fatalf("GET /v1/bible/topics: got %d, want 200: %s", status, body)
 	}
@@ -79,7 +79,7 @@ func TestBibleTopicsAreBuiltFromReviewedCitationsOnly(t *testing.T) {
 		t.Fatalf("the seeded topic is missing from %s", body)
 	}
 
-	status, body = doRequest(t, inst.srv, "GET", "/v1/bible/topics/trust", "", "")
+	status, body = doRequest(t, inst.srv, "GET", "/v1/bible/topics/trust", readerTokenFor(t, inst), "")
 	if status != http.StatusOK {
 		t.Fatalf("GET topic: got %d, want 200: %s", status, body)
 	}
@@ -109,7 +109,7 @@ func TestBibleTopicsAreBuiltFromReviewedCitationsOnly(t *testing.T) {
 		t.Errorf("canonical ID is %q, want PRO.3.5", first.CanonicalID)
 	}
 	// A topic nobody has reviewed content for is absent, not empty.
-	if status, _ := doRequest(t, inst.srv, "GET", "/v1/bible/topics/not-a-topic", "", ""); status != http.StatusNotFound {
+	if status, _ := doRequest(t, inst.srv, "GET", "/v1/bible/topics/not-a-topic", readerTokenFor(t, inst), ""); status != http.StatusNotFound {
 		t.Errorf("unknown topic: got %d, want 404", status)
 	}
 }
@@ -123,7 +123,7 @@ func TestBibleTopicsDropCitationsTheCanonDoesNotContain(t *testing.T) {
 	seedTopicCitation(t, conn, "canon-guard", "Canon guard", "conf-bad", "published", "John", 99, "1")
 	seedTopicCitation(t, conn, "canon-guard", "Canon guard", "conf-good", "published", "John", 3, "16")
 
-	status, body := doRequest(t, inst.srv, "GET", "/v1/bible/topics/canon-guard", "", "")
+	status, body := doRequest(t, inst.srv, "GET", "/v1/bible/topics/canon-guard", readerTokenFor(t, inst), "")
 	if status != http.StatusOK {
 		t.Fatalf("GET topic: got %d, want 200: %s", status, body)
 	}
@@ -149,12 +149,12 @@ func TestBibleRandomRequiresAnApprovedTranslation(t *testing.T) {
 
 	// No translation named: the reader is asked for one rather than being
 	// given an arbitrary edition.
-	status, body := doRequest(t, inst.srv, "GET", "/v1/bible/random", "", "")
+	status, body := doRequest(t, inst.srv, "GET", "/v1/bible/random", readerTokenFor(t, inst), "")
 	if status != http.StatusBadRequest {
 		t.Fatalf("no translation: got %d, want 400: %s", status, body)
 	}
 	// An edition nobody approved cannot be read, randomly or otherwise.
-	status, body = doRequest(t, inst.srv, "GET", "/v1/bible/random?translation=not-approved", "", "")
+	status, body = doRequest(t, inst.srv, "GET", "/v1/bible/random?translation=not-approved", readerTokenFor(t, inst), "")
 	if status != http.StatusNotFound {
 		t.Fatalf("unapproved translation: got %d, want 404: %s", status, body)
 	}

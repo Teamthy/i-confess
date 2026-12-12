@@ -8,17 +8,9 @@ import 'widgets/auth_form.dart';
 
 /// The first screen a new listener sees.
 ///
-/// Three ways forward, because there are three kinds of person arriving here and
-/// they are not interchangeable:
-///
-///  - someone who has never used the product, who needs the tour;
-///  - someone who already has an account, for whom the tour is an obstacle;
-///  - someone who wants to look before committing anything, who must be able to.
-///
-/// The third is a deliberate product decision recorded in [AppRoutes.requiresAuth]:
-/// Home and Explore are open. Requiring an account to see what the product is
-/// loses the curious, and a listener who cannot hear the catalogue cannot be
-/// told what it sounds like.
+/// Two ways forward: create an account (with the tour) or sign in. There is
+/// no browse-without-an-account path any more: every member screen needs a
+/// session (owner decision, Dec 2026; see [AppRoutes.openWithoutSession]).
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
@@ -110,15 +102,6 @@ class WelcomeScreen extends ConsumerWidget {
                         child: OutlinedButton(
                           onPressed: () => context.go(AppRoutes.signIn),
                           child: const Text('I already have an account'),
-                        ),
-                      ),
-                      // Browsing is a real path, so it is a real button — but it
-                      // is the third one, because an account is what makes a
-                      // session possible and the app should say what it wants.
-                      Center(
-                        child: TextButton(
-                          onPressed: () => context.go(AppRoutes.home),
-                          child: const Text('Just look around for now'),
                         ),
                       ),
                     ],

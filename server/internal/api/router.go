@@ -257,30 +257,33 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /admin/security/overview", "analytics_admin", "admin-ops", "Security overview and recent events", nil, h.adminSecurityOverview)
 	h.route(mux, "GET /admin/audit/export", "analytics_admin", "admin-ops", "Export audit logs", nil, h.adminAuditExport)
 
-	// Bible platform (first reader/API slice). Public reads are served only by the
+	// Bible platform (first reader/API slice). Reads are served only by the
 	// normalized BibleProvider boundary; client apps never call a source provider.
+	// Scripture text, audio, plans and search need a signed-in session (the
+	// reader is a member surface, Dec 2026 owner decision). Only catalogue and
+	// licensing metadata (structure, languages, translations) stay public.
 	bibleSearchLimit := perIP(ratelimit.BibleSearch, "bible-search")
 	h.route(mux, "GET /v1/bible/structure", "public", "bible", "Canonical Bible structure: testaments, sections, books, chapters and reference verse counts", nil, h.bibleStructure)
 	h.route(mux, "GET /v1/bible/languages", "public", "bible", "Available Bible languages", nil, h.bibleLanguages)
 	h.route(mux, "GET /v1/bible/registry", "public", "bible", "Every reviewed Bible edition with its source file, digest and licence", nil, h.bibleRegistry)
 	h.route(mux, "GET /v1/bible/translations", "public", "bible", "Approved Bible translations with provenance and rights", nil, h.bibleTranslations)
 	h.route(mux, "GET /v1/bible/translations/{id}", "public", "bible", "One translation and its licensing metadata", nil, h.bibleTranslation)
-	h.route(mux, "GET /v1/bible/books", "public", "bible", "Books available in a translation", nil, h.bibleBooks)
-	h.route(mux, "GET /v1/bible/books/{id}", "public", "bible", "Book metadata in a translation", nil, h.bibleBook)
-	h.route(mux, "GET /v1/bible/books/{id}/chapters", "public", "bible", "Chapters available in a translation book", nil, h.bibleBookChapters)
-	h.route(mux, "GET /v1/bible/passage", "public", "bible", "Read a normalized Bible passage", nil, h.biblePassage)
-	h.route(mux, "GET /v1/bible/search", "public", "bible", "Search scripture or resolve a Bible reference", bibleSearchLimit, h.bibleSearch)
-	h.route(mux, "GET /v1/bible/cross-references", "public", "bible", "Cross references for a canonical passage", nil, h.bibleCrossReferences)
-	h.route(mux, "GET /v1/bible/topics", "public", "bible", "Bible topics drawn from the reviewed confession corpus", nil, h.bibleTopics)
-	h.route(mux, "GET /v1/bible/topics/{slug}", "public", "bible", "One Bible topic and the passages it stands on", nil, h.bibleTopic)
-	h.route(mux, "GET /v1/bible/random", "public", "bible", "A random passage from the reviewed corpus", nil, h.bibleRandom)
-	h.route(mux, "GET /v1/bible/compare", "public", "bible", "Compare a canonical passage across licensed translations", nil, h.bibleCompare)
-	h.route(mux, "GET /v1/bible/verse-of-day", "public", "bible", "Get the reviewed verse of the day", nil, h.bibleVerseOfDay)
-	h.route(mux, "GET /v1/bible/plans", "public", "bible", "List curated Bible reading plans", nil, h.biblePlans)
-	h.route(mux, "GET /v1/bible/plans/{slug}", "public", "bible", "Read a curated Bible reading plan", nil, h.biblePlan)
-	h.route(mux, "GET /v1/bible/audio", "public", "bible-audio", "Get a signed, rights-gated Bible audio URL", nil, h.bibleAudio)
-	h.route(mux, "GET /v1/bible/{translation}/{book}/{chapter}", "public", "bible", "Read a Bible chapter", nil, h.bibleChapter)
-	h.route(mux, "GET /v1/bible/{translation}/{book}/{chapter}/{verse}", "public", "bible", "Read a Bible verse", nil, h.bibleVerse)
+	h.route(mux, "GET /v1/bible/books", "user", "bible", "Books available in a translation", nil, h.bibleBooks)
+	h.route(mux, "GET /v1/bible/books/{id}", "user", "bible", "Book metadata in a translation", nil, h.bibleBook)
+	h.route(mux, "GET /v1/bible/books/{id}/chapters", "user", "bible", "Chapters available in a translation book", nil, h.bibleBookChapters)
+	h.route(mux, "GET /v1/bible/passage", "user", "bible", "Read a normalized Bible passage", nil, h.biblePassage)
+	h.route(mux, "GET /v1/bible/search", "user", "bible", "Search scripture or resolve a Bible reference", func(next http.Handler) http.Handler { return authed(bibleSearchLimit(next)) }, h.bibleSearch)
+	h.route(mux, "GET /v1/bible/cross-references", "user", "bible", "Cross references for a canonical passage", nil, h.bibleCrossReferences)
+	h.route(mux, "GET /v1/bible/topics", "user", "bible", "Bible topics drawn from the reviewed confession corpus", nil, h.bibleTopics)
+	h.route(mux, "GET /v1/bible/topics/{slug}", "user", "bible", "One Bible topic and the passages it stands on", nil, h.bibleTopic)
+	h.route(mux, "GET /v1/bible/random", "user", "bible", "A random passage from the reviewed corpus", nil, h.bibleRandom)
+	h.route(mux, "GET /v1/bible/compare", "user", "bible", "Compare a canonical passage across licensed translations", nil, h.bibleCompare)
+	h.route(mux, "GET /v1/bible/verse-of-day", "user", "bible", "Get the reviewed verse of the day", nil, h.bibleVerseOfDay)
+	h.route(mux, "GET /v1/bible/plans", "user", "bible", "List curated Bible reading plans", nil, h.biblePlans)
+	h.route(mux, "GET /v1/bible/plans/{slug}", "user", "bible", "Read a curated Bible reading plan", nil, h.biblePlan)
+	h.route(mux, "GET /v1/bible/audio", "user", "bible-audio", "Get a signed, rights-gated Bible audio URL", nil, h.bibleAudio)
+	h.route(mux, "GET /v1/bible/{translation}/{book}/{chapter}", "user", "bible", "Read a Bible chapter", nil, h.bibleChapter)
+	h.route(mux, "GET /v1/bible/{translation}/{book}/{chapter}/{verse}", "user", "bible", "Read a Bible verse", nil, h.bibleVerse)
 	// Compatibility aliases are kept in parity with the unversioned mobile
 	// client contract; browser /api/v1/* is reverse-proxied to the v1 routes.
 

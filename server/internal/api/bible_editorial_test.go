@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -28,7 +29,7 @@ func TestBibleEditorialContentRequiresHumanReview(t *testing.T) {
 	}
 	assertNoCrossReferences := func() {
 		t.Helper()
-		response := call("GET", "/bible/cross-references?reference=JHN.3.16", "", "", http.StatusOK)
+		response := call("GET", "/bible/cross-references?reference=JHN.3.16", readerTokenFor(t, inst), "", http.StatusOK)
 		var out struct {
 			References []string `json:"references"`
 		}
@@ -37,10 +38,10 @@ func TestBibleEditorialContentRequiresHumanReview(t *testing.T) {
 		}
 	}
 	assertNoCrossReferences() // seeded pointers are proposals, not sign-off
-	if response := call("GET", "/bible/plans", "", "", http.StatusOK); strings.Contains(response, "bible-plan-rest-week") {
+	if response := call("GET", "/bible/plans", readerTokenFor(t, inst), "", http.StatusOK); strings.Contains(response, "bible-plan-rest-week") {
 		t.Fatalf("seeded unreviewed plan published: %s", response)
 	}
-	call("GET", "/bible/plans/psalms-for-rest", "", "", http.StatusNotFound)
+	call("GET", "/bible/plans/psalms-for-rest", readerTokenFor(t, inst), "", http.StatusNotFound)
 
 	body := `{"source_reference":"John 3:16","target_reference":"Matthew 6:9","editor_note":"Editorial pointer only"}`
 	response := call("POST", "/admin/bible/cross-references", creator, body, http.StatusCreated)
@@ -55,7 +56,7 @@ func TestBibleEditorialContentRequiresHumanReview(t *testing.T) {
 	call("PATCH", path, creator, review, http.StatusNotFound) // cannot self-approve
 	assertNoCrossReferences()
 	call("PATCH", path, reviewer, review, http.StatusOK)
-	if response := call("GET", "/bible/cross-references?reference=John+3%3A16", "", "", http.StatusOK); !strings.Contains(response, "Matthew 6:9") || strings.Contains(response, "Romans 5:8") {
+	if response := call("GET", "/bible/cross-references?reference=John+3%3A16", readerTokenFor(t, inst), "", http.StatusOK); !strings.Contains(response, "Matthew 6:9") || strings.Contains(response, "Romans 5:8") {
 		t.Fatalf("approved proposal not exposed, or unreviewed seed exposed: %s", response)
 	}
 	call("PATCH", path, creator, `{"decision":"withdraw","evidence_url":"https://example.test/editorial/withdrawal","rationale":"Editorial pointer withdrawn by proposer."}`, http.StatusOK)
@@ -63,7 +64,7 @@ func TestBibleEditorialContentRequiresHumanReview(t *testing.T) {
 
 	call("PATCH", "/admin/bible/plans/bible-plan-rest-week", reviewer,
 		`{"status":"published","rationale":"Readings checked independently against canonical references."}`, http.StatusOK)
-	if response := call("GET", "/bible/plans", "", "", http.StatusOK); !strings.Contains(response, "bible-plan-rest-week") {
+	if response := call("GET", "/bible/plans", readerTokenFor(t, inst), "", http.StatusOK); !strings.Contains(response, "bible-plan-rest-week") {
 		t.Fatalf("human-reviewed plan absent: %s", response)
 	}
 }
@@ -86,7 +87,7 @@ func TestBibleVerseOfDayIsGatedUntilReviewed(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := "/bible/verse-of-day?translation=fixture"
-	if status, body := doRequest(t, inst.srv, http.MethodGet, path, "", ""); status != http.StatusServiceUnavailable || strings.Contains(body, "Test-only fixture") {
+	if status, body := doRequest(t, inst.srv, http.MethodGet, path, readerTokenFor(t, inst), ""); status != http.StatusServiceUnavailable || strings.Contains(body, "Test-only fixture") {
 		t.Fatalf("unreviewed verse exposed: %d %s", status, body)
 	}
 	day := (time.Now().UTC().YearDay()-1)%7 + 1
@@ -99,7 +100,21 @@ func TestBibleVerseOfDayIsGatedUntilReviewed(t *testing.T) {
 		`{"reference":"PSA.23.1","editor_note":"Test editorial selection","evidence":"https://example.test/review"}`); status != http.StatusOK {
 		t.Fatalf("review verse of day: %d %s", status, body)
 	}
-	if status, body := doRequest(t, inst.srv, http.MethodGet, path, "", ""); status != http.StatusOK || !strings.Contains(body, "PSA.23.1") {
+	if status, body := doRequest(t, inst.srv, http.MethodGet, path, readerTokenFor(t, inst), ""); status != http.StatusOK || !strings.Contains(body, "PSA.23.1") {
 		t.Fatalf("reviewed verse not exposed from fixture: %d %s", status, body)
 	}
 }
+
+// readerTokenFor returns a signed-in listener's token on inst, creating the
+// account once. Scripture reads need a session since Dec 2026.
+func readerTokenFor(t *testing.T, inst *instance) string {
+	t.Helper()
+	if tok, ok := readerTokens.Load(inst); ok {
+		return tok.(string)
+	}
+	tok := registerAndSignIn(t, inst.srv, fmt.Sprintf("reader-%p@example.com", inst), "a-strong-enough-passphrase")
+	readerTokens.Store(inst, tok)
+	return tok
+}
+
+var readerTokens sync.Map
