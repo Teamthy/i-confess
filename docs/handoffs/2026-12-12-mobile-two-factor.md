@@ -45,6 +45,9 @@ recovery codes at sign-in, viewing and regenerating recovery codes, and
 - Screenshots rendered in a throwaway widget test at 1170x2532 (project files
   `mobile-2fa/`). The QR from the setup screenshot was decoded with OpenCV and gave back
   the exact otpauth URI.
+- CI's design-token check refused `Colors.white`/`Colors.black` in the QR painter; it now
+  uses `IConfess.colorNeutral0`/`colorNeutral950`. `design/test_design.py`, `generate.py --check`
+  and `test_ia.py` pass locally.
 - Not run: a real device or simulator (none here), so the authenticator deep link and
   iOS keychain behaviour are unverified on hardware.
 
