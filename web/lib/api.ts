@@ -6,7 +6,7 @@
  * error result instead of throwing, so pages can render their real error
  * state rather than a crash boundary.
  *
- * GET /categories serves each category's tagline (migration 0042); the site's
+ * GET /categories serves each category's tagline (migration 0043); the site's
  * content as a whole comes from GET /site/catalogue (lib/catalogue-server.ts).
  */
 
@@ -89,6 +89,9 @@ async function get<T>(path: string, revalidate = 120): Promise<ApiResult<T>> {
     const res = await fetch(`${API_URL}${path}`, {
       next: { revalidate },
       headers: { accept: "application/json" },
+      // A slow or unreachable API must fail fast rather than hang a render
+      // (or, for a prerendered page, the whole build).
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return { ok: false, status: res.status, message: messageFor(res.status) };
     return { ok: true, data: (await res.json()) as T };

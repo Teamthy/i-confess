@@ -375,7 +375,6 @@ function CtaBand({ title, cta = "Begin your practice", href = "/register" }: { t
 }
 
 const catBySlugCat = (name: string) => CATEGORIES.find((x) => x.name === name)?.slug || "";
-export const HEAVY = ["overcoming-fear", "emotional-strength", "forgiveness", "hope", "rest"];
 export function CareNote() {
   return (
     <div className="care-note rv in">
@@ -437,7 +436,7 @@ export function CategoryDetail({ slug, library = CONFESSIONS }: { slug: string; 
         <PlaySessionBtn slug={s5.slug} big />
         <Link className="btn btn-ghost btn-lg" href={`/app/session-builder?cat=${cat.slug}`}>Build a session</Link>
       </>} />
-      {HEAVY.includes(cat.slug) && <div style={{ marginTop: 24 }}><CareNote /></div>}
+      {(CURATIONS["care-note"] || []).includes(cat.slug) && <div style={{ marginTop: 24 }}><CareNote /></div>}
       <div className="cat-body">
         <div className="cat-main">
           <div className="section-head"><h2 className="h3">Confessions in {cat.name}</h2><span className="sh-count">{confs.length}</span></div>

@@ -17,6 +17,7 @@ async function getTemplate(token: string) {
   try {
     const res = await fetch(`${process.env.IC_API_URL || "http://127.0.0.1:8080"}/t/${encodeURIComponent(token)}`, {
       cache: "no-store",
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;
     return (await res.json()) as { id?: string; title?: string; description?: string; duration_minutes?: number };
