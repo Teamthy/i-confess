@@ -7,7 +7,7 @@ import { ConfTile, PlayBtn, PlayChip, PlaySessionBtn, FavBtn, ShareBtn, MixBtn, 
 import { TCard, CategoryHero, CareNote, HEAVY } from "./marketing";
 import { useApp, mutate, track } from "@/lib/store";
 import { useAudio, useToast, useSearch } from "@/lib/ui";
-import { CATEGORIES, CONFESSIONS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, MOMENTS, PACKS, type Session, type QueueItem } from "@/lib/data";
+import { CATEGORIES, CONFESSIONS, CURATIONS, MOODS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, MOMENTS, PACKS, type Session, type QueueItem } from "@/lib/data";
 import { VoiceLibrary } from "@/components/voices";
 import { SoundSettings } from "./sound-settings";
 import { SessionPlayer } from "./session-player";
@@ -263,12 +263,6 @@ const NeedAuth = () => (
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const slugOfName = (name: string) => CATEGORIES.find((c) => c.name === name)?.slug || "";
 const isGentleTime = (st: ReturnType<typeof useApp>) => new Date().getHours() >= 21 || (st.history.length > 0 && Date.now() - st.history[0].at > 6 * 864e5);
-const MOODS = [
-  { name: "Calm", hint: "Find room to breathe.", icon: "wave", cats: ["peace", "rest", "gratitude"] },
-  { name: "Focus", hint: "Choose the next faithful step.", icon: "compass", cats: ["discipline", "productivity", "direction"] },
-  { name: "Sleep", hint: "Set the day down gently.", icon: "moon", cats: ["rest", "peace", "prayer"] },
-  { name: "Courage", hint: "Meet the hard thing with hope.", icon: "shield", cats: ["confidence", "overcoming-fear", "breakthrough"] },
-];
 
 /** Explore, as the wireframe's tabbed list: a chip row on top, thumbnail rows or tiles below. */
 function ExploreWf() {
@@ -287,9 +281,9 @@ function ExploreWf() {
         </div>
       ))}</div>}
       {tab === "moods" && <div className="wf-rows">{MOODS.map((mood) => (
-        <div className="wf-row" key={mood.name}>
+        <div className="wf-row" key={mood.id}>
           <span className="wf-thumb">{CAT_IMAGES[mood.cats[0]] && <img src={`/assets/${CAT_IMAGES[mood.cats[0]]}`} alt="" loading="lazy" />}</span>
-          <div className="wf-row-main"><span className="wf-row-title">{mood.name}</span><p>{mood.hint}</p>
+          <div className="wf-row-main"><span className="wf-row-title">{mood.title}</span><p>{mood.desc}</p>
             <div className="wf-row-links">{mood.cats.map((slug) => { const c = catBySlug(slug); return c ? <Link className="wf-row-cta" key={slug} href={`/app/categories/${slug}`}>{c.name}</Link> : null; })}</div>
           </div>
         </div>
@@ -680,7 +674,7 @@ function Builder() {
     if (tone === "gentle") items = items.filter((c) => c.intensity <= 2) || items;
     if (tone === "urgent") items = items.filter((c) => c.intensity >= 3) || items;
     if (!items.length) items = CONFESSIONS.filter((c) => c.category === catBySlug(cat)!.name);
-    setOut({ slug: "built", category: cat, minutes: min, title: `${catBySlug(cat)!.name} — ${min} minutes (built)`, description: "Your custom session.", items });
+    setOut({ slug: "built", category: cat, minutes: min, title: `${catBySlug(cat)!.name} — ${min} minutes (built)`, description: "Your custom session.", featured: false, items });
   };
 
   // Signed in, the server composes the session (POST /sessions) from the

@@ -6,11 +6,8 @@
  * error result instead of throwing, so pages can render their real error
  * state rather than a crash boundary.
  *
- * NOTE: the token "tagline" referenced by the category seed of record
- * (server/internal/seed/categories_canonical.go) is not yet served by
- * GET /categories — only name/slug/description/icon are. The site therefore
- * renders the served `description` and does not hardcode taglines. That is a
- * recorded backend gap, not a content decision (docs/44-WEB-PLATFORM-AUDIT.md §5).
+ * GET /categories serves each category's tagline (migration 0042); the site's
+ * content as a whole comes from GET /site/catalogue (lib/catalogue-server.ts).
  */
 
 export const API_URL = process.env.IC_API_URL || "http://127.0.0.1:8080";
@@ -21,6 +18,7 @@ export type Category = {
   name: string;
   slug: string;
   description?: string;
+  tagline?: string;
   icon?: string;
   premium: boolean;
   status: string;

@@ -8,6 +8,9 @@ GRANT SELECT ON public.schema_migrations TO :"runtime_role";
 GRANT SELECT, INSERT ON public.collections, public.categories, public.voices,
     public.confession_variants, public.scripture_references, public.content_versions TO :"runtime_role";
 GRANT SELECT, INSERT, UPDATE ON public.confessions, public.audio_assets TO :"runtime_role";
+-- Website editorial content (journal, FAQ, rails, ready sessions): seeded at
+-- boot with INSERT ... ON CONFLICT DO NOTHING, read by GET /site/catalogue.
+GRANT SELECT, INSERT ON public.site_content TO :"runtime_role";
 
 -- Registration and authenticated account summary.
 GRANT SELECT, INSERT ON public.users, public.subscriptions, public.refresh_tokens TO :"runtime_role";

@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Icon, IconTile, SessionTile, ArticleCard, SectionHead, EmptyState, Logo, Mark, CatIcon } from "./ui";
 import { PlayChip, PlayBtn, PlaySessionBtn, FavBtn, ShareBtn, VoicePreviewBtn, ConfTile, ConfessionFilter, ConfDetailTabs, FaqList, NewsletterForm, ContactForm, RailScroll, SearchBtn, HeroCtas, AuthLink, ReviewLog, RadioBtn, SnippetBtn, Annotations, SnippetAuto } from "./islands";
-import { CATEGORIES, CONFESSIONS, ARTICLES, VOICES, PLANS, FAQS, catBySlug, confBySlug, artBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, motifStyle, CAT_IMAGES, confessionsFor } from "@/lib/data";
+import { CATEGORIES, CONFESSIONS, CURATIONS, ARTICLES, VOICES, PLANS, FAQS, catBySlug, confBySlug, artBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, motifStyle, CAT_IMAGES, confessionsFor } from "@/lib/data";
 import type { Category, Confession } from "@/lib/data";
 import { CANON } from "@/lib/canon";
 import { VoiceLibrary } from "@/components/voices";
@@ -237,9 +237,7 @@ export function Home() {
           <Link className="btn btn-primary" href="/journal" style={{ marginTop: 26 }}>Read the journal</Link>
         </div>
         <div className="journal-grid snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
-          <ArticleCard a={ARTICLES[0]} img="journal-1.jpg" />
-          <ArticleCard a={ARTICLES[1]} img="cat-peace.jpg" />
-          <ArticleCard a={ARTICLES[2]} img="cat-faith.jpg" />
+          {ARTICLES.slice(0, 3).map((a, i) => <ArticleCard key={a.slug} a={a} img={["journal-1.jpg", "cat-peace.jpg", "cat-faith.jpg"][i]} />)}
         </div>
       </div></section>
 
@@ -534,7 +532,7 @@ export function ConfessionDetail({ slug, library = CONFESSIONS }: { slug: string
         </div>
       </section>
 
-      {HEAVY.includes(catBySlugCat(c.category)) && <div className="container"><CareNote /></div>}
+      {(CURATIONS["care-note"] || []).includes(catBySlugCat(c.category)) && <div className="container"><CareNote /></div>}
       <section className="section container" style={{ paddingTop: 0 }}>
         <ConfDetailTabs c={c} cat={cat} />
         <Annotations slug={c.slug} />
@@ -555,7 +553,7 @@ export function ConfessionDetail({ slug, library = CONFESSIONS }: { slug: string
               <span className="eyebrow on-dark">Category</span>
               <h3>{cat.name}</h3>
               <p>{cat.tagline}</p>
-              <div className="btns"><Link className="btn btn-light" href={`/categories/${cat.slug}`}>Open category</Link><PlaySessionBtn slug={sessionsFor(cat.slug)[0].slug} /></div>
+              <div className="btns"><Link className="btn btn-light" href={`/categories/${cat.slug}`}>Open category</Link>{sessionsFor(cat.slug)[0] && <PlaySessionBtn slug={sessionsFor(cat.slug)[0].slug} />}</div>
             </div>
           </div>
         </section>
@@ -664,11 +662,11 @@ export function Premium() {
         <span className="eyebrow" style={gold ? { color: "var(--tint2)" } : { color: "var(--blue2)" }}>{p.interval === "year" ? "Annual · Best value" : "Monthly"}</span>
       </div>
       <h3 className="h3" style={{ marginTop: 20 }}>{p.name}</h3>
-      <div style={{ marginTop: 8 }}><span className="price">{p.prices.USD}</span> <span className="per">/ {p.interval} · also {p.prices.NGN} NGN</span></div>
+      <div style={{ marginTop: 8 }}><span className="price">{p.prices.USD || p.prices.NGN || Object.values(p.prices)[0] || "Price not published"}</span> {p.prices.USD && p.prices.NGN ? <span className="per">/ {p.interval} · also {p.prices.NGN} NGN</span> : <span className="per">/ {p.interval}</span>}</div>
       <ul style={{ marginTop: 14 }}>{feats(p.interval === "year").map((f, i) => <li key={i}><Icon n="check" s={14} /> {f}</li>)}</ul>
       <div style={{ marginTop: "auto", paddingTop: 26, display: "flex", flexDirection: "column", gap: 12 }}>
-        <Link className={"btn btn-lg " + (gold ? "btn-light" : "btn-primary")} style={{ justifyContent: "center" }} href="/register">Start 7-day trial</Link>
-        <span className="small" style={{ textAlign: "center", ...(gold ? { color: "var(--tint2)" } : {}) }}>Regional pricing: GBP {p.prices.GBP} · EUR {p.prices.EUR} · PHP {p.prices.PHP}</span>
+        <Link className={"btn btn-lg " + (gold ? "btn-light" : "btn-primary")} style={{ justifyContent: "center" }} href="/register">{p.trialDays > 0 ? `Start ${p.trialDays}-day trial` : "Get started"}</Link>
+        {(() => { const regional = ["GBP", "EUR", "PHP"].filter((c) => p.prices[c]).map((c) => `${c} ${p.prices[c]}`); return regional.length ? <span className="small" style={{ textAlign: "center", ...(gold ? { color: "var(--tint2)" } : {}) }}>Regional pricing: {regional.join(" · ")}</span> : null; })()}
       </div>
     </div>
   );
@@ -680,7 +678,7 @@ export function Premium() {
           <h1 className="h-display" style={{ marginTop: 18 }}>Go deeper, <span className="accent">quietly.</span></h1>
           <p className="lede c-lede">The free practice is complete. Premium adds depth — not pressure.</p>
         </div>
-        <div className="plan-grid" style={{ margin: "8px auto 0" }}>{plan(PLANS[0], false)}{plan(PLANS[1], true)}</div>
+        <div className="plan-grid" style={{ margin: "8px auto 0" }}>{PLANS.map((p) => <React.Fragment key={p.id}>{plan(p, p.interval === "year")}</React.Fragment>)}</div>
       </section>
       <section className="section container" style={{ paddingTop: 0 }}>
         <div className="premium-duo">

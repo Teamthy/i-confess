@@ -89,8 +89,8 @@ design-contrast: ## Report WCAG contrast for every text pairing
 bible-structure: ## Regenerate web/lib/canon.json from the Go canon
 	cd $(SERVER) && $(GO) run ./cmd/bible-structure ../web/lib/canon.json
 
-bible-registry: ## Regenerate web/lib/versions.json from the Go translation registry
-	cd $(SERVER) && $(GO) run ./cmd/bible-registry ../web/lib/versions.json
+bible-registry: ## Print the reviewed translation registry (served at GET /v1/bible/registry)
+	cd $(SERVER) && $(GO) run ./cmd/bible-registry -
 
 bible-corpus: ## Fetch the public-domain Bible corpus the dev fixture serves (writes /tmp, never committed)
 	$(PY) scripts/dev-bible-corpus.py

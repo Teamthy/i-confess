@@ -17,7 +17,7 @@ import { useToast } from "@/lib/ui";
 import { track } from "@/lib/store";
 import { usePlayer } from "@/lib/player";
 import { CatalogNotice, RightsChips, TranslationSelect, Unavailable, useCatalog, useFocusRetry } from "./bible";
-import REGISTRY from "@/lib/versions.json";
+import { appApi } from "@/lib/app-api";
 import {
   BOOKS,
   BibleUnavailable,
@@ -255,14 +255,29 @@ type ReviewedVersion = {
   default?: boolean;
   status?: string;
 };
-const REVIEWED = REGISTRY as {
+type ReviewedRegistry = {
   version_count: number;
   language_count: number;
   versions: ReviewedVersion[];
 };
 
+/** The reviewed registry, from GET /v1/bible/registry (no bundled copy). */
+function useReviewedRegistry() {
+  const [state, setState] = useState<{ data: ReviewedRegistry | null; failed: boolean }>({ data: null, failed: false });
+  useEffect(() => {
+    const ac = new AbortController();
+    void appApi<ReviewedRegistry>("/v1/bible/registry", { signal: ac.signal }).then((r) => {
+      if (!ac.signal.aborted) setState(r.ok ? { data: r.data, failed: false } : { data: null, failed: true });
+    });
+    return () => ac.abort();
+  }, []);
+  return state;
+}
+
 export function BibleTranslationsPage() {
   const catalog = useCatalog();
+  const registry = useReviewedRegistry();
+  const REVIEWED = registry.data || { version_count: 0, language_count: 0, versions: [] };
   const [filter, setFilter] = useState("");
   const [language, setLanguage] = useState("");
 
@@ -356,6 +371,8 @@ export function BibleTranslationsPage() {
         </p>
       </div>
 
+      {registry.failed && <div className="bible-note" role="alert">The reviewed registry is served by the API and could not be loaded right now.</div>}
+      {!registry.data && !registry.failed && <div className="bible-note">Loading the reviewed registry…</div>}
       <div className="bible-versions">
         {REVIEWED.versions.map((v) => {
           const imported = translations.some((t) => t.id === v.id);

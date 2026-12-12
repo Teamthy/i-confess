@@ -3,7 +3,7 @@
 **Date:** 2026-12-12
 **Supersedes:** the version table in `docs/51-BIBLE.md` section 3 (that ledger's verification rules
 still apply unchanged).
-**Code:** `server/internal/bible/registry.go`, `server/cmd/bible-import`, `web/lib/versions.json`,
+**Code:** `server/internal/bible/registry.go`, `server/cmd/bible-import`, `GET /v1/bible/registry`,
 `apps/mobile/lib/src/features/bible/translation_picker.dart`.
 
 ## 1. What was asked

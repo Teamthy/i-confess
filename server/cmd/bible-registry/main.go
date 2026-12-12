@@ -2,20 +2,15 @@
 //
 // The registry in internal/bible/registry.go is the source of truth for
 // every edition the platform has reviewed — identity, coverage, licence and
-// the exact file and SHA-256 its text came from. The web app renders it on
-// the translations page as a "reviewed registry" so a reader can see what is
-// available beyond the catalogue this deployment imports, which means the
-// browser needs the same table before or without the API.
+// the exact file and SHA-256 its text came from. The API serves the same
+// document at GET /v1/bible/registry, which is what the web translations page
+// reads; no client bundles a copy.
 //
 // Usage, from server/:
 //
-//	go run ./cmd/bible-registry ../web/lib/versions.json
+//	go run ./cmd/bible-registry [file]
 //
-// With no argument (or "-") it writes to stdout. TestWebRegistryJSONIsCurrent
-// in internal/bible fails when the checked-in file is stale. (A Python
-// generator that parsed registry.go used to exist; it was removed when sort
-// order and provider started being derived in init, which a source parser
-// cannot follow.)
+// With no argument (or "-") it writes to stdout.
 package main
 
 import (
