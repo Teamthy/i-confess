@@ -13,7 +13,14 @@ export default function Header() {
   // route can render the "content unavailable" state instead, and white links
   // and a white logo on that white page were invisible.
   const [heroOnPage, setHeroOnPage] = useState(false);
-  useEffect(() => { setHeroOnPage(!!document.querySelector("[data-dark-hero]")); }, [pathname]);
+  useEffect(() => {
+    // The hero can mount after the catalogue loads, so keep watching the DOM.
+    const check = () => setHeroOnPage(!!document.querySelector("[data-dark-hero]"));
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [pathname]);
   const darkHero = heroOnPage && !scrolled;
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
