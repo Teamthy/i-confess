@@ -359,7 +359,7 @@ func (h *Handler) adminOpsOverview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) dependencyChecks(ctx context.Context) []dependencyCheck {
-	out := []dependencyCheck{}
+	out := make([]dependencyCheck, 0, 6)
 
 	start := time.Now()
 	pctx, cancel := context.WithTimeout(ctx, 2*time.Second)

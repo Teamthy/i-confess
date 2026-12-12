@@ -64,7 +64,7 @@ could not be reached once 2FA mattered).
   on, dev behaviour with it off, `/admin/me` for a listener, ops overview,
   flags write/validation, auditor read-only, error ring).
 - `go vet ./...` clean. `make lint` did not run: the installed golangci-lint is
-  built with Go 1.25 and refuses the 1.26 module (CI runs it).
+  built with Go 1.25 and refuses the 1.26 module. CI ran it and flagged one prealloc in `dependencyChecks`, fixed in a follow-up commit.
 - `contracts/openapi.json` and `design/routes.json` regenerated;
   `design/test_ia.py` and `design/test_design.py` pass.
 - Web: `tsc --noEmit` clean, `eslint .` 0 errors / 120 warnings (unchanged),
