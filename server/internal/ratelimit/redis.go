@@ -2,6 +2,7 @@ package ratelimit
 
 import (
 	"bufio"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -47,6 +48,9 @@ type RedisStore struct {
 	MaxIdle int
 	// Timeout bounds a single command.
 	Timeout time.Duration
+	// TLS, when set, wraps every connection in TLS. Managed Redis services
+	// usually refuse plaintext.
+	TLS *tls.Config
 }
 
 // NewRedisStore creates a store. It does not dial: the first command connects,
@@ -68,7 +72,13 @@ func (r *RedisStore) get() (net.Conn, error) {
 	}
 	r.mu.Unlock()
 
-	c, err := net.DialTimeout("tcp", r.addr, r.Timeout)
+	var c net.Conn
+	var err error
+	if r.TLS != nil {
+		c, err = tls.DialWithDialer(&net.Dialer{Timeout: r.Timeout}, "tcp", r.addr, r.TLS)
+	} else {
+		c, err = net.DialTimeout("tcp", r.addr, r.Timeout)
+	}
 	if err != nil {
 		return nil, err
 	}

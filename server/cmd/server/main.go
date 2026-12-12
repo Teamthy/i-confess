@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -42,6 +44,9 @@ func main() {
 		dsn := strings.TrimSpace(os.Getenv("MIGRATION_DATABASE_URL"))
 		if dsn == "" {
 			log.Fatal("MIGRATION_DATABASE_URL is required for --migrate")
+		}
+		if err := db.CheckNotTransactionPooler(dsn); err != nil {
+			log.Fatalf("migration: %v", err)
 		}
 		conn, err := db.OpenWithSchemaMode(dsn, "migrate")
 		if err != nil {
@@ -94,6 +99,9 @@ func main() {
 	}
 	if schemaMode == "verify" && os.Getenv("MIGRATION_DATABASE_URL") != "" {
 		log.Fatal("MIGRATION_DATABASE_URL belongs only in the migration job, not in a verify-mode server")
+	}
+	if err := db.CheckNotTransactionPooler(cfg.DatabaseURL); err != nil {
+		log.Fatalf("db: %v", err)
 	}
 	conn, err := db.OpenWithSchemaMode(cfg.DatabaseURL, schemaMode)
 	if err != nil {
@@ -588,12 +596,29 @@ func main() {
 
 // redisStore builds the shared counter backend for rate limiting.
 func redisStore(cfg config.Config) *ratelimit.RedisStore {
-	return ratelimit.NewRedisStore(cfg.RedisAddr, cfg.RedisPassword)
+	s := ratelimit.NewRedisStore(cfg.RedisAddr, cfg.RedisPassword)
+	s.TLS = redisTLS(cfg)
+	return s
+}
+
+// redisTLS returns the client TLS config for REDIS_TLS=true, verifying the
+// server certificate against the system roots and the host in REDIS_ADDR.
+func redisTLS(cfg config.Config) *tls.Config {
+	if !cfg.RedisTLS {
+		return nil
+	}
+	host, _, err := net.SplitHostPort(cfg.RedisAddr)
+	if err != nil {
+		host = cfg.RedisAddr
+	}
+	return &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}
 }
 
 // redisCacheBus returns the invalidation transport used across API instances.
 func redisCacheBus(cfg config.Config) *cache.RedisBus {
-	return cache.NewRedisBus(cfg.RedisAddr, cfg.RedisPassword)
+	b := cache.NewRedisBus(cfg.RedisAddr, cfg.RedisPassword)
+	b.TLS = redisTLS(cfg)
+	return b
 }
 
 // buildVoiceOrchestrator registers one provider per configured worker pool.
