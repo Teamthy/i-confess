@@ -325,3 +325,14 @@
 .toast .toast-x:hover{background:rgba(255,255,255,.1);color:#fff}
 .toast .toast-x:focus-visible{outline:2px solid #fff;outline-offset:1px}
 @media (prefers-reduced-motion:reduce){.toast{transition:opacity .2s}}
+
+/* ---- Owner brand palette (2026-12-12): secondary colours ---- */
+:focus-visible{outline-color:var(--electric)}
+[data-theme="dark"] :focus-visible{outline-color:var(--tint2)}
+.legal-item a,.lede a,.faq-a a,.prose a,.help-body a{color:var(--cobalt);text-decoration-thickness:1px;text-underline-offset:2px}
+.legal-item a:hover,.lede a:hover,.faq-a a:hover,.prose a:hover,.help-body a:hover{color:var(--ultra)}
+.toast.tone-info .toast-ic{background:var(--cobalt)}
+@media (max-width:900px){
+  .bottom-nav a[aria-current="page"]{color:var(--cobalt)}
+  [data-theme="dark"] .bottom-nav a[aria-current="page"]{color:var(--white)}
+}

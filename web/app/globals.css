@@ -13,11 +13,15 @@
   --blue4:#425EAF;     /* brand-400 primary on dark */
   --tint3:#7288C4;     /* brand-300 */
   --tint2:#A3B3DA;     /* brand-200 */
-  --tint1:#D3DDEF;     /* brand-100 */
-  --light:#EBF2FA;     /* brand-50  */
+  --tint1:#DDE2F6;     /* brand-100 */
+  --light:#EEF1FB;     /* brand-50  */
   --white:#FFFFFF;
+  --cobalt:#1A43BF;   /* secondary: links, hover */
+  --electric:#0D34E9; /* secondary: focus and active indicators */
+  --ultra:#0A0BA4;    /* secondary: selected states */
+  --ink:#01011D;      /* secondary: deepest surfaces */
   --gold:#C9A227;      /* premium/liturgical accent only */
-  --n50:#F5F7F6; --n100:#E9EDEC; --n200:#D3DAD8; --n400:#8A9591; --n500:#667270; --n600:#4B5654; --n700:#333C3A;
+  --n50:#F4F5F8; --n100:#E8E9EE; --n200:#D1D3DC; --n400:#878A98; --n500:#626676; --n600:#484B59; --n700:#30333F;
   --ok:#1F7E5E; --ok-2:#4BB590; /* semantic-success-light / -dark */ --warn:#B07C1F; --err:#B3402F;
 
   --font:"Inter","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -924,7 +928,7 @@ h1,h2,h3,h4,.h-display,.h1,.h2,.h3,.h4,.logo{font-family:var(--disp);font-weight
 .hbp-body{display:grid;gap:14px;padding:22px 24px}
 .hbp-body p{margin:0;font-family:Georgia,"Iowan Old Style",serif;font-size:16px;line-height:1.7;color:var(--deep)}
 .hbp-body sup{color:var(--blue2);font-size:10px;font-weight:700;margin-right:6px}
-.hbp-body .hbp-mark{background:#D3DDEF;border-radius:8px;padding:7px 11px;margin:0 -11px}
+.hbp-body .hbp-mark{background:#DDE2F6;border-radius:8px;padding:7px 11px;margin:0 -11px}
 .hbp-foot{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px;background:var(--n50);border-top:1px solid var(--n100)}
 .hbp-chip{font-size:11px;font-weight:600;border:1px solid var(--n200);border-radius:var(--r-pill);padding:6px 12px;color:var(--n600);background:var(--white)}
 .hbp-chip.on{background:var(--deep);border-color:var(--deep);color:#fff}
@@ -1203,13 +1207,13 @@ html{scroll-behavior:smooth}
 .bverse-hit sup{color:var(--blue2);font-size:.62em;margin-right:7px;font-weight:700;vertical-align:super}
 .bverse.selected>.bverse-hit{background:rgba(18,52,153,.1);box-shadow:inset 3px 0 0 var(--blue2)}
 .bverse-mark{display:inline-flex;margin-left:8px;color:var(--blue2);vertical-align:middle;opacity:.8}
-.bverse.hl-hope>.bverse-hit{background:#D3DDEF}
+.bverse.hl-hope>.bverse-hit{background:#DDE2F6}
 .bverse.hl-faith>.bverse-hit{background:#CFE7DC}
 .bverse.hl-prayer>.bverse-hit{background:#E4DAF2}
 .bverse.hl-wisdom>.bverse-hit{background:#F5E4C3}
 .bverse.hl-love>.bverse-hit{background:#F6D8D8}
 .bverse.hl-promise>.bverse-hit{background:#D9EAF7}
-.bverse.hl-personal>.bverse-hit{background:#E9EDEC}
+.bverse.hl-personal>.bverse-hit{background:#E8E9EE}
 
 .bible-skeleton{display:grid;gap:14px;margin:24px 0}
 .bible-skeleton span{height:16px;border-radius:6px;background:linear-gradient(90deg,var(--n100),var(--n50),var(--n100));background-size:200% 100%;animation:bskel 1.4s linear infinite}
@@ -1229,8 +1233,8 @@ html{scroll-behavior:smooth}
 .bp-list li{font-size:13px;color:var(--n600);display:flex;flex-direction:column;gap:2px}
 .bp-list li span{font-size:11px;color:var(--n400)}
 .hl-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px;background:var(--tint2)}
-.hl-dot.hl-faith{background:#CFE7DC}.hl-dot.hl-hope{background:#D3DDEF}.hl-dot.hl-prayer{background:#E4DAF2}
-.hl-dot.hl-wisdom{background:#F5E4C3}.hl-dot.hl-love{background:#F6D8D8}.hl-dot.hl-promise{background:#D9EAF7}.hl-dot.hl-personal{background:#E9EDEC}
+.hl-dot.hl-faith{background:#CFE7DC}.hl-dot.hl-hope{background:#DDE2F6}.hl-dot.hl-prayer{background:#E4DAF2}
+.hl-dot.hl-wisdom{background:#F5E4C3}.hl-dot.hl-love{background:#F6D8D8}.hl-dot.hl-promise{background:#D9EAF7}.hl-dot.hl-personal{background:#E8E9EE}
 
 /* ---------- verse actions ---------- */
 .bible-actions{position:fixed;right:24px;bottom:24px;width:min(420px,calc(100vw - 32px));max-height:min(78vh,720px);overflow:auto;background:var(--white);border:1px solid var(--n200);border-radius:var(--r-20);box-shadow:var(--shadow-2);padding:18px;z-index:60}
@@ -1313,8 +1317,8 @@ html{scroll-behavior:smooth}
 .bmark b{font-size:14px}
 .bmark span{font-size:11px;color:var(--n400)}
 .bmark-x{border:0;background:transparent;color:var(--n400)}
-.bmark.hl-hope{background:#D3DDEF}.bmark.hl-faith{background:#CFE7DC}.bmark.hl-prayer{background:#E4DAF2}
-.bmark.hl-wisdom{background:#F5E4C3}.bmark.hl-love{background:#F6D8D8}.bmark.hl-promise{background:#D9EAF7}.bmark.hl-personal{background:#E9EDEC}
+.bmark.hl-hope{background:#DDE2F6}.bmark.hl-faith{background:#CFE7DC}.bmark.hl-prayer{background:#E4DAF2}
+.bmark.hl-wisdom{background:#F5E4C3}.bmark.hl-love{background:#F6D8D8}.bmark.hl-promise{background:#D9EAF7}.bmark.hl-personal{background:#E8E9EE}
 .bible-notes{display:grid;gap:12px}
 .bnote{border:1px solid var(--n100);border-radius:var(--r-12);padding:18px;background:var(--white)}
 .bnote b{font-size:13px;color:var(--blue2)}
@@ -1764,7 +1768,7 @@ html,body{max-width:100%;overflow-x:clip}
 .voice-player-script{max-width:66ch;color:#E7ECF7;font-size:14px;line-height:1.75}
 .voice-waveform{display:flex;align-items:center;justify-content:space-between;gap:3px;width:100%;height:56px;overflow:hidden}
 .voice-waveform i{display:block;flex:1;min-width:2px;max-width:5px;border-radius:99px;background:rgba(255,255,255,.3);transition:background-color .18s ease,opacity .18s ease}
-.voice-waveform i.played{background:#D3DDEF}
+.voice-waveform i.played{background:#DDE2F6}
 .voice-waveform.is-compact{height:31px;gap:2px}
 .voice-waveform.is-compact i{min-width:1px;max-width:3px;background:var(--n200)}
 .voice-waveform.is-compact i.played{background:var(--blue2)}
