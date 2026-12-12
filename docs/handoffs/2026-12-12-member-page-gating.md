@@ -1,6 +1,6 @@
 # Handoff — Sign-in required for member pages
 
-**Date:** 2026-12-12 · **Branch:** `claude/gate-user-pages-1797071750` · **PR:** see thread (built on PR #146's branch)
+**Date:** 2026-12-12 · **Branch:** `claude/gate-user-pages-1797071750` · **PR:** https://github.com/Teamthy/i-confess/pull/150 (built on PR #146)
 
 ## Goal
 
