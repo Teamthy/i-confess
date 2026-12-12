@@ -922,3 +922,9 @@ a.pc:hover,.pc:has(.pc-pill:hover){transform:translateY(-2px);box-shadow:0 1px 2
 .pc-inset .pc-pill{background:rgba(255,255,255,.1);color:var(--white);border:1px solid rgba(255,255,255,.16)}
 .pc-inset .pc-pill:hover{background:rgba(255,255,255,.18)}
 @media (max-width:640px){.pc-grid{grid-template-columns:minmax(0,1fr);gap:16px}.pc-full{aspect-ratio:4/5}.pc-body h3{font-size:20px}}
+/* The menu now sits outside the header, so it styles its own buttons. */
+.mobile-menu .btn-primary{background:var(--white);color:var(--deep);box-shadow:none}
+.mobile-menu .btn-primary:hover{background:var(--tint1,#DDE2F6)}
+/* Scrolled glass header on phones: opaque enough that hero text never shows through. */
+@media (max-width:900px){.site-header.scrolled{background:rgba(255,255,255,.96);left:10px;right:10px;top:8px;height:58px}}
+[data-theme="dark"] .site-header.scrolled{background:rgba(0,7,45,.94)}
