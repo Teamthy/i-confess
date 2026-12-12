@@ -185,6 +185,7 @@ func (h *Handler) adminUploadRecording(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	h.feederIntakeUploaded(r.Context(), rec, len(data), ext)
 	if rec.ProcessingPermission {
 		h.enqueueIngest(r.Context(), rec)
 	}
@@ -198,7 +199,9 @@ func (h *Handler) enqueueIngest(ctx context.Context, rec *store.Recording) {
 	if err == nil || errors.Is(err, jobs.ErrDuplicateJob) {
 		_ = h.vplat.SetRecordingJob(ctx, rec.ID, jobID)
 		rec.Status, rec.JobID = "processing", jobID
+		err = nil
 	}
+	h.feederIntakeQueued(ctx, rec, jobID, err)
 }
 
 func (h *Handler) adminListRecordings(w http.ResponseWriter, r *http.Request) {
@@ -258,6 +261,7 @@ func (h *Handler) runVoiceIngest(ctx context.Context, job *jobs.Job) error {
 	}
 	if d := voicegov.Authorize(g, voicegov.Request{Action: voicegov.ActionIngestRecording}); !d.Allowed || !rec.ProcessingPermission {
 		_ = h.vplat.FailRecording(ctx, rec.ID, "rejected", "rights no longer permit processing: "+d.Detail)
+		h.feederIntakeHeld(ctx, rec.ID, "rights no longer permit processing: "+d.Detail)
 		return jobs.Permanent(errors.New("rights denied"))
 	}
 	refKey := ""
@@ -269,10 +273,14 @@ func (h *Handler) runVoiceIngest(ctx context.Context, job *jobs.Job) error {
 			}
 		}
 	}
+	run := h.feederIntakeStarted(ctx, rec, job, refKey != "")
+	stopWatch := h.watchIngestProgress(ctx, run, rec.ID)
 	res, err := h.vworker.Ingest(ctx, voiceengine.IngestRequest{RecordingID: rec.ID, VoiceID: rec.VoiceID, AudioKey: rec.StorageKey,
 		Language: rec.Language, ReferenceKey: refKey, SegmentPrefix: fmt.Sprintf("voice-private/voices/%s/segments/%s", rec.VoiceID, rec.ID)})
+	stopWatch()
 	if err != nil {
 		class := voiceengine.Classify(err)
+		h.feederIntakeAttemptFailed(ctx, run, job, class, err)
 		if class.Retryable() {
 			return err
 		}
@@ -283,8 +291,13 @@ func (h *Handler) runVoiceIngest(ctx context.Context, job *jobs.Job) error {
 	if len(report) == 0 {
 		report = json.RawMessage(`{}`)
 	}
-	_, _, err = h.vplat.CompleteIngestion(ctx, rec, res.Segments, h.vintake.Thresholds, res.DurationMS, report)
-	return err
+	kept, rejected, err := h.vplat.CompleteIngestion(ctx, rec, res.Segments, h.vintake.Thresholds, res.DurationMS, report)
+	if err != nil {
+		h.feederIntakeAttemptFailed(ctx, run, job, voiceengine.ClassTransient, fmt.Errorf("saving digested segments: %w", err))
+		return err
+	}
+	h.feederIntakeDigested(ctx, run, rec, res, kept, rejected, refKey != "")
+	return nil
 }
 
 // ---------------------------------------------------------------- review
@@ -334,6 +347,9 @@ func (h *Handler) adminReviewSegment(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, err.Error())
 	default:
 		seg, _ := h.vplat.PoolSegmentByID(r.Context(), r.PathValue("id"))
+		if seg != nil {
+			h.feederIntakeReviewed(r.Context(), seg.RecordingID)
+		}
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{"segment": seg})
 	}
 }

@@ -6,6 +6,7 @@
     POST /v1/synthesize/stream <- GenerateRequest -> streamed audio/wav (unknown length)
     POST /v1/clone         <- CloneRequest JSON  -> {"speaker_handle": ...}
     POST /v1/ingest        <- IngestRequest -> segments + report (see ingest.py)
+    GET  /v1/ingest/{recording_id}/progress -> live stage and fraction of a digestion on this worker
     POST /v1/train         <- TrainRequest  -> 202          (see train.py)
     GET  /v1/train/{id}    -> run status
     POST /v1/train/{id}/cancel
@@ -167,6 +168,7 @@ def render_stream(engine: Engine, req: dict):
 
 
 TRAIN_PATH = re.compile(r"^/v1/train/([A-Za-z0-9_-]{1,80})(/cancel)?$")
+INGEST_PROGRESS_PATH = re.compile(r"^/v1/ingest/([A-Za-z0-9_-]{1,80})/progress$")
 
 
 def make_handler(engine: Engine, token: str, trainer: TrainingManager | None = None):
@@ -210,6 +212,13 @@ def make_handler(engine: Engine, token: str, trainer: TrainingManager | None = N
             if self.path == "/v1/health":
                 ok = engine.healthy()
                 return self._json(200 if ok else 503, {"status": "ok" if ok else "unavailable"})
+            m = INGEST_PROGRESS_PATH.match(self.path)
+            if m:
+                p = ingest_mod.get_progress(m.group(1))
+                if not p:
+                    return self._err(404, "permanent", "no digestion in progress for this recording on this worker")
+                p.pop("updated_at", None)
+                return self._json(200, p)
             m = TRAIN_PATH.match(self.path)
             if m and not m.group(2):
                 run = trainer.get(m.group(1))

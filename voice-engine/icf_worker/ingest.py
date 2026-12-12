@@ -26,6 +26,8 @@ from __future__ import annotations
 import io
 import math
 import os
+import threading
+import time
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -35,6 +37,38 @@ from . import wav
 from .storage import get_store
 
 ANALYSIS_RATE = 16000
+
+
+# ----------------------------------------------------------------- progress
+#
+# Live progress of digestions running in this process, keyed by recording id,
+# so the API can show an admin which stage a recording is in and how far
+# along it is while the (synchronous) /v1/ingest call is still running. It is
+# per process: with several replicas, a poll that lands on another replica
+# gets 404 and the API says live progress is unavailable rather than guess.
+
+PROGRESS_TTL_S = 15 * 60
+_progress: dict[str, dict] = {}
+_progress_lock = threading.Lock()
+
+
+def report_progress(recording_id: str | None, stage: str, fraction: float, done: int = 0, total: int = 0,
+                    message: str = "", state: str = "running") -> None:
+    if not recording_id:
+        return
+    now = time.time()
+    with _progress_lock:
+        _progress[recording_id] = {"recording_id": recording_id, "stage": stage,
+                                   "fraction": round(max(0.0, min(1.0, fraction)), 4), "done": done, "total": total,
+                                   "message": message, "state": state, "updated_at": now}
+        for k in [k for k, v in _progress.items() if now - v["updated_at"] > PROGRESS_TTL_S]:
+            del _progress[k]
+
+
+def get_progress(recording_id: str) -> dict | None:
+    with _progress_lock:
+        p = _progress.get(recording_id)
+        return dict(p) if p else None
 
 
 # ----------------------------------------------------------------- loading
@@ -284,15 +318,30 @@ class IngestResult:
 
 
 def ingest(req: dict, asr: ASR | None = None, vad_cfg: VADConfig | None = None) -> IngestResult:
+    rid = req.get("recording_id")
+    try:
+        res = _ingest(req, asr, vad_cfg, rid)
+    except Exception as e:
+        report_progress(rid, "sync", 1.0, message=str(e)[:200], state="failed")
+        raise
+    report_progress(rid, "sync", 1.0, len(res.segments), len(res.segments), "digestion finished", state="completed")
+    return res
+
+
+def _ingest(req: dict, asr: ASR | None, vad_cfg: VADConfig | None, rid: str | None) -> IngestResult:
     store = get_store()
     vad_cfg = vad_cfg or VADConfig()
     asr = asr or load_asr()
+    report_progress(rid, "extract_audio", 0.0, message="decoding " + os.path.splitext(req["audio_key"])[1].lstrip("."))
     raw, rate = load_audio(store.local_path(req["audio_key"]))
     if raw.size == 0:
         raise ValueError("recording is empty")
+    report_progress(rid, "extract_audio", 0.6, message=f"{raw.size / rate:.0f}s at {rate} Hz, cleaning")
     x = clean(raw, rate)
     x16 = signal.resample_poly(x, ANALYSIS_RATE, rate) if rate != ANALYSIS_RATE else x
+    report_progress(rid, "segment", 0.0, message="voice activity detection")
     regions, floor_db, _ = energy_vad(x16, ANALYSIS_RATE, vad_cfg)
+    report_progress(rid, "segment", 1.0, len(regions), len(regions), f"{len(regions)} speech regions")
 
     ref_feat, speaker_mode = None, "majority_voice_logmel_heuristic"
     if req.get("reference_key"):
@@ -306,6 +355,7 @@ def ingest(req: dict, asr: ASR | None = None, vad_cfg: VADConfig | None = None) 
 
     prefix = req["segment_prefix"].rstrip("/")
     segs, feats = [], []
+    report_progress(rid, "transcribe", 0.0, 0, len(regions), f"{asr.name} on {len(regions)} utterances")
     for i, (s, e) in enumerate(regions):
         a16, b16 = s * ANALYSIS_RATE // 1000, e * ANALYSIS_RATE // 1000
         a, b = s * rate // 1000, min(e * rate // 1000, x.size)
@@ -322,8 +372,11 @@ def ingest(req: dict, asr: ASR | None = None, vad_cfg: VADConfig | None = None) 
         feats.append(voice_features(seg16))
         segs.append({"start_ms": s, "end_ms": e, "audio_key": key, "raw_transcript": text, "asr_confidence": conf,
                      "snr_db": snr, "clipping_ratio": clip, "quality": quality_score(snr, clip, e - s, rms_db)})
+        report_progress(rid, "transcribe", (i + 1) / max(1, len(regions)), i + 1, len(regions))
+    report_progress(rid, "speaker_match", 0.0, 0, len(segs), speaker_mode.split(" ")[0])
     for sg, c in zip(segs, speaker_confidences(feats, ref_feat)):
         sg["speaker_confidence"] = c
+    report_progress(rid, "sync", 0.5, len(segs), len(segs), "writing report")
 
     report = {"vad": "energy_hysteresis", "vad_config": vad_cfg.__dict__, "noise_floor_db": round(floor_db, 2),
               "speaker_check": speaker_mode, "asr": asr.name, "cleaning": "dc_removal+highpass_70hz",

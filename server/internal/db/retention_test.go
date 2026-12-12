@@ -58,10 +58,12 @@ func TestEveryApplicationTableHasRetentionAndVersionColumns(t *testing.T) {
 	// site's public forms used to acknowledge submissions and store nothing.
 	// 124 since 0037 added journal_entries and memory_verses: the web journal
 	// and Scripture memory used to live only in the browser.
-	// 125 since 0041 added billing_checkouts: the web (Paystack) checkout
+	// 127 since 0040 added voice_profiles, voice_feeder_runs and
+	// voice_feeder_events for the minister voice feeder engine.
+	// 128 since 0041 added billing_checkouts: the web (Paystack) checkout
 	// that ties a payment reference to the account that started it.
-	if count != 125 {
-		t.Errorf("application table count=%d, want 125", count)
+	if count != 128 {
+		t.Errorf("application table count=%d, want 128", count)
 	}
 }
 

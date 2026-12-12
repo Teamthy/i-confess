@@ -68,14 +68,6 @@ export const ADMIN_NAV: AdminGroup[] = [
         icon: "wave",
         blurb: "Voice digestion and script generation pipeline",
         roles: VOICE_TEAM,
-        slot: {
-          engine: "Minister feeder engine",
-          plan: [
-            "Upload and digestion progress per minister recording: sync, extraction, segmenting",
-            "Script generation runs with each step, retries in place and a confidence score",
-            "One minister voice used across many confessions, with consistency checks between scripts",
-          ],
-        },
       },
       { href: "/admin/audio", label: "Audio renders", icon: "headphones", blurb: "Generation jobs and render QA", roles: ["audio_producer", "voice_manager"] },
     ],

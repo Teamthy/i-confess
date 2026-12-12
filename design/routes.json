@@ -344,6 +344,34 @@
   },
   {
     "method": "GET",
+    "path": "/admin/feeder/coverage",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "Latest script run per confession and minister",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/feeder/overview",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "Feeder engine: every minister with profile, drift, intake and script progress",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/feeder/runs/{id}",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "One feeder run with its stage plan and log (after= for new lines)",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/feeder/runs/{id}/retry",
+    "auth": "audio_producer,voice_manager",
+    "summary": "Retry a held, failed or finished feeder run in place",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
     "path": "/admin/me",
     "auth": "user",
     "summary": "Who is signed in, their admin roles, and why admin access would be refused",
@@ -792,6 +820,20 @@
   },
   {
     "method": "GET",
+    "path": "/admin/voices/{id}/feeder/runs",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "A minister's feeder runs (kind=intake|script, status=)",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/voices/{id}/feeder/scripts",
+    "auth": "audio_producer,voice_manager",
+    "summary": "Queue confession scripts for rendering with the locked voice profile",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
     "path": "/admin/voices/{id}/grant",
     "auth": "voice_manager",
     "summary": "Granular rights grant with live evaluation",
@@ -823,6 +865,20 @@
     "path": "/admin/voices/{id}/models/{modelId}/promote",
     "auth": "voice_manager",
     "summary": "Promote an approved model to production",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/voices/{id}/profile",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "Locked voice profile, history and live drift",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/voices/{id}/profile",
+    "auth": "voice_manager",
+    "summary": "Lock the voice profile every confession script renders with",
     "tag": "admin-voice"
   },
   {
@@ -2626,6 +2682,34 @@
   },
   {
     "method": "GET",
+    "path": "/v1/admin/feeder/coverage",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "Latest script run per confession and minister",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/feeder/overview",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "Feeder engine: every minister with profile, drift, intake and script progress",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/feeder/runs/{id}",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "One feeder run with its stage plan and log (after= for new lines)",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/feeder/runs/{id}/retry",
+    "auth": "audio_producer,voice_manager",
+    "summary": "Retry a held, failed or finished feeder run in place",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
     "path": "/v1/admin/me",
     "auth": "user",
     "summary": "Who is signed in, their admin roles, and why admin access would be refused",
@@ -3074,6 +3158,20 @@
   },
   {
     "method": "GET",
+    "path": "/v1/admin/voices/{id}/feeder/runs",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "A minister's feeder runs (kind=intake|script, status=)",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/voices/{id}/feeder/scripts",
+    "auth": "audio_producer,voice_manager",
+    "summary": "Queue confession scripts for rendering with the locked voice profile",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
     "path": "/v1/admin/voices/{id}/grant",
     "auth": "voice_manager",
     "summary": "Granular rights grant with live evaluation",
@@ -3105,6 +3203,20 @@
     "path": "/v1/admin/voices/{id}/models/{modelId}/promote",
     "auth": "voice_manager",
     "summary": "Promote an approved model to production",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/voices/{id}/profile",
+    "auth": "audio_producer,voice_manager,ml_engineer,auditor",
+    "summary": "Locked voice profile, history and live drift",
+    "tag": "admin-voice"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/voices/{id}/profile",
+    "auth": "voice_manager",
+    "summary": "Lock the voice profile every confession script renders with",
     "tag": "admin-voice"
   },
   {

@@ -726,6 +726,7 @@ func (h *Handler) Routes() http.Handler {
 	h.registerVoicePlatformRoutes(mux, authed, voiceMgr, audioMgr)
 	h.registerVoiceIntakeRoutes(mux, authed, voiceMgr, audioMgr)
 	h.registerVoiceOpsRoutes(mux)
+	h.registerVoiceFeederRoutes(mux)
 	h.registerAdminConsoleRoutes(mux)
 
 	if h.latency == nil {

@@ -62,7 +62,7 @@ existed; this change adds what was missing.
   `server/.env.example`, point the Paystack webhook at `/v1/subscriptions/webhooks/paystack`.
 - Flutterwave not added; `internal/paystack` is self-contained so a second web rail
   can follow the same checkout table and ledger.
-- Migration renumbered to 0041 because PR #131 (voice feeder) uses 0040. Table-count tests (db/conn_test.go, db/retention_test.go) count the live schema, so whichever of #131/#132 merges second must add the other's tables to those counts.
+- Migration renumbered to 0041 after PR #131 (voice feeder, 0040); merged with main after #131 landed, table counts now 128 tables / 165 FKs.
 - Admin nav labels changed in `web/app/admin/layout.tsx`; the parallel admin console
   work may touch the same file.
 

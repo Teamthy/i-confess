@@ -345,7 +345,7 @@ func main() {
 			MaxRegression: envFloat("VOICE_GATE_MAX_REGRESSION", 0.03),
 		})
 		h.RegisterVoiceJobs()
-		voiceJobs = append(voiceJobs, api.JobVoiceGenerate)
+		voiceJobs = append(voiceJobs, api.JobVoiceGenerate, api.JobFeederScript)
 	}
 	// Expired grants are flipped to EXPIRED and "delete" post-termination
 	// policies applied on a timer. Serving already re-checks rights on every
