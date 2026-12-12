@@ -92,16 +92,26 @@ final class AuthRepository extends Repository {
     required String email,
     required String password,
     String? code,
+    bool trustDevice = false,
+    String? deviceToken,
   }) async {
     try {
       final json = await api.postAuthLogin({
         'email': email,
         'password': password,
         if (code != null && code.isNotEmpty) 'code': code,
+        // "Trust this device": only meaningful with a code, and the server
+        // ignores it otherwise.
+        if (trustDevice && code != null && code.isNotEmpty) 'trust_device': true,
+        // A device trusted earlier skips the code while its trust lasts. The
+        // server checks it against this account; a stale one just means the
+        // code is asked for again.
+        if (deviceToken != null && deviceToken.isNotEmpty) 'device_token': deviceToken,
       });
 
       if (json['mfa_required'] == true) {
-        return const SignInOutcome.mfaRequired();
+        return SignInOutcome.mfaRequired(
+            deviceTokenRejected: deviceToken != null && deviceToken.isNotEmpty);
       }
       final token = json['token'] as String?;
       if (token == null || token.isEmpty) {
@@ -110,7 +120,12 @@ final class AuthRepository extends Repository {
         );
       }
       await api.attachSession(token);
-      return SignInOutcome.signedIn(token, userId: _userIdOf(json));
+      return SignInOutcome.signedIn(
+        token,
+        userId: _userIdOf(json),
+        deviceToken: json['device_token'] as String?,
+        deviceTrustedUntil: DateTime.tryParse(json['device_trusted_until'] as String? ?? ''),
+      );
     } on ApiException catch (e) {
       return SignInOutcome.failed(e);
     }
@@ -237,15 +252,25 @@ String? _userIdOf(Map<String, dynamic> json) {
 sealed class SignInOutcome {
   const SignInOutcome();
 
-  const factory SignInOutcome.signedIn(String token, {String? userId}) =
-      SignedIn;
-  const factory SignInOutcome.mfaRequired() = MfaRequired;
+  const factory SignInOutcome.signedIn(
+    String token, {
+    String? userId,
+    String? deviceToken,
+    DateTime? deviceTrustedUntil,
+  }) = SignedIn;
+  const factory SignInOutcome.mfaRequired({bool deviceTokenRejected}) = MfaRequired;
   const factory SignInOutcome.failed(ApiException error) = SignInFailed;
 }
 
 final class SignedIn extends SignInOutcome {
-  const SignedIn(this.token, {this.userId});
+  const SignedIn(this.token, {this.userId, this.deviceToken, this.deviceTrustedUntil});
   final String token;
+
+  /// Set when the sign-in asked to trust this device: keep it in the keystore
+  /// and send it with the next sign-in to skip the code until
+  /// [deviceTrustedUntil].
+  final String? deviceToken;
+  final DateTime? deviceTrustedUntil;
 
   /// The account id, when the response carried the user object. Null is not an
   /// error: it means attribution is unavailable, and a wrong id would be worse.
@@ -290,7 +315,11 @@ final class RegisterFailed extends RegisterOutcome {
 }
 
 final class MfaRequired extends SignInOutcome {
-  const MfaRequired();
+  const MfaRequired({this.deviceTokenRejected = false});
+
+  /// A device token was sent and the server still asked for a code: the trust
+  /// expired or was withdrawn, so the stored token should be forgotten.
+  final bool deviceTokenRejected;
 }
 
 final class SignInFailed extends SignInOutcome {
