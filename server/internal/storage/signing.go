@@ -79,7 +79,13 @@ func ParseSignedQuery(q url.Values) (expires int64, sig string, err error) {
 // manifests and checkpoints. It is never linked publicly; reviewers get
 // short-lived signed URLs only. In production it should map to a separate
 // private bucket with no CDN route.
-var allowedPrefixes = []string{"audio/", "avatars/", "bible/offline/", "bible/audio/", "voice-private/"}
+//
+// media/ holds admin uploads (media library audio and images) and their
+// processed derivatives. Private: served by short-lived signed URLs only.
+var allowedPrefixes = []string{"audio/", "avatars/", "bible/offline/", "bible/audio/", "voice-private/", MediaUploadPrefix}
+
+// MediaUploadPrefix is the namespace for admin media uploads.
+const MediaUploadPrefix = "media/"
 
 // ValidKey rejects keys that could escape the permitted namespaces.
 //

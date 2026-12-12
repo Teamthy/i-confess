@@ -1,0 +1,121 @@
+/* ============================================================================
+   Admin forms: labelled fields, checkbox tiles, attestations, and the media
+   uploader. Loaded by app/admin/layout.tsx after globals.css.
+
+   Namespaced (.vs- for the Minister voices studio and shared admin form parts,
+   .mu- for the media uploader) so nothing here can collide with the older
+   .adm- layers in globals.css. Token variables only.
+
+   Why this file exists: the voices console wrapped every checkbox and its text
+   in `.adm-check`, which globals.css defines as an 18px tick box. Each label
+   was squeezed to 18px wide, so the rights grid printed its words on top of
+   each other.
+   ========================================================================= */
+
+/* ---------------------------------------------------------------- fields */
+
+.vs-form{display:grid;gap:16px}
+.vs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 14px;align-items:end}
+.vs-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vs-field{display:grid;gap:6px;min-width:0}
+.vs-field > span{font-size:12px;font-weight:600;color:var(--n600);letter-spacing:.01em}
+.vs-field > span em{font-style:normal;font-weight:500;color:var(--n400)}
+.vs-field .adm-input,.vs-field input,.vs-field select,.vs-field textarea{width:100%;min-width:0}
+.vs-field.wide{grid-column:1 / -1}
+.vs-hint{font-size:12.5px;color:var(--n500);line-height:1.5;margin:0}
+.vs-section{border-top:1px solid var(--n100);padding-top:16px;margin-top:4px;display:grid;gap:12px}
+.vs-section > h4,.vs-subhead{font-size:13px;font-weight:650;color:var(--deep);margin:0;letter-spacing:0}
+.vs-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vs-actions .spacer{flex:1}
+.vs-msg{font-size:13px;color:var(--n600)}
+
+/* An inline checkbox with its text beside it (never inside an 18px box). */
+.vs-check{display:inline-flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.45;color:var(--n700);cursor:pointer;max-width:100%}
+.vs-check input{width:16px;height:16px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--blue)}
+
+/* ------------------------------------------------------ capability tiles */
+
+.vs-capgroup{display:grid;gap:8px}
+.vs-capgroup > header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.vs-capgroup > header b{font-size:12px;font-weight:650;color:var(--n600);text-transform:uppercase;letter-spacing:.06em}
+.vs-capgroup > header button{background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--cobalt);cursor:pointer}
+.vs-caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.vs-cap{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--n200);border-radius:10px;background:var(--white);font-size:13px;color:var(--n700);cursor:pointer;min-width:0;transition:border-color .15s var(--ease),background .15s var(--ease)}
+.vs-cap input{width:16px;height:16px;margin:0;flex:0 0 auto;accent-color:var(--blue)}
+.vs-cap span{min-width:0;overflow-wrap:anywhere}
+.vs-cap:hover{border-color:var(--tint2)}
+.vs-cap:has(input:checked){border-color:var(--blue2);background:var(--light);color:var(--deep)}
+.vs-cap:has(input:focus-visible){outline:2px solid var(--electric);outline-offset:2px}
+
+/* A statement someone must confirm before a write (rights, provenance). */
+.vs-attest{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--light);border:1px solid var(--tint1);font-size:13px;line-height:1.5;color:var(--navy);cursor:pointer}
+.vs-attest input{width:16px;height:16px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--blue)}
+.vs-attest:has(input:checked){border-color:var(--blue2)}
+
+/* ------------------------------------------------------- status + facts */
+
+.vs-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 4px}
+.vs-fact{border:1px solid var(--n100);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.vs-fact small{font-size:11.5px;color:var(--n500);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.vs-fact b{font-size:14px;color:var(--deep);font-family:var(--disp,inherit);font-weight:650}
+.vs-eval{list-style:none;margin:0;padding:0;display:grid}
+.vs-eval li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--n100);font-size:13px;color:var(--n700)}
+.vs-eval li:last-child{border-bottom:0}
+.vs-eval code{font-size:12px;color:var(--n500);background:none;padding:0}
+.vs-tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.vs-tag.ok{background:#e6f3ee;color:var(--ok)}
+.vs-tag.no{background:var(--n50);color:var(--n600)}
+.vs-tag.warn{background:#f8f0de;color:var(--warn)}
+.vs-tag.err{background:#fbecea;color:var(--err)}
+.vs-tag.info{background:var(--light);color:var(--blue2)}
+.vs-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0;padding:4px;border:1px solid var(--n100);border-radius:12px;background:var(--white);width:max-content;max-width:100%}
+.vs-tabs button{border:0;background:none;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--n600);cursor:pointer}
+.vs-tabs button[aria-selected="true"]{background:var(--deep);color:#fff}
+.vs-tabs button:hover:not([aria-selected="true"]){background:var(--n50)}
+.vs-clip{border:1px solid var(--n100);border-radius:12px;padding:14px;display:grid;gap:10px;margin-top:12px}
+.vs-clip audio{height:36px;max-width:100%}
+.vs-clip .vs-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--n600)}
+
+/* ------------------------------------------------------- media uploader */
+
+.mu-drop{display:grid;place-items:center;gap:6px;text-align:center;padding:28px 16px;border:1.5px dashed var(--tint2);border-radius:12px;background:var(--light);color:var(--navy);cursor:pointer;transition:border-color .15s var(--ease),background .15s var(--ease)}
+.mu-drop:hover,.mu-drop.over{border-color:var(--blue2);background:var(--tint1)}
+.mu-drop:focus-visible{outline:2px solid var(--electric);outline-offset:2px}
+.mu-drop b{font-size:14px;font-weight:650}
+.mu-drop small{font-size:12px;color:var(--n500)}
+.mu-drop svg{width:26px;height:26px;color:var(--blue2)}
+.mu-drop input{display:none}
+.mu-picked{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--n200);border-radius:10px;font-size:13px}
+.mu-picked b{color:var(--deep);overflow-wrap:anywhere}
+.mu-picked small{color:var(--n500);white-space:nowrap}
+.mu-picked .spacer{flex:1}
+.mu-list{display:grid;gap:8px}
+.mu-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 14px;border:1px solid var(--n100);border-radius:12px;background:var(--white)}
+.mu-row .mu-name{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px;font-weight:600;color:var(--deep)}
+.mu-row .mu-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu-row .mu-sub{grid-column:1 / -1;display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--n500)}
+.mu-row .mu-sub .err{color:var(--err)}
+.mu-bar{grid-column:1 / -1;height:6px;border-radius:999px;background:var(--n100);overflow:hidden}
+.mu-bar i{display:block;height:100%;background:var(--blue2);border-radius:inherit;transition:width .25s var(--ease)}
+.mu-bar.done i{background:var(--ok)}
+.mu-bar.fail i{background:var(--err)}
+.mu-steps{grid-column:1 / -1;display:flex;gap:6px;flex-wrap:wrap}
+.mu-step{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--n50);color:var(--n500);font-weight:600}
+.mu-step.done{background:#e6f3ee;color:var(--ok)}
+.mu-step.active{background:var(--light);color:var(--blue2)}
+.mu-step.failed{background:#fbecea;color:var(--err)}
+.mu-step.skipped{background:var(--n50);color:var(--n400);text-decoration:line-through}
+.mu-empty{font-size:13px;color:var(--n500);padding:8px 0}
+.mu-filters{display:flex;gap:6px;flex-wrap:wrap}
+
+[data-theme="dark"] .vs-cap,[data-theme="dark"] .mu-row,[data-theme="dark"] .vs-tabs{background:var(--n50);border-color:rgba(255,255,255,.08);color:var(--tint1)}
+[data-theme="dark"] .vs-attest,[data-theme="dark"] .mu-drop{background:rgba(66,94,175,.18);border-color:rgba(255,255,255,.12);color:var(--tint1)}
+
+@media (max-width:760px){
+  .vs-grid.two,.vs-facts{grid-template-columns:1fr}
+  .vs-caps{grid-template-columns:1fr 1fr}
+  .vs-tabs{width:100%}
+}
+@media (max-width:420px){
+  .vs-caps{grid-template-columns:1fr}
+}

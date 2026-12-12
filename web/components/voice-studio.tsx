@@ -13,6 +13,7 @@
 import { SyntheticPlayer, type RenderedAudio } from "./synthetic-player";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { adminApi, useAdminResource } from "./admin";
+import { Dropzone, LocalTasks, ModeNote, UploadQueue, useMediaConfig, useUploadEngine, useUploadQueue } from "./media-uploader";
 import { useAuth } from "@/lib/auth-context";
 
 /* ---------------------------------------------------------------- types */
@@ -174,9 +175,9 @@ export function VoiceStudio() {
 
       {current && (
         <>
-          <div className="adm-toolbar" role="tablist" aria-label="Voice workflow">
+          <div className="vs-tabs" role="tablist" aria-label="Voice workflow">
             {TABS.map((t) => (
-              <button key={t} role="tab" aria-selected={tab === t} className={`adm-chip ${tab === t ? "on" : ""}`} onClick={() => setTab(t)}>
+              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
                 {t}
               </button>
             ))}
@@ -215,16 +216,22 @@ function RegisterVoice({ onDone }: { onDone: (id: string) => void }) {
     }
   };
   return (
-    <form className="adm-toolbar" onSubmit={submit} aria-label="Register a minister voice">
-      <input className="adm-input" placeholder="Minister name" value={name} onChange={(e) => setName(e.target.value)} required />
-      <input className="adm-input" placeholder="Rights holder (legal name)" value={holder} onChange={(e) => setHolder(e.target.value)} required />
-      <select className="adm-input" value={locale} onChange={(e) => setLocale(e.target.value)} aria-label="Locale">
-        <option value="en-NG">English (Nigeria)</option>
-        <option value="en-NG-PIDGIN">Nigerian Pidgin</option>
-        <option value="en">English</option>
-      </select>
-      <button className="btn btn-primary btn-sm" type="submit">Register voice</button>
-      {msg && <span className="small">{msg}</span>}
+    <form className="vs-section" onSubmit={submit} aria-label="Register a minister voice">
+      <h4>Register a voice</h4>
+      <div className="vs-grid">
+        <label className="vs-field"><span>Minister name</span>
+          <input className="adm-input" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="off" /></label>
+        <label className="vs-field"><span>Rights holder <em>(legal name)</em></span>
+          <input className="adm-input" value={holder} onChange={(e) => setHolder(e.target.value)} required autoComplete="off" /></label>
+        <label className="vs-field"><span>Language</span>
+          <select className="adm-input" value={locale} onChange={(e) => setLocale(e.target.value)}>
+            <option value="en-NG">English (Nigeria)</option>
+            <option value="en-NG-PIDGIN">Nigerian Pidgin</option>
+            <option value="en">English</option>
+          </select></label>
+        <div className="vs-actions"><button className="btn btn-primary btn-sm" type="submit">Register voice</button></div>
+      </div>
+      {msg && <p className="vs-msg">{msg}</p>}
     </form>
   );
 }
@@ -240,7 +247,6 @@ function RightsPanel({ voice, onChange }: { voice: MinisterVoice; onChange: () =
   const [post, setPost] = useState("unpublish");
   const [attest, setAttest] = useState(false);
   const [reason, setReason] = useState("");
-  const [doc, setDoc] = useState({ title: "", storageKey: "", sha256: "", documentType: "voice_license" });
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
@@ -270,81 +276,189 @@ function RightsPanel({ voice, onChange }: { voice: MinisterVoice; onChange: () =
     if (r.ok) { setReason(""); refresh(); }
   };
 
-  const addDoc = async () => {
-    const r = await adminApi(`/admin/voices/${voice.id}/rights-documents`, token, { method: "POST", body: doc });
-    setMsg(r.ok ? "Document filed." : r.message);
-    if (r.ok) setDoc({ title: "", storageKey: "", sha256: "", documentType: "voice_license" });
-  };
+
 
   if (g.loading) return <div className="adm-note">Loading rights…</div>;
   if (g.error) return <div className="adm-note error">{g.error}</div>;
   const data = g.data!;
+  const groups = groupCapabilities(data.allCapabilities || []);
+  const setGroup = (list: string[], on: boolean) => setCaps({ ...caps, ...Object.fromEntries(list.map((c) => [c, on])) });
   return (
     <>
       {msg && <div className="adm-note">{msg}</div>}
       <div className="adm-split">
         <section className="adm-card">
           <div className="adm-card-head"><h3>Status</h3>{statusPill(data.effectiveStatus)}</div>
-          <ul className="adm-list">
-            <li>Grant version <b>{data.grant?.version ?? 0}</b></li>
-            <li>After termination <b>{data.existingAssetPolicy}</b></li>
-          </ul>
-          <input className="adm-input" placeholder="Reason (required except for review/approve)" value={reason}
-            onChange={(e) => setReason(e.target.value)} aria-label="Reason for status change" />
-          <div className="adm-row-actions">
-            <button className="btn btn-ghost btn-sm" onClick={() => transition("review")}>Send to review</button>
-            <button className="btn btn-primary btn-sm" onClick={() => transition("approve")}>Approve</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => transition("restrict")}>Restrict</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => transition("suspend")}>Suspend</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => {
-              if (window.confirm("Revocation is permanent and stops all generation, streaming, intake and training for this voice. Continue?")) void transition("revoke");
-            }}>Revoke</button>
+          <div className="vs-facts">
+            <div className="vs-fact"><small>Grant version</small><b>{data.grant?.version ?? 0}</b></div>
+            <div className="vs-fact"><small>After termination</small><b>{data.existingAssetPolicy}</b></div>
           </div>
-          <h4>What these terms allow right now</h4>
-          <ul className="adm-list">
-            {Object.entries(data.evaluation || {}).map(([k, d]) => (
-              <li key={k}>
-                {k.replace(":", " · ")}
-                <b title={d.missing?.join(", ")}>{d.allowed ? "allowed" : `no: ${d.missing?.join(", ") || d.reason}`}</b>
-              </li>
-            ))}
-          </ul>
+          <div className="vs-section">
+            <h4>Change status</h4>
+            <label className="vs-field"><span>Reason <em>(required except for review and approve)</em></span>
+              <input className="adm-input" value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off" /></label>
+            <div className="vs-actions">
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => transition("approve")}>Approve</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => transition("review")}>Send to review</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => transition("restrict")}>Restrict</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => transition("suspend")}>Suspend</button>
+              <span className="spacer" />
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => {
+                if (window.confirm("Revocation is permanent and stops all generation, streaming, intake and training for this voice. Continue?")) void transition("revoke");
+              }}>Revoke</button>
+            </div>
+          </div>
+          <div className="vs-section">
+            <h4>What these terms allow right now</h4>
+            <ul className="vs-eval">
+              {Object.entries(data.evaluation || {}).map(([k, d]) => (
+                <li key={k}>
+                  <span>{k.replace(":", " · ").replace(/_/g, " ")}</span>
+                  {d.allowed
+                    ? <span className="vs-tag ok">Allowed</span>
+                    : <span className="vs-tag no" title={d.detail || d.missing?.join(", ")}>{(d.missing?.join(", ") || d.reason || "not allowed").replace(/_/g, " ")}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section className="adm-card">
           <div className="adm-card-head"><h3>Rights terms</h3></div>
-          <input className="adm-input" placeholder="Rights holder" value={holder} onChange={(e) => setHolder(e.target.value)} aria-label="Rights holder" />
-          <div className="adm-toolbar">
-            <label className="small">Expires <input className="adm-input" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
-            <label className="small">On termination{" "}
-              <select className="adm-input" value={post} onChange={(e) => setPost(e.target.value)}>
-                {["retain", "archive", "unpublish", "delete"].map((p) => <option key={p}>{p}</option>)}
-              </select>
+          <div className="vs-form">
+            <div className="vs-grid two">
+              <label className="vs-field wide"><span>Rights holder</span>
+                <input className="adm-input" value={holder} onChange={(e) => setHolder(e.target.value)} autoComplete="off" /></label>
+              <label className="vs-field"><span>Expires <em>(optional)</em></span>
+                <input className="adm-input" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
+              <label className="vs-field"><span>On termination</span>
+                <select className="adm-input" value={post} onChange={(e) => setPost(e.target.value)}>
+                  {["retain", "archive", "unpublish", "delete"].map((p) => <option key={p}>{p}</option>)}
+                </select></label>
+            </div>
+            <div className="vs-section">
+              <h4>What the signed document permits</h4>
+              {groups.map(([label, list]) => (
+                <div key={label} className="vs-capgroup">
+                  <header>
+                    <b>{label}</b>
+                    <button type="button" onClick={() => setGroup(list, !list.every((c) => caps[c]))}>
+                      {list.every((c) => caps[c]) ? "Clear" : "Select all"}
+                    </button>
+                  </header>
+                  <div className="vs-caps">
+                    {list.map((c) => (
+                      <label key={c} className="vs-cap">
+                        <input type="checkbox" checked={!!caps[c]} onChange={(e) => setCaps({ ...caps, [c]: e.target.checked })} />
+                        <span>{capLabel(c)}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <label className="vs-attest">
+              <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} />
+              <span>I confirm these terms match the signed rights document on file.</span>
             </label>
+            <div className="vs-actions">
+              <button type="button" className="btn btn-primary btn-sm" disabled={!attest} onClick={saveTerms}>Save terms</button>
+              {!attest && <span className="vs-msg">Tick the confirmation to save.</span>}
+            </div>
           </div>
-          <div className="adm-perm-grid">
-            {(data.allCapabilities || []).map((c) => (
-              <label key={c} className="adm-check">
-                <input type="checkbox" checked={!!caps[c]} onChange={(e) => setCaps({ ...caps, [c]: e.target.checked })} /> {c.replace(/^can_/, "").replace(/_/g, " ")}
-              </label>
-            ))}
-          </div>
-          <label className="adm-check">
-            <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} /> I confirm these terms match the signed rights document on file.
-          </label>
-          <button className="btn btn-primary btn-sm" disabled={!attest} onClick={saveTerms}>Save terms</button>
 
-          <h4>File a rights document</h4>
-          <div className="adm-toolbar">
-            <input className="adm-input" placeholder="Title" value={doc.title} onChange={(e) => setDoc({ ...doc, title: e.target.value })} />
-            <input className="adm-input" placeholder="Private storage key" value={doc.storageKey} onChange={(e) => setDoc({ ...doc, storageKey: e.target.value })} />
-            <input className="adm-input" placeholder="SHA-256" value={doc.sha256} onChange={(e) => setDoc({ ...doc, sha256: e.target.value })} />
-            <button className="btn btn-ghost btn-sm" onClick={addDoc} disabled={!doc.title}>File document</button>
-          </div>
+          <RightsDocumentUpload voice={voice} />
         </section>
       </div>
     </>
   );
+}
+
+/** Files a signed rights document: the file goes to private storage, the
+ *  server computes its SHA-256 and records it against the voice. */
+function RightsDocumentUpload({ voice }: { voice: MinisterVoice }) {
+  const docs = useAdminResource<{ documents?: { id: string; title: string; documentType: string; sha256: string; createdAt: string }[] }>(`/admin/voices/${voice.id}/rights-documents`);
+  const { cfg } = useMediaConfig();
+  const rule = cfg?.rules.find((r) => r.purpose === "rights_document");
+  const queue = useUploadQueue(`?purpose=rights_document&voiceId=${encodeURIComponent(voice.id)}&status=active`);
+  const reloadQueue = queue.reload;
+  const engine = useUploadEngine(2, useCallback(() => { void reloadQueue(); }, [reloadQueue]));
+  const [file, setFile] = useState<File | null>(null);
+  const [fileErr, setFileErr] = useState("");
+  const [title, setTitle] = useState("");
+  const [type, setType] = useState("voice_license");
+  const busy = queue.uploads.length;
+  useEffect(() => { docs.reload(); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const submit = () => {
+    if (!file || fileErr || !title.trim()) return;
+    engine.start(file, "rights_document", { title, documentType: type }, voice.id);
+    setFile(null);
+    setTitle("");
+  };
+  const list = docs.data?.documents || [];
+  return (
+    <div className="vs-section">
+      <h4>Rights documents</h4>
+      {list.length > 0 ? (
+        <ul className="vs-eval">
+          {list.map((d) => (
+            <li key={d.id}>
+              <span><b>{d.title}</b> <code>{d.documentType.replace(/_/g, " ")} · {d.createdAt.slice(0, 10)}</code></span>
+              <code title={d.sha256}>SHA-256 {d.sha256.slice(0, 10)}…</code>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="vs-hint">No documents on file yet. Recordings can only be registered against a filed document.</p>
+      )}
+      <Dropzone rule={rule} file={file} onFile={(f, err) => { setFile(f); setFileErr(err); if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, "")); }} />
+      {fileErr && <div className="adm-note error">{fileErr}</div>}
+      <div className="vs-grid two">
+        <label className="vs-field"><span>Title</span>
+          <input className="adm-input" value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" /></label>
+        <label className="vs-field"><span>Document type</span>
+          <select className="adm-input" value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="voice_license">Voice licence</option>
+            <option value="recording_release">Recording release</option>
+            <option value="amendment">Amendment</option>
+            <option value="termination">Termination</option>
+          </select></label>
+      </div>
+      <div className="vs-actions">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={submit} disabled={!file || !!fileErr || !title.trim()}>File document</button>
+      </div>
+      <LocalTasks engine={engine} />
+      {queue.uploads.length > 0 && <UploadQueue uploads={queue.uploads} onChange={() => void queue.reload()} />}
+    </div>
+  );
+}
+
+/** Rights capabilities, grouped the way a licence reads. Anything the server
+ *  adds later lands in "Other" rather than disappearing. */
+const CAP_GROUPS: [string, string[]][] = [
+  ["Recordings", ["can_record", "can_store_recordings", "can_process_recordings", "can_extract_voice", "can_create_embedding"]],
+  ["Models", ["can_clone", "can_train", "can_fine_tune", "can_store_model_checkpoints", "can_create_derivative_models", "can_use_third_party_infrastructure"]],
+  ["Output", ["can_generate", "can_use_user_submitted_text", "can_stream", "can_download", "can_distribute", "can_commercialize"]],
+  ["Where it may be used", ["can_use_in_bible_audio", "can_use_in_confessions", "can_use_in_prayers", "can_use_in_reflections", "can_use_in_marketing", "can_use_for_research"]],
+  ["After termination", ["can_retain_after_termination"]],
+];
+
+function groupCapabilities(all: string[]): [string, string[]][] {
+  const seen = new Set<string>();
+  const out: [string, string[]][] = [];
+  for (const [label, list] of CAP_GROUPS) {
+    const present = list.filter((c) => all.includes(c));
+    present.forEach((c) => seen.add(c));
+    if (present.length) out.push([label, present]);
+  }
+  const rest = all.filter((c) => !seen.has(c));
+  if (rest.length) out.push(["Other", rest]);
+  return out;
+}
+
+function capLabel(c: string): string {
+  const t = c.replace(/^can_/, "").replace(/_/g, " ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 /* ------------------------------------------------------------ recordings */
@@ -352,27 +466,37 @@ function RightsPanel({ voice, onChange }: { voice: MinisterVoice; onChange: () =
 function RecordingsPanel({ voice }: { voice: MinisterVoice }) {
   const { token } = useAuth();
   const recs = useAdminResource<{ recordings: Recording[] }>(`/admin/voices/${voice.id}/recordings`);
+  const docs = useAdminResource<{ documents?: { id: string; title: string; documentType?: string }[] }>(`/admin/voices/${voice.id}/rights-documents`);
+  const { cfg, error: cfgError } = useMediaConfig();
+  const rule = cfg?.rules.find((r) => r.purpose === "voice_recording");
+  const queue = useUploadQueue(`?purpose=voice_recording&voiceId=${encodeURIComponent(voice.id)}`);
+  const reloadQueue = queue.reload;
+  const engine = useUploadEngine(cfg?.maxParallel || 4, useCallback(() => { void reloadQueue(); }, [reloadQueue]));
   const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileErr, setFileErr] = useState("");
+  const blank = { title: "", rightsDocumentId: "", sourceType: "studio_session", recordingDate: "", sourceUrl: "", speaker: "",
+    processingPermission: true, trainingAllowed: false, sourceAttestation: false };
+  const [form, setForm] = useState(blank);
+  const set = (p: Partial<typeof blank>) => setForm((f) => ({ ...f, ...p }));
+  const docList = docs.data?.documents || [];
 
-  const upload = async (e: React.FormEvent<HTMLFormElement>) => {
+  // A recording registered by the queue shows up in the table below.
+  const readyCount = queue.uploads.filter((u) => u.status === "ready").length;
+  useEffect(() => { recs.reload(); }, [readyCount]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
-    const fd = new FormData(e.currentTarget);
-    for (const k of ["processingPermission", "trainingAllowed", "sourceAttestation"]) fd.set(k, fd.get(k) ? "true" : "false");
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/admin/voices/${encodeURIComponent(voice.id)}/recordings`, {
-        method: "POST", body: fd, headers: { authorization: `Bearer ${token}` },
-      });
-      const data = await res.json().catch(() => ({}));
-      setMsg(res.ok ? "Uploaded. Ingestion is queued." : (data as { error?: string }).error || "Upload failed.");
-      if (res.ok) { form.current?.reset(); recs.reload(); }
-    } catch {
-      setMsg("The API is not reachable from this deployment.");
-    }
-    setBusy(false);
+    if (!file || fileErr) return;
+    engine.start(file, "voice_recording", {
+      title: form.title, rightsDocumentId: form.rightsDocumentId, sourceType: form.sourceType, recordingDate: form.recordingDate,
+      sourceUrl: form.sourceUrl, speaker: form.speaker, language: voice.language || "en",
+      processingPermission: String(form.processingPermission), trainingAllowed: String(form.trainingAllowed),
+      sourceAttestation: String(form.sourceAttestation),
+    }, voice.id);
+    setFile(null);
+    setForm(blank);
+    setMsg("");
   };
 
   const reingest = async (id: string) => {
@@ -381,36 +505,71 @@ function RecordingsPanel({ voice }: { voice: MinisterVoice }) {
     recs.reload();
   };
 
+  const ready = !!file && !fileErr && !!form.title.trim() && !!form.rightsDocumentId.trim() && form.sourceAttestation;
   return (
     <>
       {msg && <div className="adm-note">{msg}</div>}
+      {cfgError && <div className="adm-note error">{cfgError}</div>}
       <section className="adm-card">
         <div className="adm-card-head"><h3>Upload a licensed recording or media</h3></div>
-        <p className="small">
-          Studio WAV or FLAC gives the cleanest voice. Existing media from the minister or their team also works: sermon
-          videos, podcast episodes or broadcast files (MP4, MOV, MKV, WebM, MP3, M4A, AAC, OGG, Opus). The audio track is
-          extracted, split into clips and checked against the voice&apos;s reference clip, so other speakers, choirs and
-          congregation are flagged before review. Add a reference clip first for media with more than one voice. The file
-          must come from the rights holder: their originals, or their own export (for example from YouTube Studio). Never
-          upload a copy someone else downloaded from a platform. A source URL is recorded for provenance only.
+        <p className="vs-hint">
+          Studio WAV or FLAC gives the cleanest voice. Existing media from the minister or their team also works: sermon videos,
+          podcast episodes or broadcast files. The audio track is extracted, split into clips and checked against the voice&apos;s
+          reference clip, so other speakers, choirs and congregation are flagged before review. The file must come from the rights
+          holder: their originals, or their own export (for example from YouTube Studio). Never upload a copy someone else
+          downloaded from a platform.
         </p>
-        <form ref={form} onSubmit={upload} className="adm-toolbar">
-          <input className="adm-input" type="file" name="file" required
-            accept=".wav,.flac,.mp3,.m4a,.aac,.ogg,.opus,.webm,.mp4,.mov,.mkv,audio/*,video/*" />
-          <input className="adm-input" name="title" placeholder="Title" required />
-          <input className="adm-input" name="rightsDocumentId" placeholder="Rights document ID" required />
-          <select className="adm-input" name="sourceType" aria-label="Source type">
-            <option value="studio_session">Studio session</option>
-            <option value="upload">Upload from rights holder</option>
-            <option value="authorized_archive">Authorized archive</option>
-          </select>
-          <input className="adm-input" name="recordingDate" type="date" aria-label="Recording date" />
-          <input className="adm-input" name="sourceUrl" placeholder="Source URL (provenance only)" />
-          <label className="adm-check"><input type="checkbox" name="processingPermission" defaultChecked /> Processing permitted</label>
-          <label className="adm-check"><input type="checkbox" name="trainingAllowed" /> Training permitted</label>
-          <label className="adm-check"><input type="checkbox" name="sourceAttestation" required /> Supplied by or for the rights holder under the rights document, not downloaded from a platform by anyone else</label>
-          <button className="btn btn-primary btn-sm" disabled={busy}>{busy ? "Uploading…" : "Upload"}</button>
+        <ModeNote cfg={cfg} />
+        <form className="vs-form" onSubmit={submit} aria-label="Upload a licensed recording">
+          <Dropzone rule={rule} file={file} onFile={(f, err) => { setFile(f); setFileErr(err); if (f && !form.title) set({ title: f.name.replace(/\.[^.]+$/, "") }); }} />
+          {fileErr && <div className="adm-note error">{fileErr}</div>}
+          <div className="vs-grid two">
+            <label className="vs-field"><span>Title</span>
+              <input className="adm-input" value={form.title} onChange={(e) => set({ title: e.target.value })} required autoComplete="off" /></label>
+            <label className="vs-field"><span>Rights document</span>
+              {docList.length > 0 ? (
+                <select className="adm-input" value={form.rightsDocumentId} onChange={(e) => set({ rightsDocumentId: e.target.value })} required>
+                  <option value="">Choose the document that covers this file…</option>
+                  {docList.map((d) => <option key={d.id} value={d.id}>{d.title} ({d.id.slice(0, 12)})</option>)}
+                </select>
+              ) : (
+                <input className="adm-input" value={form.rightsDocumentId} onChange={(e) => set({ rightsDocumentId: e.target.value })}
+                  placeholder="File one on the Rights tab first" required autoComplete="off" />
+              )}</label>
+            <label className="vs-field"><span>Source</span>
+              <select className="adm-input" value={form.sourceType} onChange={(e) => set({ sourceType: e.target.value })}>
+                <option value="studio_session">Studio session</option>
+                <option value="upload">Supplied by the rights holder</option>
+                <option value="authorized_archive">Authorised archive</option>
+              </select></label>
+            <label className="vs-field"><span>Recording date <em>(optional)</em></span>
+              <input className="adm-input" type="date" value={form.recordingDate} onChange={(e) => set({ recordingDate: e.target.value })} /></label>
+            <label className="vs-field"><span>Speaker <em>(optional)</em></span>
+              <input className="adm-input" value={form.speaker} onChange={(e) => set({ speaker: e.target.value })} autoComplete="off" /></label>
+            <label className="vs-field"><span>Source URL <em>(provenance only, never downloaded)</em></span>
+              <input className="adm-input" value={form.sourceUrl} onChange={(e) => set({ sourceUrl: e.target.value })} autoComplete="off" /></label>
+          </div>
+          <div className="vs-actions">
+            <label className="vs-check"><input type="checkbox" checked={form.processingPermission} onChange={(e) => set({ processingPermission: e.target.checked })} /><span>Processing permitted</span></label>
+            <label className="vs-check"><input type="checkbox" checked={form.trainingAllowed} onChange={(e) => set({ trainingAllowed: e.target.checked })} /><span>Training permitted</span></label>
+          </div>
+          <label className="vs-attest">
+            <input type="checkbox" checked={form.sourceAttestation} onChange={(e) => set({ sourceAttestation: e.target.checked })} />
+            <span>This file was supplied by or for the rights holder under the rights document above. It was not downloaded from a platform by anyone else.</span>
+          </label>
+          <div className="vs-actions">
+            <button className="btn btn-primary btn-sm" type="submit" disabled={!ready || cfg?.mode === "unavailable"}>Upload</button>
+            {!ready && <span className="vs-msg">Choose a file, add a title and rights document, and confirm where it came from.</span>}
+          </div>
         </form>
+      </section>
+
+      <section className="adm-card">
+        <div className="adm-card-head"><h3>Upload queue</h3><button className="btn btn-ghost btn-sm" onClick={() => queue.reload()}>Refresh</button></div>
+        <p className="vs-hint">Each file is verified (size, SHA-256, file signature), inspected, given a loudness-normalised listening copy, then registered as a recording and handed to the feeder engine for digestion.</p>
+        {queue.error && <div className="adm-note error">{queue.error}</div>}
+        <LocalTasks engine={engine} />
+        {queue.loaded && <UploadQueue uploads={queue.uploads} onChange={() => void queue.reload()} emptyText="No uploads for this voice yet." />}
       </section>
       <section className="adm-card">
         <div className="adm-card-head"><h3>Recordings</h3><button className="btn btn-ghost btn-sm" onClick={() => recs.reload()}>Refresh</button></div>
@@ -481,23 +640,27 @@ function ReviewPanel({ voice }: { voice: MinisterVoice }) {
           const v = d(s);
           const set = (patch: Partial<typeof v>) => setDraft({ ...draft, [s.id]: { ...v, ...patch } });
           return (
-            <div key={s.id} className="adm-card" style={{ marginTop: 12 }}>
-              <div className="adm-toolbar">
-                {s.audioUrl ? <audio controls preload="none" src={s.audioUrl} /> : <span className="small">no audio URL</span>}
-                <span className="small">{fmtSecs(s.endMs - s.startMs)} · quality {pct(s.quality)} · SNR {s.snrDb?.toFixed(1) ?? "—"} dB · speaker {pct(s.speakerConfidence)} · ASR {pct(s.asrConfidence)}</span>
-                {(s.flags || []).map((f) => <span key={f} className="adm-pill red">{f}</span>)}
+            <div key={s.id} className="vs-clip">
+              <div className="vs-meta">
+                {s.audioUrl ? <audio controls preload="none" src={s.audioUrl} /> : <span>No audio link</span>}
+                <span>{fmtSecs(s.endMs - s.startMs)} · quality {pct(s.quality)} · SNR {s.snrDb?.toFixed(1) ?? "—"} dB · speaker {pct(s.speakerConfidence)} · ASR {pct(s.asrConfidence)}</span>
+                {(s.flags || []).map((f) => <span key={f} className="vs-tag err">{f.replace(/_/g, " ")}</span>)}
                 {statusPill(s.status)}
               </div>
-              <textarea className="adm-input" rows={2} style={{ width: "100%" }} value={v.text} placeholder="Verified transcript"
-                onChange={(e) => set({ text: e.target.value })} aria-label="Verified transcript" />
-              <div className="adm-row-actions">
-                <select className="adm-input" value={v.style} onChange={(e) => set({ style: e.target.value })} aria-label="Style">
-                  <option value="">style…</option>
-                  {STYLES.map((st) => <option key={st}>{st}</option>)}
-                </select>
-                <button className="btn btn-primary btn-sm" disabled={!v.text.trim()} onClick={() => review(s, true)}>Approve</button>
-                <input className="adm-input" placeholder="Reject reason" value={v.reason} onChange={(e) => set({ reason: e.target.value })} />
-                <button className="btn btn-ghost btn-sm" disabled={!v.reason.trim()} onClick={() => review(s, false)}>Reject</button>
+              <label className="vs-field"><span>Verified transcript</span>
+                <textarea className="adm-input" rows={2} value={v.text} onChange={(e) => set({ text: e.target.value })} /></label>
+              <div className="vs-grid">
+                <label className="vs-field"><span>Style</span>
+                  <select className="adm-input" value={v.style} onChange={(e) => set({ style: e.target.value })}>
+                    <option value="">Choose…</option>
+                    {STYLES.map((st) => <option key={st}>{st}</option>)}
+                  </select></label>
+                <label className="vs-field"><span>Reject reason <em>(to reject)</em></span>
+                  <input className="adm-input" value={v.reason} onChange={(e) => set({ reason: e.target.value })} autoComplete="off" /></label>
+                <div className="vs-actions">
+                  <button className="btn btn-primary btn-sm" disabled={!v.text.trim()} onClick={() => review(s, true)}>Approve</button>
+                  <button className="btn btn-ghost btn-sm" disabled={!v.reason.trim()} onClick={() => review(s, false)}>Reject</button>
+                </div>
               </div>
             </div>
           );
@@ -584,24 +747,29 @@ function TrainingPanel({ voice }: { voice: MinisterVoice }) {
       <section className="adm-card">
         <div className="adm-card-head"><h3>Request fine-tuning</h3></div>
         <p className="small">Zero-shot comes first. A run needs an evaluated zero-shot baseline and a written justification. If zero-shot already meets the configured bar, you must explicitly override.</p>
-        <div className="adm-toolbar">
-          <select className="adm-input" value={form.datasetId} onChange={(e) => setForm({ ...form, datasetId: e.target.value })} aria-label="Dataset">
-            <option value="">dataset…</option>
-            {(ds.data?.datasets || []).map((d) => <option key={d.id} value={d.id}>{d.datasetVersion} ({Math.round(d.usableSeconds / 60)} min)</option>)}
-          </select>
-          <select className="adm-input" value={form.engine} onChange={(e) => setForm({ ...form, engine: e.target.value })} aria-label="Engine">
-            <option value="gpt_sovits">GPT-SoVITS</option>
-            <option value="cosyvoice">CosyVoice</option>
-          </select>
-          <input className="adm-input" placeholder="Base model" value={form.baseModel} onChange={(e) => setForm({ ...form, baseModel: e.target.value })} />
-        </div>
-        <textarea className="adm-input" rows={2} style={{ width: "100%" }} placeholder="Justification: what does zero-shot get wrong?"
-          value={form.justification} onChange={(e) => setForm({ ...form, justification: e.target.value })} />
-        <textarea className="adm-input" rows={2} style={{ width: "100%" }} placeholder='Hyperparameters JSON, e.g. {"epochs": 8}'
-          value={form.hyperparameters} onChange={(e) => setForm({ ...form, hyperparameters: e.target.value })} />
-        <div className="adm-row-actions">
-          <label className="adm-check"><input type="checkbox" checked={form.override} onChange={(e) => setForm({ ...form, override: e.target.checked })} /> Override “zero-shot is sufficient”</label>
-          <button className="btn btn-primary btn-sm" disabled={!form.datasetId || !form.baseModel || !form.justification.trim()} onClick={submit}>Queue run</button>
+        <div className="vs-form">
+          <div className="vs-grid">
+            <label className="vs-field"><span>Dataset</span>
+              <select className="adm-input" value={form.datasetId} onChange={(e) => setForm({ ...form, datasetId: e.target.value })}>
+                <option value="">Choose a frozen dataset…</option>
+                {(ds.data?.datasets || []).map((d) => <option key={d.id} value={d.id}>{d.datasetVersion} ({Math.round(d.usableSeconds / 60)} min)</option>)}
+              </select></label>
+            <label className="vs-field"><span>Engine</span>
+              <select className="adm-input" value={form.engine} onChange={(e) => setForm({ ...form, engine: e.target.value })}>
+                <option value="gpt_sovits">GPT-SoVITS</option>
+                <option value="cosyvoice">CosyVoice</option>
+              </select></label>
+            <label className="vs-field"><span>Base model</span>
+              <input className="adm-input" value={form.baseModel} onChange={(e) => setForm({ ...form, baseModel: e.target.value })} autoComplete="off" /></label>
+          </div>
+          <label className="vs-field"><span>Justification <em>(what does zero-shot get wrong?)</em></span>
+            <textarea className="adm-input" rows={3} value={form.justification} onChange={(e) => setForm({ ...form, justification: e.target.value })} /></label>
+          <label className="vs-field"><span>Hyperparameters <em>(JSON, for example {"{"}&quot;epochs&quot;: 8{"}"})</em></span>
+            <textarea className="adm-input" rows={2} value={form.hyperparameters} onChange={(e) => setForm({ ...form, hyperparameters: e.target.value })} spellCheck={false} /></label>
+          <label className="vs-check"><input type="checkbox" checked={form.override} onChange={(e) => setForm({ ...form, override: e.target.checked })} /><span>Override “zero-shot is sufficient”</span></label>
+          <div className="vs-actions">
+            <button className="btn btn-primary btn-sm" disabled={!form.datasetId || !form.baseModel || !form.justification.trim()} onClick={submit}>Queue run</button>
+          </div>
         </div>
       </section>
       <section className="adm-card">
@@ -787,15 +955,18 @@ function PreviewPanel({ voice }: { voice: MinisterVoice }) {
     <section className="adm-card">
       <div className="adm-card-head"><h3>Live preview</h3><span className="adm-pill blue">AI-generated · synthetic voice</span></div>
       <p className="small">Text entered here is personal, not a catalog submission. Both actions require permission to generate from user-submitted text. Stream also requires streaming rights and is not cached; Render mastered saves a job only your account can open.</p>
-      <textarea className="adm-input" rows={3} style={{ width: "100%" }} value={text} onChange={(e) => setText(e.target.value)} aria-label="Preview text" />
-      <div className="adm-row-actions">
-        <select className="adm-input" value={style} onChange={(e) => setStyle(e.target.value)} aria-label="Style">
+      <div className="vs-form">
+      <label className="vs-field"><span>Text to speak</span>
+        <textarea className="adm-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} /></label>
+      <div className="vs-actions">
+        <select className="adm-input" value={style} onChange={(e) => setStyle(e.target.value)} aria-label="Style" style={{ minWidth: 160, width: "auto" }}>
           {STYLES.map((s) => <option key={s}>{s}</option>)}
         </select>
         <button className="btn btn-primary btn-sm" onClick={play}>Stream</button>
         <button className="btn btn-ghost btn-sm" onClick={stop}>Stop</button>
         <button className="btn btn-ghost btn-sm" onClick={renderMastered}>Render mastered</button>
-        {state && <span className="small">{state}</span>}
+        {state && <span className="vs-msg">{state}</span>}
+      </div>
       </div>
       {rendered && <SyntheticPlayer render={rendered} />}
     </section>
