@@ -11,7 +11,7 @@ The repository already has a meaningful Bible data foundation: `server/internal/
 
 The existing product is a modular Go HTTP API backed by PostgreSQL (forward-only embedded migrations), optional Redis (rate limits and cache invalidation), a durable PostgreSQL job queue, an established audio pipeline with voice-rights checks, a Next.js web client, and a Flutter/Riverpod app. Reuse those seams. Do not add a Bible microservice, a second database, or a client-to-provider integration.
 
-The prior corpus is sourced from `seven1m/open-bibles`, not HelloAO. It must not be misrepresented as HelloAO data. The implementation therefore makes provider provenance explicit, introduces a HelloAO adapter behind the same provider interface, and retains the existing verified local corpus as a distinct provider/source. HelloAO license URLs are discovery metadata, not proof that every translation may be redistributed, downloaded, indexed, or synthesized. Translations remain unapproved until rights are reviewed.
+The prior corpus is sourced from `seven1m/open-bibles` and, since 2026-12-12, eBible.org (see `docs/68-BIBLE-TWENTY-TRANSLATIONS.md`), not HelloAO. It must not be misrepresented as HelloAO data. The implementation therefore makes provider provenance explicit, introduces a HelloAO adapter behind the same provider interface, and retains the existing verified local corpus as a distinct provider/source. HelloAO license URLs are discovery metadata, not proof that every translation may be redistributed, downloaded, indexed, or synthesized. Translations remain unapproved until rights are reviewed.
 
 ## A. Architecture impact report
 

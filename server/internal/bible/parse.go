@@ -362,6 +362,12 @@ func (c *collector) startBook(el xml.StartElement, format string) error {
 func (c *collector) startChapterFromOSIS(el xml.StartElement) {
 	ref := firstNonEmpty(attribute(el, "osisID"), attribute(el, "sID"))
 	if ref == "" {
+		// Zefania numbers the chapter directly: <CHAPTER cnumber="3">. Without
+		// this every Zefania file (ASV, YLT, Darby) parsed to books with no
+		// chapters and failed verification.
+		if n, err := strconv.Atoi(strings.TrimSpace(attribute(el, "cnumber"))); err == nil {
+			c.startChapter(n)
+		}
 		return
 	}
 	// "Gen.1" or "Gen.1.seID.00001"

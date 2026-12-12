@@ -1,8 +1,8 @@
-// Command bible-import fetches, verifies and loads the public-domain Bible
-// translations the platform ships.
+// Command bible-import fetches, verifies and loads the public-domain and
+// openly licensed Bible translations the platform ships.
 //
 // It exists as a separate binary rather than as a startup task because the
-// work is large (twelve translations, roughly a quarter of a million verses)
+// work is large (twenty-one translations, roughly two-thirds of a million verses)
 // and rare (a version changes when a publisher revises the text, which is
 // years apart). Doing it at boot would make every deploy depend on a third
 // party being reachable, and doing it behind an admin endpoint would make the
@@ -25,6 +25,8 @@
 package main
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -162,10 +164,16 @@ func runFetch(args []string) error {
 			return fmt.Errorf("%s: %w", v.ID, err)
 		}
 		if ok, err := fileMatches(path, v); err != nil || !ok {
-			// A file that does not match the registry digest is removed rather
-			// than left on disk: leaving it invites a later run to import it.
-			_ = os.Remove(path)
-			return fmt.Errorf("%s: downloaded file does not match the registry checksum (%s)", v.ID, v.SHA256)
+			// A file that does not match the registry digest is moved aside
+			// rather than left under its own name: leaving it invites a later
+			// run to import it. The .unverified copy is what a reviewer
+			// inspects before pinning a new digest.
+			_ = os.Rename(path, path+".unverified")
+			hint := ""
+			if v.Source == bible.SourceEBible {
+				hint = "; eBible.org rebuilds its zips from time to time, so check the .unverified copy (rename it and run `verify -skip-checksum`) and, if it passes, update the digest and size in registry.go in a reviewed change"
+			}
+			return fmt.Errorf("%s: downloaded file does not match the registry checksum (%s)%s", v.ID, v.SHA256, hint)
 		}
 		fmt.Printf("  ok      %-9s %s\n", v.ID, v.SourceFile)
 	}
@@ -173,11 +181,21 @@ func runFetch(args []string) error {
 }
 
 func download(client *http.Client, v bible.Version, path string) error {
-	req, err := http.NewRequest(http.MethodGet, v.FetchURL(), nil)
+	err := downloadFrom(client, v.FetchURL(), path)
+	if err != nil && v.FallbackURL() != "" {
+		fmt.Printf("          %-9s %v; trying %s\n", v.ID, err, v.FallbackURL())
+		err = downloadFrom(client, v.FallbackURL(), path)
+	}
+	return err
+}
+
+func downloadFrom(client *http.Client, url, path string) error {
+	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
-	// The contents API returns metadata unless raw content is requested.
+	// The contents API returns metadata unless raw content is requested;
+	// other hosts ignore the header.
 	req.Header.Set("Accept", "application/vnd.github.raw")
 	resp, err := client.Do(req)
 	if err != nil {
@@ -186,7 +204,7 @@ func download(client *http.Client, v bible.Version, path string) error {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("http %d from %s: %s", resp.StatusCode, v.FetchURL(), strings.TrimSpace(string(body)))
+		return fmt.Errorf("http %d from %s: %s", resp.StatusCode, url, strings.TrimSpace(string(body)))
 	}
 
 	tmp := path + ".part"
@@ -212,6 +230,43 @@ func download(client *http.Client, v bible.Version, path string) error {
 		return fmt.Errorf("response was %d bytes, too small to be a Bible (is the filename right?)", n)
 	}
 	return os.Rename(tmp, path)
+}
+
+// openSource returns the version's text stream. Most sources are a bare XML
+// file; eBible publishes a zip, and the text is the one member the registry
+// names. The digest the registry pins is always of the file as downloaded, so
+// the zip is checked before this is called and the member inherits that
+// guarantee.
+func openSource(path string, v bible.Version) (io.ReadCloser, error) {
+	if v.ArchiveMember == "" {
+		return os.Open(path)
+	}
+	zr, err := zip.OpenReader(path)
+	if err != nil {
+		return nil, fmt.Errorf("open archive: %w", err)
+	}
+	defer zr.Close()
+	for _, f := range zr.File {
+		if f.Name != v.ArchiveMember {
+			continue
+		}
+		// A Bible in USFX is 5-20 MB; refuse anything absurd rather than
+		// inflate it into memory.
+		if f.UncompressedSize64 > 64<<20 {
+			return nil, fmt.Errorf("archive member %s is %d bytes, larger than any Bible", f.Name, f.UncompressedSize64)
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return nil, err
+		}
+		data, err := io.ReadAll(io.LimitReader(rc, 64<<20+1))
+		_ = rc.Close()
+		if err != nil {
+			return nil, err
+		}
+		return io.NopCloser(bytes.NewReader(data)), nil
+	}
+	return nil, fmt.Errorf("archive has no member %s", v.ArchiveMember)
 }
 
 // fileMatches reports whether the file on disk has the registry's size and
@@ -338,7 +393,7 @@ func runVerify(args []string) error {
 
 // verifyFile parses one source file and validates it.
 func verifyFile(path string, v bible.Version) (*bible.Report, error) {
-	f, err := os.Open(path)
+	f, err := openSource(path, v)
 	if err != nil {
 		return nil, err
 	}
@@ -594,7 +649,7 @@ func runLoad(args []string) error {
 }
 
 func parseAndValidate(path string, v bible.Version) (*bible.Report, *bible.ParsedTranslation, error) {
-	f, err := os.Open(path)
+	f, err := openSource(path, v)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -640,6 +695,20 @@ func loadVersion(ctx context.Context, conn *db.DB, v bible.Version, t *bible.Par
 		return fmt.Errorf("translation %s already holds %d verses from source %s; revisions require a new translation ID", v.ID, existingVerses, digest)
 	}
 
+	// bible_versions.language references bible_languages. Insert the row if
+	// this environment's migrations predate the language; never overwrite one
+	// an operator may have edited.
+	lang, ok := bible.LanguageRows[v.Language]
+	if !ok {
+		return fmt.Errorf("no language row registered for %q", v.Language)
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO bible_languages
+		(id,iso639_1,iso639_2,iso639_3,bcp47,name,native_name,direction)
+		VALUES(?,?,?,?,?,?,?,'ltr') ON CONFLICT DO NOTHING`,
+		lang.ID, lang.ISO6391, lang.ISO6392, lang.ISO6393, lang.BCP47, lang.Name, lang.NativeName); err != nil {
+		return fmt.Errorf("register language %s: %w", v.Language, err)
+	}
+
 	{
 		now := time.Now().UTC().Format(time.RFC3339)
 		defaultFlag := 0
@@ -654,8 +723,8 @@ func loadVersion(ctx context.Context, conn *db.DB, v bible.Version, t *bible.Par
 			   locale,country,dialect,publisher,description,copyright_text,public_domain,commercial_use,
 			   redistribution_allowed,modification_allowed,audio_allowed,offline_allowed,copy_allowed,
 			   share_allowed,search_index_allowed,api_exposure_allowed,attribution_required,
-			   attribution_text,source_url,source_version,import_version,content_hash,status)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+			   attribution_text,source_url,source_version,import_version,content_hash,status,offline_max_days)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 			ON CONFLICT (id) DO UPDATE SET
 			  name=EXCLUDED.name, abbrev=EXCLUDED.abbrev, language=EXCLUDED.language,
 			  language_name=EXCLUDED.language_name, format=EXCLUDED.format,
@@ -676,7 +745,8 @@ func loadVersion(ctx context.Context, conn *db.DB, v bible.Version, t *bible.Par
 			v.Rights.RedistributionAllowed, v.Rights.ModificationAllowed, v.Rights.AudioAllowed,
 			v.Rights.OfflineAllowed, v.Rights.CopyAllowed, v.Rights.ShareAllowed,
 			v.Rights.SearchIndexAllowed, v.Rights.APIExposureAllowed, v.AttributionRequired,
-			v.Attribution, v.BlobURL(), v.SourceVersion, "open-bibles-v1", v.SHA256, v.Status,
+			v.AttributionNotice(), v.BlobURL(), v.SourceVersion, v.Provider+"-v1", v.SHA256, v.Status,
+			v.OfflineMaxDays,
 		); err != nil {
 			return fmt.Errorf("upsert version: %w", err)
 		}

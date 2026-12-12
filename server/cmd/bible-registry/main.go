@@ -11,10 +11,11 @@
 //
 //	go run ./cmd/bible-registry ../web/lib/versions.json
 //
-// With no argument (or "-") it writes to stdout. The web file may also be
-// written by scripts/gen-bible-registry.py, which parses registry.go
-// directly; TestWebRegistryJSONIsCurrent in internal/bible compares the
-// checked-in file by decoded content, so both generators are valid.
+// With no argument (or "-") it writes to stdout. TestWebRegistryJSONIsCurrent
+// in internal/bible fails when the checked-in file is stale. (A Python
+// generator that parsed registry.go used to exist; it was removed when sort
+// order and provider started being derived in init, which a source parser
+// cannot follow.)
 package main
 
 import (

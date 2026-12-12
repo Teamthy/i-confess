@@ -50,7 +50,7 @@ approved image digest. It creates a `iconfess-bible-load-*` Job (`server/k8s/bib
 that fetches the registered public-domain sources, verifies each file against its registry checksum,
 and loads it using the migration role's Secret. It never touches the backend Deployment.
 
-- It needs outbound HTTPS to `api.github.com`, where the sources live (`seven1m/open-bibles`).
+- It needs outbound HTTPS to `api.github.com` and `raw.githubusercontent.com` (`seven1m/open-bibles`) and to `ebible.org` (Yoruba, Igbo, Hausa, Kiswahili and the French Bibles). See `docs/68-BIBLE-TWENTY-TRANSLATIONS.md`.
 - Re-running it is safe: an edition already loaded with the same digest is skipped, and a changed
   source is refused instead of rewriting cited verses. Run it again when the registry gains an edition.
 - Locally: `make bible-load BIBLE_DSN=...`.
