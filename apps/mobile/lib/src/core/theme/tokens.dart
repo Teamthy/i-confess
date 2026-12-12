@@ -27,8 +27,8 @@ abstract final class IConfess {
   static const double radiusFull = 999;
 
   // --- colour ---
-  static const Color colorBrand50 = Color(0xFFEBF2FA);
-  static const Color colorBrand100 = Color(0xFFD3DDEF);
+  static const Color colorBrand50 = Color(0xFFEEF1FB);
+  static const Color colorBrand100 = Color(0xFFDDE2F6);
   static const Color colorBrand200 = Color(0xFFA3B3DA);
   static const Color colorBrand300 = Color(0xFF7288C4);
   static const Color colorBrand400 = Color(0xFF425EAF);
@@ -37,19 +37,23 @@ abstract final class IConfess {
   static const Color colorBrand700 = Color(0xFF081D61);
   static const Color colorBrand800 = Color(0xFF051650);
   static const Color colorBrand900 = Color(0xFF00072D);
+  static const Color colorSecondaryCobalt = Color(0xFF1A43BF);
+  static const Color colorSecondaryElectric = Color(0xFF0D34E9);
+  static const Color colorSecondaryUltramarine = Color(0xFF0A0BA4);
+  static const Color colorSecondaryInk = Color(0xFF01011D);
   static const Color colorAccentGold = Color(0xFFC9A227);
   static const Color colorNeutral0 = Color(0xFFFFFFFF);
-  static const Color colorNeutral50 = Color(0xFFF5F7F6);
-  static const Color colorNeutral100 = Color(0xFFE9EDEC);
-  static const Color colorNeutral200 = Color(0xFFD3DAD8);
-  static const Color colorNeutral300 = Color(0xFFB0BAB7);
-  static const Color colorNeutral400 = Color(0xFF8A9591);
-  static const Color colorNeutral500 = Color(0xFF667270);
-  static const Color colorNeutral600 = Color(0xFF4B5654);
-  static const Color colorNeutral700 = Color(0xFF333C3A);
-  static const Color colorNeutral800 = Color(0xFF212927);
-  static const Color colorNeutral900 = Color(0xFF141918);
-  static const Color colorNeutral950 = Color(0xFF0A0E0D);
+  static const Color colorNeutral50 = Color(0xFFF4F5F8);
+  static const Color colorNeutral100 = Color(0xFFE8E9EE);
+  static const Color colorNeutral200 = Color(0xFFD1D3DC);
+  static const Color colorNeutral300 = Color(0xFFADB0BD);
+  static const Color colorNeutral400 = Color(0xFF878A98);
+  static const Color colorNeutral500 = Color(0xFF626676);
+  static const Color colorNeutral600 = Color(0xFF484B59);
+  static const Color colorNeutral700 = Color(0xFF30333F);
+  static const Color colorNeutral800 = Color(0xFF1F212B);
+  static const Color colorNeutral900 = Color(0xFF12141A);
+  static const Color colorNeutral950 = Color(0xFF090A0F);
   static const Color colorWebWarning = Color(0xFFB07C1F);
   static const Color colorWebDanger = Color(0xFFB3402F);
   static const Color colorWebPaper = Color(0xFFF5F6F9);
@@ -86,12 +90,12 @@ abstract final class IConfess {
   static const Color themeDarkInfo = Color(0xFF7FAEDC);
   static const Color themeDarkPlayerBackground = Color(0xFF00072D);
   static const Color themeLightBackground = Color(0xFFFFFFFF);
-  static const Color themeLightSurface = Color(0xFFEBF2FA);
+  static const Color themeLightSurface = Color(0xFFEEF1FB);
   static const Color themeLightSurfaceRaised = Color(0xFFFFFFFF);
-  static const Color themeLightBorder = Color(0xFFD3DDEF);
+  static const Color themeLightBorder = Color(0xFFDDE2F6);
   static const Color themeLightTextPrimary = Color(0xFF00072D);
-  static const Color themeLightTextSecondary = Color(0xFF4B5654);
-  static const Color themeLightTextDisabled = Color(0xFF8A9591);
+  static const Color themeLightTextSecondary = Color(0xFF484B59);
+  static const Color themeLightTextDisabled = Color(0xFF878A98);
   static const Color themeLightPrimary = Color(0xFF0A2472);
   static const Color themeLightPrimaryStrong = Color(0xFF081D61);
   static const Color themeLightOnPrimary = Color(0xFFFFFFFF);
@@ -99,7 +103,7 @@ abstract final class IConfess {
   static const Color themeLightWarning = Color(0xFF8A6114);
   static const Color themeLightDanger = Color(0xFFC0453C);
   static const Color themeLightInfo = Color(0xFF3A6EA5);
-  static const Color themeLightPlayerBackground = Color(0xFFEBF2FA);
+  static const Color themeLightPlayerBackground = Color(0xFFEEF1FB);
 
   // --- type scale ---
   static const TextStyle display = TextStyle(fontFamily: 'Inter', fontSize: 34, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.02);
@@ -139,12 +143,12 @@ abstract final class IConfessDark {
 
 abstract final class IConfessLight {
   static const Color background = Color(0xFFFFFFFF);
-  static const Color surface = Color(0xFFEBF2FA);
+  static const Color surface = Color(0xFFEEF1FB);
   static const Color surfaceRaised = Color(0xFFFFFFFF);
-  static const Color border = Color(0xFFD3DDEF);
+  static const Color border = Color(0xFFDDE2F6);
   static const Color textPrimary = Color(0xFF00072D);
-  static const Color textSecondary = Color(0xFF4B5654);
-  static const Color textDisabled = Color(0xFF8A9591);
+  static const Color textSecondary = Color(0xFF484B59);
+  static const Color textDisabled = Color(0xFF878A98);
   static const Color primary = Color(0xFF0A2472);
   static const Color primaryStrong = Color(0xFF081D61);
   static const Color onPrimary = Color(0xFFFFFFFF);
@@ -152,5 +156,5 @@ abstract final class IConfessLight {
   static const Color warning = Color(0xFF8A6114);
   static const Color danger = Color(0xFFC0453C);
   static const Color info = Color(0xFF3A6EA5);
-  static const Color playerBackground = Color(0xFFEBF2FA);
+  static const Color playerBackground = Color(0xFFEEF1FB);
 }

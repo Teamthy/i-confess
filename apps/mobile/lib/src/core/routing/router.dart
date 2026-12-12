@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/activity/activity_screen.dart';
+import '../../features/activity/consistency_screen.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/completion_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
@@ -203,6 +204,16 @@ GoRouter createRouter(
               path: AppRoutes.activity,
               name: AppRouteNames.activity,
               builder: (context, state) => const ActivityScreen(),
+              routes: [
+                GoRoute(
+                  path: 'consistency',
+                  builder: (context, state) => const ConsistencyScreen(),
+                ),
+                GoRoute(
+                  path: 'leaderboard',
+                  builder: (context, state) => const ConsistencyScreen(initialTab: 2),
+                ),
+              ],
             ),
           ]),
           StatefulShellBranch(routes: [

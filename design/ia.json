@@ -395,6 +395,32 @@
       "notes": ""
     },
     {
+      "id": "activity/consistency",
+      "title": "Consistency",
+      "depth": 1,
+      "parents": [
+        "activity"
+      ],
+      "endpoints": [
+        "GET /me/consistency",
+        "GET /consistency/ladder"
+      ],
+      "notes": "Streak, rank on the ladder, progress to the next rank, points, freezes and rewards. Everything is computed by the server from verified listening; the app never sends a streak."
+    },
+    {
+      "id": "activity/leaderboard",
+      "title": "Leaderboard",
+      "depth": 2,
+      "parents": [
+        "activity/consistency"
+      ],
+      "endpoints": [
+        "GET /consistency/leaderboard",
+        "PUT /me/consistency/leaderboard"
+      ],
+      "notes": "Opt-in, by alias only. Category boards need a second opt-in because the category someone practises can be personal."
+    },
+    {
       "id": "library",
       "title": "Library",
       "depth": 1,

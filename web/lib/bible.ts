@@ -318,13 +318,13 @@ export type BibleAudio = {
 export type HighlightColor = "hope" | "faith" | "prayer" | "wisdom" | "love" | "promise" | "personal";
 
 export const HIGHLIGHT_COLORS: { id: HighlightColor; name: string; swatch: string }[] = [
-  { id: "hope", name: "Hope", swatch: "#D3DDEF" },
+  { id: "hope", name: "Hope", swatch: "#DDE2F6" },
   { id: "faith", name: "Faith", swatch: "#CFE7DC" },
   { id: "prayer", name: "Prayer", swatch: "#E4DAF2" },
   { id: "wisdom", name: "Wisdom", swatch: "#F5E4C3" },
   { id: "love", name: "Love", swatch: "#F6D8D8" },
   { id: "promise", name: "Promise", swatch: "#D9EAF7" },
-  { id: "personal", name: "Personal", swatch: "#E9EDEC" },
+  { id: "personal", name: "Personal", swatch: "#E8E9EE" },
 ];
 
 export type Highlight = { id: string; verseID: string; reference: string; color: HighlightColor; at: number };

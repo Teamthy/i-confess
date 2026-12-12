@@ -43,11 +43,27 @@ export type AuthResult =
 function messageFor(status: number): string {
   if (status === 401) return "That email and password don't match an account.";
   if (status === 403) return "This account is not available.";
+  if (status === 404) return "This isn't available on this server yet.";
   if (status === 409) return "An account with this email already exists.";
-  if (status === 429) return "Too many attempts — please wait a moment and try again.";
-  if (status >= 500) return "We couldn't reach the service. Please try again shortly.";
+  if (status === 429) return "Too many attempts. Please wait a minute and try again.";
+  if (status >= 500) return "Something went wrong on our side. Please try again shortly.";
   return "That didn't work. Please check the details and try again.";
 }
+
+/** The API's errors are terse lower-case phrases ("invalid credentials");
+ * turn a safe one into a sentence for display. */
+function sentence(raw: string): string {
+  const t = raw.trim();
+  const c = t.charAt(0).toUpperCase() + t.slice(1);
+  return /[.!?]$/.test(c) ? c : c + ".";
+}
+
+/** Shown whenever the browser gets no answer from the API itself. */
+export const UNREACHABLE_MESSAGE = "We can't reach the I CONFESS server right now. Check your connection and try again.";
+
+/** How long a form waits before giving up and saying so. A request that
+ * hangs must never leave the button looking like it did nothing. */
+const AUTH_TIMEOUT_MS = 15000;
 
 /**
  * POST a JSON body to one auth endpoint. Errors carry the server's `code`
@@ -55,6 +71,11 @@ function messageFor(status: number): string {
  * prompt, and registration uses the absence of a token to mean "check your
  * email" (the response for an existing address is deliberately identical to a
  * fresh signup, so the endpoint cannot enumerate accounts).
+ *
+ * `code: "unreachable"` means the API never answered: the network failed, the
+ * request timed out, or the /api proxy had nothing to forward to (Next answers
+ * a dead upstream with a bare 500/502/504 that has no JSON body). Status is 0
+ * for a browser-side failure and the proxy's status otherwise.
  */
 export async function authFetch(
   path: string,
@@ -62,28 +83,34 @@ export async function authFetch(
   method = "POST",
 ): Promise<AuthResult> {
   let res: Response;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), AUTH_TIMEOUT_MS);
   try {
     res = await fetch(`/api${path}`, {
       method,
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(body),
+      signal: ctl.signal,
     });
   } catch {
-    return { ok: false, status: 0, message: "We couldn't reach the service. Please try again shortly." };
+    return { ok: false, status: 0, code: "unreachable", message: UNREACHABLE_MESSAGE };
+  } finally {
+    clearTimeout(timer);
   }
 
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const isJSON = (res.headers.get("content-type") || "").includes("application/json");
+  const data = (isJSON ? await res.json().catch(() => ({})) : {}) as Record<string, unknown>;
 
   if (!res.ok) {
-    return {
-      ok: false,
-      status: res.status,
-      code: typeof data.code === "string" ? data.code : undefined,
-      message:
-        typeof data.error === "string" && data.error.length < 200 && !/sql|stack|internal id/i.test(data.error)
-          ? data.error
-          : messageFor(res.status),
-    };
+    if (!isJSON && (res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504)) {
+      return { ok: false, status: res.status, code: "unreachable", message: UNREACHABLE_MESSAGE };
+    }
+    const code = typeof data.code === "string" ? data.code : undefined;
+    const raw = typeof data.error === "string" && data.error.length < 200 && !/sql|stack|internal id/i.test(data.error) ? data.error : "";
+    // Wrong credentials, missing routes and 500s get our own words; anything
+    // else the server explained (validation, rate limits, outages) keeps its.
+    const ours = !raw || code === "AUTH_INVALID_CREDENTIALS" || res.status === 404 || res.status === 500;
+    return { ok: false, status: res.status, code, message: ours ? messageFor(res.status) : sentence(raw) };
   }
 
   // Login with MFA enrolled: 200 + mfa_required. Credentials were correct,

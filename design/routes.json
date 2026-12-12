@@ -344,6 +344,55 @@
   },
   {
     "method": "GET",
+    "path": "/admin/consistency",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Consistency engine summary, rules and ladder",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/consistency/gifts",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Gift rewards waiting to be sent, or sent",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/consistency/gifts/{id}/fulfil",
+    "auth": "support_admin",
+    "summary": "Mark a gift reward sent (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/consistency/profiles",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Search consistency profiles; flagged and hidden lists",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/consistency/profiles/{userID}/moderate",
+    "auth": "support_admin",
+    "summary": "Hide from boards, clear a flag or reset a streak (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/consistency/rules",
+    "auth": "admin",
+    "summary": "Update practice rules (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/consistency/tiers",
+    "auth": "admin",
+    "summary": "Replace the rank ladder (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
     "path": "/admin/feeder/coverage",
     "auth": "audio_producer,voice_manager,ml_engineer,auditor",
     "summary": "Latest script run per confession and minister",
@@ -1379,6 +1428,20 @@
     "tag": "content"
   },
   {
+    "method": "GET",
+    "path": "/consistency/ladder",
+    "auth": "public",
+    "summary": "The rank ladder: thresholds, rewards and the practice rules",
+    "tag": "consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/consistency/leaderboard",
+    "auth": "user",
+    "summary": "Opt-in leaderboard by streak, days or points, overall or per category",
+    "tag": "consistency"
+  },
+  {
     "method": "POST",
     "path": "/contact",
     "auth": "public",
@@ -1769,6 +1832,20 @@
     "auth": "user",
     "summary": "Offer a personal confession for moderation review",
     "tag": "moderation"
+  },
+  {
+    "method": "GET",
+    "path": "/me/consistency",
+    "auth": "user",
+    "summary": "My streak, rank, progress, calendar, points, freezes and rewards",
+    "tag": "consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/me/consistency/leaderboard",
+    "auth": "user",
+    "summary": "Opt in or out of leaderboards and set my alias",
+    "tag": "consistency"
   },
   {
     "method": "DELETE",
@@ -2679,6 +2756,55 @@
     "auth": "content_admin",
     "summary": "Run Audio QA checklist (§75) before APPROVED",
     "tag": "admin-content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/consistency",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Consistency engine summary, rules and ladder",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/consistency/gifts",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Gift rewards waiting to be sent, or sent",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/consistency/gifts/{id}/fulfil",
+    "auth": "support_admin",
+    "summary": "Mark a gift reward sent (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/consistency/profiles",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Search consistency profiles; flagged and hidden lists",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/consistency/profiles/{userID}/moderate",
+    "auth": "support_admin",
+    "summary": "Hide from boards, clear a flag or reset a streak (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/consistency/rules",
+    "auth": "admin",
+    "summary": "Update practice rules (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/consistency/tiers",
+    "auth": "admin",
+    "summary": "Replace the rank ladder (audited)",
+    "tag": "admin-consistency"
   },
   {
     "method": "GET",
@@ -3717,6 +3843,20 @@
     "tag": "content"
   },
   {
+    "method": "GET",
+    "path": "/v1/consistency/ladder",
+    "auth": "public",
+    "summary": "The rank ladder: thresholds, rewards and the practice rules",
+    "tag": "consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/consistency/leaderboard",
+    "auth": "user",
+    "summary": "Opt-in leaderboard by streak, days or points, overall or per category",
+    "tag": "consistency"
+  },
+  {
     "method": "POST",
     "path": "/v1/contact",
     "auth": "public",
@@ -4107,6 +4247,20 @@
     "auth": "user",
     "summary": "Offer a personal confession for moderation review",
     "tag": "moderation"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/me/consistency",
+    "auth": "user",
+    "summary": "My streak, rank, progress, calendar, points, freezes and rewards",
+    "tag": "consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/me/consistency/leaderboard",
+    "auth": "user",
+    "summary": "Opt in or out of leaderboards and set my alias",
+    "tag": "consistency"
   },
   {
     "method": "DELETE",

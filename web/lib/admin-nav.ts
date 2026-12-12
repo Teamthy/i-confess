@@ -82,6 +82,7 @@ export const ADMIN_NAV: AdminGroup[] = [
       { href: "/admin/rbac", label: "Roles", icon: "lock", blurb: "Role definitions and permissions", roles: [] },
       { href: "/admin/support", label: "Support", icon: "msg", blurb: "Impersonate for support (audited)", roles: [] },
       { href: "/admin/erase", label: "Erase account", icon: "shield", blurb: "Immediate erasure", roles: [] },
+      { href: "/admin/consistency", label: "Consistency", icon: "flame", blurb: "Streaks, rank ladder, rewards, leaderboards", roles: ["support_admin", "analytics_admin", "content_admin"] },
     ],
   },
   {
