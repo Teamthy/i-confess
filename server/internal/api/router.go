@@ -32,6 +32,7 @@ func (h *Handler) Routes() http.Handler {
 	registerLimit := perIP(ratelimit.Registration, "register")
 	emailLimit := perIP(ratelimit.EmailSend, "email")
 	tokenLimit := perIP(ratelimit.TokenRedeem, "token")
+	passwordCheckLimit := perIP(ratelimit.PasswordCheck, "password-check")
 
 	// Health probes (PRD S85). Liveness and readiness are separate on purpose:
 	// a liveness probe that fails on a database blip makes the orchestrator
@@ -73,6 +74,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "POST /auth/resend-verification", "public", "auth", "Resend the verification email", emailLimit, h.resendVerification)
 	h.route(mux, "POST /auth/request-password-reset", "public", "auth", "Request a password reset link", emailLimit, h.requestPasswordReset)
 	h.route(mux, "POST /auth/reset-password", "public", "auth", "Set a new password using a reset token", tokenLimit, h.resetPassword)
+	h.route(mux, "POST /auth/password/strength", "public", "auth", "Score a candidate password for the strength meter", passwordCheckLimit, h.passwordStrength)
 
 	// Public content (read-only, published only)
 	h.route(mux, "GET /collections", "public", "content", "Published collections", nil, h.listCollections)
@@ -138,7 +140,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /me/interests", "user", "profile", "Interests, split into explicit and inferred", authed, h.getInterests)
 	h.route(mux, "PUT /me/interests", "user", "profile", "Replace explicitly chosen interests", authed, h.putInterests)
 	h.route(mux, "POST /auth/change-password", "user", "auth", "Change password and revoke other sessions", authed, h.changePassword)
-	h.route(mux, "POST /auth/refresh", "user", "auth", "Rotate the session and issue a new access token", authed, h.refreshToken)
+	h.route(mux, "POST /auth/refresh", "user", "auth", "Rotate the session and issue a new access token", h.refreshAuthed(authed), h.refreshToken)
 	h.route(mux, "POST /auth/logout", "user", "auth", "End this session", authed, h.logout)
 	// Social sign-in (PRD S36, S37). Throttled like password login: an identity
 	// token is a credential and the endpoint is equally attackable.
@@ -508,6 +510,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "POST /v1/auth/resend-verification", "public", "auth", "Resend the verification email", emailLimit, h.resendVerification)
 	h.route(mux, "POST /v1/auth/request-password-reset", "public", "auth", "Request a password reset link", emailLimit, h.requestPasswordReset)
 	h.route(mux, "POST /v1/auth/reset-password", "public", "auth", "Set a new password using a reset token", tokenLimit, h.resetPassword)
+	h.route(mux, "POST /v1/auth/password/strength", "public", "auth", "Score a candidate password for the strength meter", passwordCheckLimit, h.passwordStrength)
 	h.route(mux, "POST /v1/auth/social/{provider}", "public", "auth", "Exchange a provider identity token for a session", loginLimit, h.socialSignIn)
 	// Public content (v1) — 39 categories, backend-controlled taxonomy
 	h.route(mux, "GET /v1/collections", "public", "content", "Published collections", nil, h.listCollections)
@@ -558,7 +561,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /v1/me/interests", "user", "profile", "Interests, split into explicit and inferred", authed, h.getInterests)
 	h.route(mux, "PUT /v1/me/interests", "user", "profile", "Replace explicitly chosen interests", authed, h.putInterests)
 	h.route(mux, "POST /v1/auth/change-password", "user", "auth", "Change password and revoke other sessions", authed, h.changePassword)
-	h.route(mux, "POST /v1/auth/refresh", "user", "auth", "Rotate the session and issue a new access token", authed, h.refreshToken)
+	h.route(mux, "POST /v1/auth/refresh", "user", "auth", "Rotate the session and issue a new access token", h.refreshAuthed(authed), h.refreshToken)
 	h.route(mux, "POST /v1/auth/logout", "user", "auth", "End this session", authed, h.logout)
 	h.route(mux, "GET /v1/auth/identities", "user", "auth", "List linked sign-in providers", authed, h.listIdentities)
 	h.route(mux, "POST /v1/auth/identities/{provider}", "user", "auth", "Link a provider to this account", authed, h.linkIdentity)

@@ -1,9 +1,8 @@
 package auth
 
 import (
-	"fmt"
+	"errors"
 	"strings"
-	"unicode/utf8"
 )
 
 // Password policy, per NIST SP 800-63B.
@@ -34,40 +33,79 @@ const (
 	MaxPasswordLength = 256
 )
 
-// commonPasswords is a small, embedded blocklist of the values that dominate
-// every published breach corpus. It is not a substitute for checking against a
-// full corpus such as Have I Been Pwned's, which is G-33; it is the floor that
-// removes the most common case with no network dependency and no external
-// service to fail.
-var commonPasswords = map[string]bool{
-	"password": true, "password1": true, "password123": true, "passw0rd": true,
-	"12345678": true, "123456789": true, "1234567890": true, "12345678910": true,
-	"qwerty123": true, "qwertyuiop": true, "abc12345": true, "abcdefg1": true,
-	"iloveyou": true, "letmein1": true, "welcome1": true, "admin123": true,
-	"football": true, "baseball": true, "trustno1": true, "whatever": true,
-	"changeme": true, "pass1234": true, "test1234": true, "hello123": true,
+// commonPasswords is the embedded floor of the common-password check: values
+// that dominate every published breach corpus, plus the words a faith app's
+// members reach for first. It works with no database. The fuller list lives
+// in the password_blocklist table (migration 0044), which an operator can
+// extend without a release. Neither replaces a full breach corpus such as Have
+// I Been Pwned's; that choice is G-33. Entries are lowercase, and a password
+// is matched with its trailing digits and symbols removed and letter swaps
+// undone (see PasswordCandidates), so short words here also catch
+// "monkey2026!" and "P@ssw0rd".
+var commonPasswords = func() map[string]bool {
+	m := make(map[string]bool, len(CommonPasswordList))
+	for _, v := range CommonPasswordList {
+		m[v] = true
+	}
+	return m
+}()
+
+// CommonPasswordList is exported so the migration test can confirm the
+// database list contains every embedded entry.
+var CommonPasswordList = strings.Fields(`
+password password1 password12 password123 passw0rd p@ssword p@ssw0rd pass pass1234 passpass
+123456 1234567 12345678 123456789 1234567890 12345678910 0123456789 987654321 87654321 11111111
+00000000 22222222 55555555 66666666 88888888 99999999 12121212 11223344 12341234 123123123
+qwerty qwerty1 qwerty12 qwerty123 qwertyui qwertyuiop asdfgh asdfghjk asdfghjkl zxcvbnm
+1q2w3e4r 1qaz2wsx qazwsx qwer1234 abc123 abc12345 abcd1234 abcdefg abcdefgh abcdefg1
+iloveyou iloveyou1 letmein letmein1 welcome welcome1 admin admin123 administrator root
+football baseball basketball soccer trustno1 whatever changeme test1234 hello123 hello
+monkey dragon master shadow sunshine princess superman batman michael jordan charlie
+freedom computer internet secret secret123 starwars pokemon loveme lovely love
+flower summer winter spring autumn mustang killer access default guest login
+jesus jesus1 jesuschrist jesusislord jesuslovesme jesussaves lovejesus ilovejesus
+christ christian blessed blessing blessings faith faithful grace hope amen hallelujah
+alleluia halleluyah praise praisegod praisethelord godisgood godislove godisable
+godfirst godbless godblessme godsfavour godsgrace godsplan glory heaven holy holyspirit
+emmanuel immanuel jehovah yahweh messiah saviour savior redeemer lord thelord lordjesus
+bible church pastor prayer psalm23 psalms john316 gospel worship angel angels
+confess confession iconfess iconfess1 iconfessapp
+nigeria nigeria1 naija lagos abuja ibadan enugu kano africa
+`)
+
+// ErrPasswordRejected carries the Strength that explains a refusal.
+type ErrPasswordRejected struct{ Strength Strength }
+
+func (e *ErrPasswordRejected) Error() string {
+	if len(e.Strength.Reasons) > 0 {
+		return e.Strength.Reasons[0]
+	}
+	return "password is not acceptable"
 }
 
-// ValidatePassword reports whether a password may be set.
-//
-// It is deliberately the single place this decision is made. The check used to
-// live inline at the registration and reset handlers, which meant a third entry
-// point could be added without it and nothing would notice.
+// ValidatePassword reports whether a password may be set, using the embedded
+// list only. It is the check for paths with no request context (seeding).
+// HTTP handlers go through Handler.checkPassword, which adds the stored
+// blocklist and the person's own name and email.
 func ValidatePassword(password string) error {
-	n := utf8.RuneCountInString(password)
-	if n < MinPasswordLength {
-		return fmt.Errorf("password must be at least %d characters", MinPasswordLength)
+	return ValidatePasswordFor(password, PasswordHints{}, false)
+}
+
+// ValidatePasswordFor is ValidatePassword with personal hints and the result
+// of the database blocklist lookup.
+func ValidatePasswordFor(password string, hints PasswordHints, blocked bool) error {
+	s := ScorePassword(password, hints, blocked)
+	if s.Acceptable {
+		return nil
 	}
-	if len(password) > MaxPasswordLength {
-		return fmt.Errorf("password must be at most %d bytes", MaxPasswordLength)
+	return &ErrPasswordRejected{Strength: s}
+}
+
+// RejectedStrength unwraps the Strength from a ValidatePassword error.
+func RejectedStrength(err error) (Strength, bool) {
+	var e *ErrPasswordRejected
+	if errors.As(err, &e) {
+		return e.Strength, true
 	}
-	if len(strings.TrimSpace(password)) == 0 {
-		return fmt.Errorf("password cannot be only whitespace")
-	}
-	if commonPasswords[strings.ToLower(password)] {
-		// Named specifically: "too common" tells the user what to do about it,
-		// where "invalid password" invites them to try "Password1".
-		return fmt.Errorf("that password appears in known breach lists; choose something less common")
-	}
-	return nil
+	return Strength{}, false
 }

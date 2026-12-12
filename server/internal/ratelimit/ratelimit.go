@@ -54,6 +54,10 @@ var (
 	PublicForm = Rule{Burst: 5, Window: 15 * time.Minute}
 	// BibleSearch allows interactive reading while bounding automated corpus scraping.
 	BibleSearch = Rule{Burst: 60, Window: time.Minute}
+	// PasswordCheck bounds the strength meter. A person typing triggers a
+	// check every few keystrokes; a script testing the blocklist triggers
+	// thousands.
+	PasswordCheck = Rule{Burst: 60, Window: time.Minute}
 	// ReportSubmission bounds how fast one account can create moderator work.
 	// Humans report occasionally; scripts report continuously.
 	ReportSubmission = Rule{Burst: 8, Window: 10 * time.Minute}

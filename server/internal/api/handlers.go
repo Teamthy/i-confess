@@ -237,6 +237,30 @@ func (h *Handler) SetPlaybackResolver(r *audio.PlaybackResolver) { h.playbackRes
 type Config struct {
 	JWTSecret string
 	TokenTTL  string
+	// SessionTTL and RememberTTL are the sign-in lifetimes without and with
+	// "Remember me" (env SESSION_TTL, REMEMBER_TTL). Empty means the default.
+	SessionTTL  string
+	RememberTTL string
+}
+
+// Sign-in lifetimes used when SESSION_TTL or REMEMBER_TTL is empty or cannot
+// be parsed. config.Validate refuses to boot production with a bad value.
+const (
+	defaultSessionTTL  = 12 * time.Hour
+	defaultRememberTTL = 30 * 24 * time.Hour
+)
+
+// SessionLifetime is how long a new sign-in lasts: RememberTTL when the person
+// ticked "Remember me", SessionTTL otherwise.
+func (c Config) SessionLifetime(remember bool) time.Duration {
+	v, def := c.SessionTTL, defaultSessionTTL
+	if remember {
+		v, def = c.RememberTTL, defaultRememberTTL
+	}
+	if d, err := time.ParseDuration(v); err == nil && d > 0 {
+		return d
+	}
+	return def
 }
 
 func NewHandler(cfg Config, db *db.DB) *Handler {

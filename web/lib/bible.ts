@@ -26,6 +26,7 @@
 import { useSyncExternalStore } from "react";
 import { CONFESSIONS, type Confession } from "./data";
 import { BOOKS, CANON, bookByID, resolveBook, type Canon } from "./canon";
+import { storedToken } from "./session-token";
 
 /* The canon lives in ./canon so server components (page metadata, canonical
    URLs) resolve references through the same code the reader does. It is
@@ -187,7 +188,7 @@ const RETRY_DELAYS_MS = [250, 750];
 function authHeader(): Record<string, string> {
   if (typeof window === "undefined") return {};
   try {
-    const token = window.localStorage.getItem("ic_token");
+    const token = storedToken();
     return token ? { authorization: `Bearer ${token}` } : {};
   } catch {
     return {};
@@ -464,7 +465,7 @@ function mirror(path: string, method: string, body?: unknown) {
   if (typeof window === "undefined") return;
   let token = "";
   try {
-    token = window.localStorage.getItem("ic_token") || "";
+    token = storedToken() || "";
   } catch {
     return;
   }

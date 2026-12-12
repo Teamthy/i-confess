@@ -12,6 +12,7 @@ import { useToast } from "@/lib/ui";
 import { CATEGORIES } from "@/lib/data";
 import { ALL_DAYS, deviceTimezone } from "@/lib/schedules";
 import { safeNext } from "@/lib/safe-next";
+import { usePasswordStrength, type StrengthHints } from "@/lib/password-strength";
 
 /** Local and preview builds say what is missing; production stays plain. */
 const DEV_HINTS = process.env.NODE_ENV !== "production";
@@ -51,29 +52,24 @@ function Field({ label, icon, hint, error, aside, id, children, ...input }: Fiel
   );
 }
 
-/** 0 to 4, from length and character variety. A nudge, not a policy: the
- * server's own rules decide what is accepted. */
-function strength(pw: string): number {
-  if (!pw) return 0;
-  let s = 0;
-  if (pw.length >= 8) s++;
-  if (pw.length >= 12) s++;
-  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
-  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
-  return Math.max(1, s);
-}
-const STRENGTH_LABEL = ["", "Weak", "Fair", "Good", "Strong"];
-
-type PasswordFieldProps = Omit<FieldProps, "type" | "icon"> & { meter?: boolean };
+type PasswordFieldProps = Omit<FieldProps, "type" | "icon"> & {
+  meter?: boolean;
+  /** The account's email and name, so the meter refuses passwords built from
+   * them exactly as the server will. */
+  hints?: StrengthHints;
+};
 
 /** Passwords stay hidden by default, with a keyboard-accessible reveal
- * control, a Caps Lock warning, and an optional strength meter. */
-function PasswordField({ label, meter, onChange, onKeyUp, hint, ...rest }: PasswordFieldProps) {
+ * control, a Caps Lock warning, and an optional strength meter. The meter
+ * shows the API's verdict (lib/password-strength.ts); while it is refused,
+ * the server's first reason replaces the hint. */
+function PasswordField({ label, meter, hints, onChange, onKeyUp, hint, ...rest }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
   const [caps, setCaps] = useState(false);
   const [value, setValue] = useState("");
-  const score = meter ? strength(value) : 0;
-  const note = caps ? "Caps Lock is on." : hint;
+  const verdict = usePasswordStrength(value, hints, !!meter);
+  const reason = meter && value && verdict && !verdict.acceptable ? verdict.reasons[0] : undefined;
+  const note = caps ? "Caps Lock is on." : reason || hint;
   return (
     <Field
       {...rest}
@@ -93,10 +89,10 @@ function PasswordField({ label, meter, onChange, onKeyUp, hint, ...rest }: Passw
       >
         <Icon n={visible ? "eyeOff" : "eye"} s={17} />
       </button>
-      {meter && value && (
-        <div className="ax-meter" data-score={score} aria-live="polite">
+      {meter && value && verdict && (
+        <div className="ax-meter" data-score={Math.max(1, verdict.score)} data-acceptable={verdict.acceptable} aria-live="polite">
           <span className="ax-meter-bars" aria-hidden="true"><i /><i /><i /><i /></span>
-          <span className="ax-meter-label">{STRENGTH_LABEL[score]}</span>
+          <span className="ax-meter-label">{verdict.label}</span>
         </div>
       )}
     </Field>
@@ -192,6 +188,9 @@ function Login() {
   const [problem, setProblem] = useState<Problem>(null);
   const [errors, setErrors] = useState<{ email?: string; pw?: string }>({});
   const [last, setLast] = useState<{ email: string; password: string } | null>(null);
+  // "Remember me": kept signed in on this browser for 30 days unused, instead
+  // of until the browser closes (at most 12 hours). The API enforces both.
+  const [remember, setRemember] = useState(false);
   // Second step of sign-in: the password was right and the account has 2FA.
   // The credentials are held in memory only for the code request.
   const [mfaStep, setMfaStep] = useState<{ email: string; password: string; note: string } | null>(null);
@@ -207,7 +206,7 @@ function Login() {
    */
   const signIn = async (email: string, password: string, code?: string) => {
     setBusy(true); setProblem(null); setLast({ email, password });
-    const result = await auth.login(email, password, code);
+    const result = await auth.login(email, password, code, remember);
     setBusy(false);
     if (result.ok) {
       setMfaStep(null);
@@ -281,6 +280,7 @@ function Login() {
         <PasswordField label="Password" name="pw" autoComplete="current-password" placeholder="Your password"
           error={errors.pw} onInput={() => errors.pw && setErrors((x) => ({ ...x, pw: undefined }))}
           aside={<Link className="ax-link ax-small" href="/forgot-password">Forgot password?</Link>} />
+        <label className="ax-check"><input type="checkbox" name="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> <span>Remember me on this device</span></label>
         <Submit busy={busy} busyLabel="Logging in…">Log in</Submit>
       </form>
       <p className="ax-switch">New to I CONFESS? <Link className="ax-link" href={"/register" + search}>Create an account</Link></p>
@@ -445,7 +445,7 @@ function Onboarding() {
       setErrorText(p.body); setModal("error"); return;
     }
     if (!r.token || !r.user) { setStep(1); return; }
-    auth.setToken(r.token, r.user);
+    auth.setToken(r.token, r.user, r.remember ?? true);
     track("account_created");
     setStep(2);
   };
@@ -521,11 +521,11 @@ function Onboarding() {
             <ProblemBanner problem={problem} />
             <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" icon="user" placeholder="What should we call you?" />
             <Field label="Email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" inputMode="email" icon="mail" placeholder="you@example.com" />
-            <PasswordField label="Password" name="password" required minLength={8} meter autoComplete="new-password" placeholder="At least 8 characters" hint="At least 8 characters. Avoid common passwords." />
+            <PasswordField label="Password" name="password" required minLength={8} meter hints={{ email, name }} autoComplete="new-password" placeholder="At least 8 characters" hint="At least 8 characters. Avoid common passwords." />
             <label className="ax-check"><input type="checkbox" required /> <span>I consent to product analytics and understand my private content is never reviewed unless I submit it. <button type="button" className="ax-link" onClick={() => setModal("consent")}>What this means</button></span></label>
             <Submit busy={busy} busyLabel="Creating account…">Create account</Submit>
           </form>
-          <p className="ax-switch">Already have an account? <Link className="ax-link" href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link></p>
+          <p className="ax-switch">Already have an account? <Link className="ax-link" href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link> · <Link className="ax-link" href="/forgot-password">Forgot password?</Link></p>
         </>
       )}
       {step === 1 && (

@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { defaultSettings, hydrateSettings, type AppSettings } from "./preferences";
 import { migrateLocalSchedules, type ScheduleRecord } from "./schedules";
+import { storedToken } from "./session-token";
 
 export type AppState = {
   user: null | { name: string; email: string; plan: string; interests: string[] };
@@ -89,7 +90,7 @@ export function track(name: string, props?: Record<string, unknown>) {
     localStorage.setItem("iconfess:events", JSON.stringify(evs.slice(-400)));
   } catch { }
   try {
-    const token = localStorage.getItem("ic_token");
+    const token = storedToken();
     if (token) {
       void import("./analytics").then((m) => m.track(token, name as never, props));
     }

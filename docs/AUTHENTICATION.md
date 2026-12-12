@@ -228,6 +228,42 @@ Future versions will support:
 
 ---
 
+## Remember me and password strength (Dec 2026)
+
+**Session length.** `POST /auth/login` (and register, social sign-in) take
+`"remember": true|false`. The session row (`refresh_tokens.remember`,
+migration 0044) records the choice and its `expires_at` is the session's end:
+
+- Not remembered: `SESSION_TTL` (12h) from sign-in. `POST /auth/refresh`
+  rotates the session but keeps that end, so it cannot be stretched.
+- Remembered: `REMEMBER_TTL` (30 days). Each refresh slides the end forward,
+  so the session ends after 30 days unused.
+- No field sent: remembered. This keeps the mobile app signed in as before.
+
+The access token never outlives its session (`min(TOKEN_TTL, session end)`).
+Sign-in and refresh return `remember` and `session_expires_at`. A remembered
+session may be refreshed with an expired access token, as long as the session
+row is live (not revoked, replaced or past its end). A session-only one may
+not. The web keeps a remembered token in localStorage and a session-only
+token in sessionStorage (`web/lib/session-token.ts`). It refreshes five
+minutes before the token expires.
+
+**Password strength.** `auth.ScorePassword`
+(`server/internal/auth/password_strength.go`) gives a 0–4 score, a label,
+`acceptable`, `reasons` and `suggestions`. `Handler.checkPassword` adds two
+checks:
+
+- the `password_blocklist` table (317 common or breached passwords, editable
+  without a release; an embedded copy covers a database outage);
+- the account's own name and email.
+
+Register, reset and change-password all call it. A refusal is a 400
+`AUTH_VALIDATION_FAILED` with the verdict under `strength`.
+`POST /auth/password/strength` (public, 60 per minute per IP) feeds the web
+meter, so the meter shows the server's verdict, never a browser guess. No
+composition rules, per NIST 800-63B. Loading a full breach corpus (HIBP) is
+still owner decision G-33.
+
 ## Admin Roles
 
 ### Role Hierarchy

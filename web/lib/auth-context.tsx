@@ -3,14 +3,18 @@
 /**
  * Client-side auth state for the whole site.
  *
- * The token lives in memory and is mirrored to localStorage so a refresh
- * survives; it is never placed in a URL and never read by a server component
+ * The token lives in memory and is mirrored to browser storage so a page
+ * reload survives: localStorage for a "Remember me" sign-in, sessionStorage
+ * otherwise (lib/session-token.ts). It is never placed in a URL and never read by a server component
  * (server pages pass only through /api with a bearer header or render their
  * signed-out state). Mounted in the root layout so /login and /register can
  * establish the session that every /app page then consumes.
  *
- * Expiry is reactive, not speculative: when the API answers 401, callers
- * render their re-sign-in state. There is no client-side "premium flag"
+ * The access token is refreshed shortly before it expires, and on load when a
+ * remembered sign-in comes back after its token has aged out. The server
+ * decides whether the session may continue: a session-only sign-in ends at
+ * its fixed time, a remembered one after 30 days unused. When the API answers
+ * 401, callers render their re-sign-in state. There is no client-side "premium flag"
  * anywhere in this provider, because the server decides entitlement and a
  * client copy of that decision could only ever be wrong or misleading.
  */
@@ -21,10 +25,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { authFetch, withAdminRole, type AuthUser } from "./auth-client";
+import { clearStoredSession, storeSession, storeUser, storedSession, storedToken, tokenExpiry } from "./session-token";
 
 export type { AuthUser };
 
@@ -46,9 +52,11 @@ type AuthState = {
   user: AuthUser | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string, code?: string) => Promise<LoginOutcome>;
+  login: (email: string, password: string, code?: string, remember?: boolean) => Promise<LoginOutcome>;
   logout: () => void;
-  setToken: (token: string, user: AuthUser) => void;
+  /** remember defaults to true: the server's default for a client that does
+   * not send the box (sign-up has no box). */
+  setToken: (token: string, user: AuthUser, remember?: boolean) => void;
 };
 
 const AuthCtx = createContext<AuthState>({
@@ -60,9 +68,6 @@ const AuthCtx = createContext<AuthState>({
   setToken: () => {},
 });
 
-const TOKEN_KEY = "ic_token";
-const USER_KEY = "ic_user";
-
 /**
  * A presence flag, not a credential: web/middleware.ts reads it to send a
  * signed-out visitor to /login before any member page renders. It holds no
@@ -70,11 +75,15 @@ const USER_KEY = "ic_user";
  * bearer token, and a stale flag is cleared on the first 401.
  */
 export const SESSION_COOKIE = "ic_signed_in";
-function setSessionCookie(on: boolean) {
+/** A remembered sign-in keeps the flag for 30 days (the server's
+ * REMEMBER_TTL); one that was not remembered gets a browser-session cookie,
+ * gone when the browser closes, like the token in sessionStorage. */
+function setSessionCookie(on: boolean, remember = true) {
   try {
     const secure = typeof location !== "undefined" && location.protocol === "https:" ? "; Secure" : "";
+    const life = remember ? `; Max-Age=${60 * 60 * 24 * 30}` : "";
     document.cookie = on
-      ? `${SESSION_COOKIE}=1; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax${secure}`
+      ? `${SESSION_COOKIE}=1; Path=/${life}; SameSite=Lax${secure}`
       : `${SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
   } catch {
     // no document (server render) or cookies blocked
@@ -85,27 +94,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setTokenState] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const rememberRef = useRef(true);
 
-  // Hydrate from localStorage on mount.
+  const clearSession = useCallback(() => {
+    setTokenState(null);
+    setUser(null);
+    setSessionCookie(false);
+    clearStoredSession();
+  }, []);
+
+  // Hydrate from browser storage on mount.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(TOKEN_KEY);
-      const storedUser = localStorage.getItem(USER_KEY);
-      if (stored && storedUser) {
-        setTokenState(stored);
-        setUser(JSON.parse(storedUser) as AuthUser);
-        setSessionCookie(true);
-      } else {
-        setSessionCookie(false);
-      }
-    } catch {
-      // corrupted storage — clear it
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(USER_KEY);
+    const stored = storedSession();
+    if (stored) {
+      rememberRef.current = stored.remember;
+      setTokenState(stored.token);
+      setUser(stored.user);
+      setSessionCookie(true, stored.remember);
+    } else {
+      clearStoredSession();
       setSessionCookie(false);
     }
     setLoading(false);
   }, []);
+
+  // Keep the access token fresh. A refresh is scheduled a few minutes before
+  // the token expires, or straight away when a remembered sign-in comes back
+  // with a token that has already aged out. Only a 401 ends the session; an
+  // unreachable API is retried a minute later.
+  useEffect(() => {
+    if (!token) return;
+    const exp = tokenExpiry(token);
+    if (exp === null) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = async () => {
+      let res: Response;
+      try {
+        res = await fetch("/api/auth/refresh", { method: "POST", cache: "no-store", headers: { accept: "application/json", authorization: `Bearer ${token}` } });
+      } catch {
+        if (!cancelled) timer = setTimeout(refresh, 60_000);
+        return;
+      }
+      if (cancelled) return;
+      if (res.status === 401) { clearSession(); return; }
+      const data = (await res.json().catch(() => null)) as { token?: string; remember?: boolean } | null;
+      if (!res.ok || !data?.token) { timer = setTimeout(refresh, 60_000); return; }
+      const remember = typeof data.remember === "boolean" ? data.remember : rememberRef.current;
+      rememberRef.current = remember;
+      setTokenState(data.token);
+      setUser((u) => {
+        if (u) storeSession(data.token as string, u, remember);
+        return u;
+      });
+      setSessionCookie(true, remember);
+    };
+    // Five minutes early, or at the halfway point for a token shorter than
+    // ten minutes. setTimeout cannot wait longer than about 24.8 days.
+    const left = exp - Date.now();
+    const delay = Math.min(Math.max(0, left > 10 * 60_000 ? left - 5 * 60_000 : left / 2), 2 ** 31 - 1);
+    timer = setTimeout(refresh, delay);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [token, clearSession]);
 
   // Re-read the account once a stored session is restored. The copy in
   // localStorage dates from sign-in, so a role granted or revoked since then
@@ -114,20 +167,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // API (the no-backend demo deployment) leaves it as it is.
   useEffect(() => {
     if (!token) return;
+    // An expired token is the refresh effect's to deal with; asking /me with
+    // it would sign a remembered visitor out before the refresh could run.
+    const exp = tokenExpiry(token);
+    if (exp !== null && exp <= Date.now()) return;
     let cancelled = false;
     fetch("/api/me", { cache: "no-store", headers: { accept: "application/json", authorization: `Bearer ${token}` } })
       .then(async (res) => {
         if (cancelled) return;
         if (res.status === 401) {
-          setTokenState(null);
-          setUser(null);
-          setSessionCookie(false);
-          try {
-            localStorage.removeItem(TOKEN_KEY);
-            localStorage.removeItem(USER_KEY);
-          } catch {
-            // ignore
-          }
+          clearSession();
           return;
         }
         if (!res.ok) return;
@@ -135,11 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (cancelled || !data?.user) return;
         setUser((prev) => {
           const next = withAdminRole({ ...(prev || {}), ...data.user } as AuthUser, data.admin_role);
-          try {
-            localStorage.setItem(USER_KEY, JSON.stringify(next));
-          } catch {
-            // ignore
-          }
+          storeUser(next);
           return next;
         });
       })
@@ -148,25 +193,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
     // Once per restored or new token, not on every user change.
-  }, [token]);
+  }, [token, clearSession]);
 
-  const setToken = useCallback((t: string, u: AuthUser) => {
+  const setToken = useCallback((t: string, u: AuthUser, remember = true) => {
+    rememberRef.current = remember;
     setTokenState(t);
     setUser(u);
-    setSessionCookie(true);
-    try {
-      localStorage.setItem(TOKEN_KEY, t);
-      localStorage.setItem(USER_KEY, JSON.stringify(u));
-    } catch {
-      // storage full or unavailable — session still works in memory
-    }
+    setSessionCookie(true, remember);
+    storeSession(t, u, remember);
   }, []);
 
   const logout = useCallback(() => {
     // Ask the server to revoke this session first, with the bearer token it
     // requires; clearing local state then stands even if that request fails.
     try {
-      const t = localStorage.getItem(TOKEN_KEY);
+      const t = storedToken();
       fetch(`/api/auth/logout`, {
         method: "POST",
         headers: t ? { authorization: `Bearer ${t}` } : {},
@@ -174,23 +215,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore — nothing local is left behind either way
     }
-    setTokenState(null);
-    setUser(null);
-    setSessionCookie(false);
-    try {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(USER_KEY);
-    } catch {
-      // ignore
-    }
-  }, []);
+    clearSession();
+  }, [clearSession]);
 
   const login = useCallback(
-    async (email: string, password: string, code?: string) => {
-      const res = await authFetch("/auth/login", { email, password, ...(code ? { code } : {}) });
+    async (email: string, password: string, code?: string, remember = false) => {
+      const res = await authFetch("/auth/login", { email, password, remember, ...(code ? { code } : {}) });
       if (res.code === "mfa_required") return { ok: false, status: res.status, mfaRequired: true, error: res.message };
       if (!res.ok) return { ok: false, status: res.status, code: res.code, error: res.message ?? "That didn't work." };
-      if (res.token && res.user) setToken(res.token, res.user);
+      if (res.token && res.user) setToken(res.token, res.user, res.remember ?? remember);
       return { ok: true, status: res.status, user: res.user, mfaEnrolmentRequired: res.mfaEnrolmentRequired };
     },
     [setToken],
