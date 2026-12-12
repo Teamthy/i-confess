@@ -80,6 +80,7 @@ The owner sent the official palette as two images: five primary swatches and fou
   and the mobile screens with real images (the test harness doesn't render assets).
 - **Header fix (PR 152):** on `/` the header always used white links and a white logo, so when the API was
   down and the page showed "Content is unavailable", the header disappeared on white. The header now switches to
-  light-on-dark only while an element with `data-dark-hero` (the home `.dhero`) is on the page. The hidden skip
+  light-on-dark only while an element with `data-dark-hero` (the home `.dhero`) is on the page (watched with a
+  MutationObserver, because the hero mounts after the catalogue loads). The hidden skip
   link's shadow no longer shows over the logo. I checked with the fixture API, which has no `/site/catalogue`, so
   it reproduces the unavailable state.
