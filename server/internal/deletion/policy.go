@@ -211,6 +211,16 @@ var Policies = []TablePolicy{
 	// numbers, the attribution does not.
 	{Table: "analytics_events", Action: Erase},
 
+	// Consistency engine (0042): the practice ledger, the running profile
+	// (streak, rank, alias) and the reward ledger. All personal: a streak and
+	// a leaderboard alias describe the person, and a gift reward names them.
+	// Nothing here is a financial record (premium-day rewards are written to
+	// subscriptions, which is retained on its own terms).
+	{Table: "consistency_rewards", Action: Erase},
+	{Table: "consistency_category_days", Action: Erase},
+	{Table: "consistency_days", Action: Erase},
+	{Table: "consistency_profiles", Action: Erase},
+
 	// ---- Retained. Each states the obligation it satisfies.
 	{Table: "subscriptions", Action: Retain,
 		Reason: "financial record required for tax and accounting obligations; " +

@@ -133,6 +133,15 @@ func (h *Handler) recordPlayback(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "failed to record playback")
 		return
 	}
+	// Consistency: a direct confession listen counts as practice. Listens
+	// inside a session are credited when the session completes instead, so
+	// they are not counted twice. The confession must exist (a listen to
+	// nothing is not practice) and the duration is capped by the rules.
+	if req.SessionID == "" && req.ConfessionID != "" && !req.Skipped && req.DurationSeconds > 0 {
+		if cats, err := h.consist.ConfessionCategories(r.Context(), req.ConfessionID); err == nil && len(cats) > 0 {
+			h.creditConsistency(r.Context(), rec.UserID, req.DurationSeconds, cats)
+		}
+	}
 	httpx.WriteJSON(w, http.StatusCreated, rec)
 }
 

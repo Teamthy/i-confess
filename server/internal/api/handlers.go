@@ -60,6 +60,9 @@ type Handler struct {
 	search    *search.SearchStore
 	templates *store.TemplateStore
 	plans     *store.PlanStore
+	// consist is the consistency engine: practice ledger, streaks, ranks,
+	// rewards and leaderboards (internal/consistency for the rules).
+	consist *store.ConsistencyStore
 	// queue holds background work. It is the interface rather than the
 	// in-memory type so the server can run the durable PostgreSQL queue.
 	queue jobs.Queue
@@ -257,6 +260,7 @@ func NewHandler(cfg Config, db *db.DB) *Handler {
 		search:       search.NewSearchStore(db),
 		templates:    store.NewTemplateStore(db),
 		plans:        store.NewPlanStore(db),
+		consist:      store.NewConsistencyStore(db),
 		queue:        jobs.NewMemoryQueue(),
 		vrights:      store.NewVoiceRightsStore(db),
 		vplat:        store.NewVoicePlatformStore(db),

@@ -7,6 +7,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
 import 'activity_providers.dart';
+import 'consistency_screen.dart';
 import '../settings/settings_screen.dart' show EnableDeviceRemindersTile;
 
 /// Activity screen: history, streak, schedules.
@@ -20,6 +21,7 @@ class ActivityScreen extends ConsumerWidget {
     final sessionsAsync = ref.watch(activitySessionsProvider);
     final schedulesAsync = ref.watch(activitySchedulesProvider);
     final streak = ref.watch(streakProvider);
+    final consistencyAsync = ref.watch(consistencyProvider);
     final surfaces = AppSurfaces.of(context);
 
     return AppScaffold(
@@ -30,37 +32,11 @@ class ActivityScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Streak card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(IConfess.space5),
-              decoration: BoxDecoration(
-                color: IConfess.colorBrand50,
-                borderRadius: BorderRadius.circular(IConfess.radiusLg),
-                border: Border.all(color: IConfess.colorBrand200),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(IConfess.space3),
-                    decoration: BoxDecoration(
-                      color: IConfess.colorBrand500,
-                      borderRadius: BorderRadius.circular(IConfess.radiusFull),
-                    ),
-                    child: const Icon(Icons.local_fire_department_rounded, color: IConfess.colorNeutral0),
-                  ),
-                  const SizedBox(width: IConfess.space4),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('$streak day streak',
-                          style: IConfess.subheading.copyWith(color: surfaces.textPrimary)),
-                      Text('Keep speaking life daily',
-                          style: IConfess.bodySm.copyWith(color: surfaces.textSecondary)),
-                    ],
-                  ),
-                ],
-              ),
+            // Streak and rank, from the server's consistency engine. Falls
+            // back to the locally derived streak while it loads or offline.
+            consistencyAsync.maybeWhen(
+              data: (me) => ConsistencyHeroCard(me: me, onTap: () => context.push(AppRoutes.consistency)),
+              orElse: () => _LocalStreakCard(streak: streak, surfaces: surfaces),
             ),
             const SizedBox(height: IConfess.space5),
             const TabBar(
@@ -80,6 +56,49 @@ class ActivityScreen extends ConsumerWidget {
                   _SchedulesTab(schedulesAsync: schedulesAsync),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LocalStreakCard extends StatelessWidget {
+  const _LocalStreakCard({required this.streak, required this.surfaces});
+  final int streak;
+  final AppSurfaces surfaces;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(IConfess.radiusLg),
+      onTap: () => context.push(AppRoutes.consistency),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(IConfess.space5),
+        decoration: BoxDecoration(
+          color: IConfess.colorBrand50,
+          borderRadius: BorderRadius.circular(IConfess.radiusLg),
+          border: Border.all(color: IConfess.colorBrand200),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(IConfess.space3),
+              decoration: BoxDecoration(
+                color: IConfess.colorBrand500,
+                borderRadius: BorderRadius.circular(IConfess.radiusFull),
+              ),
+              child: const Icon(Icons.local_fire_department_rounded, color: IConfess.colorNeutral0),
+            ),
+            const SizedBox(width: IConfess.space4),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$streak day streak', style: IConfess.subheading.copyWith(color: surfaces.textPrimary)),
+                Text('Keep speaking life daily', style: IConfess.bodySm.copyWith(color: surfaces.textSecondary)),
+              ],
             ),
           ],
         ),

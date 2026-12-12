@@ -121,9 +121,11 @@ func TestPostgresSchemaLoads(t *testing.T) {
 	// real PostgreSQL on 2026-12-10: the 129/165 that briefly replaced this
 	// was counted by hand and never run. 127 after 0040 (voice_profiles,
 	// voice_feeder_runs, voice_feeder_events: the minister voice feeder engine);
-	// 128 after 0041 (billing_checkouts).
-	if tables != 128 {
-		t.Errorf("expected 128 tables, got %d", tables)
+	// 128 after 0041 (billing_checkouts); 134 after 0042 (consistency_settings,
+	// consistency_tiers, consistency_profiles, consistency_days,
+	// consistency_category_days, consistency_rewards).
+	if tables != 134 {
+		t.Errorf("expected 134 tables, got %d", tables)
 	}
 
 	var fks int
@@ -134,9 +136,10 @@ func TestPostgresSchemaLoads(t *testing.T) {
 	}
 	// 164 after 0040: voice_profiles.voice_id, voice_feeder_runs.voice_id and
 	// .profile_id, voice_feeder_events.run_id. 165 after 0041:
-	// billing_checkouts.user_id.
-	if fks != 165 {
-		t.Errorf("expected 165 foreign keys, got %d", fks)
+	// billing_checkouts.user_id. 169 after 0042: user_id on consistency_profiles,
+	// consistency_days, consistency_category_days and consistency_rewards.
+	if fks != 169 {
+		t.Errorf("expected 169 foreign keys, got %d", fks)
 	}
 
 	var flags int
