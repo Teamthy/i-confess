@@ -33,7 +33,10 @@ login response carried no role, `signIn` always sent people to `?next=` or
   removed: subscriptions documented support_admin but also admitted
   analytics_admin; moderation appeals and confession QA admitted more roles
   than declared; legacy role `admin` was admitted on content/moderation/user
-  routes (no account holds it on Supabase).
+  routes (no account holds it on Supabase). After merging main, the new
+  consistency-engine admin routes (PR #141) had the same drift (declared
+  support_admin, wrapper also admitted analytics/content admin); their levels
+  now name all three readers, matching the console nav.
 - Role fixes (server levels + `web/lib/admin-nav.ts`): Bible editorial routes
   (plans, verse of the day, cross-references, audio, rights, catalog sync)
   were super-admin only although the console shows Bible to bible_admin; now
