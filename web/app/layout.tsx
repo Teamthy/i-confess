@@ -9,6 +9,8 @@ import { ScheduleProvider } from "@/lib/schedule-context";
 import { AccountSync } from "@/lib/account-sync";
 import { ScheduleReminders } from "@/components/schedules";
 import { CardShapeDefs } from "@/components/ui";
+import { CatalogueProvider } from "@/lib/catalogue-context";
+import { loadSiteCatalogue } from "@/lib/catalogue-server";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://iconfess.app"),
@@ -20,7 +22,15 @@ export const metadata: Metadata = {
 // which the dock, app bar and mini player pad against.
 export const viewport = { themeColor: "#051650", width: "device-width", initialScale: 1, viewportFit: "cover" as const };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Every page reads its content from the API at request time (cached for a
+// minute in the fetch cache), so a page never ships content baked in at build
+// time and an outage shows as one, not as yesterday's library.
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The site catalogue (GET /site/catalogue) is every piece of content the
+  // site shows. Null when the API is unreachable: pages then say so.
+  const catalogue = await loadSiteCatalogue();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -40,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             signed-out, the app hydrates from it, and the admin console needs
             it. Local UI state (player, toasts, preferences) stays in
             UiProvider. */}
+        <CatalogueProvider catalogue={catalogue}>
         <AuthProvider>
           {/* One persistent queue for device speech, published session and
               Bible audio, with shared sound controls and Media Session. */}
@@ -47,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <UiProvider><ScheduleProvider><AccountSync />{children}<ScheduleReminders /></ScheduleProvider></UiProvider>
           </PlayerProvider>
         </AuthProvider>
+        </CatalogueProvider>
       </body>
     </html>
   );

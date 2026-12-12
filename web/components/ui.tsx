@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { MARK_ASPECT, MARK_PATH, MARK_VIEWBOX } from "@/lib/brand-mark";
+import { CAT_ICONS } from "@/lib/category-icons";
 import { SHAPE_KEYS, shapeClipPaths } from "@/lib/card-shapes";
 import { type Session, type Article } from "@/lib/data";
 
@@ -167,5 +168,15 @@ export function IconTile({ href, icon, title, sub, meta }: { href: string; icon:
       </span>
       <span className="it-arrow" aria-hidden="true"><Icon n="arrow" s={14} /></span>
     </Link>
+  );
+}
+
+/** The category's own icon (Lucide, 24px stroke grid). Falls back to the book glyph. */
+export function CatIcon({ slug, s = 20 }: { slug: string; s?: number }) {
+  const inner = CAT_ICONS[slug];
+  if (!inner) return <Icon n="book" s={s} />;
+  return (
+    <svg className="cat-ic" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: inner }} />
   );
 }

@@ -50,13 +50,13 @@ export function PlayChip({ slug }: { slug: string }) {
   const audio = useAudio(); const member = useMemberAction(); const c = confBySlug(slug); if (!c) return null;
   return <button className="play-chip" aria-label={"Play " + c.title} onClick={member(() => audio.play([queueItem(c, "long")]))}><Icon n="play" s={13} /></button>;
 }
-export function PlaySessionBtn({ slug, big }: { slug: string; big?: boolean }) {
+export function PlaySessionBtn({ slug, big, compact, label = "Start session" }: { slug: string; big?: boolean; compact?: boolean; label?: string }) {
   const audio = useAudio(); const router = useRouter(); const member = useMemberAction();
   return (
-    <button className={"btn btn-light" + (big ? " btn-lg" : "")} onClick={member(() => {
+    <button className={compact ? "btn btn-sm btn-session" : "btn btn-light" + (big ? " btn-lg" : "")} aria-label={compact ? label : undefined} onClick={member(() => {
       const s = sessionBySlug(slug); if (!s) return;
       audio.play(buildQueue(s)); track("session_started", { slug }); router.push("/app/player");
-    })}><Icon n="play" s={14} /> Start Session</button>
+    })}><Icon n="play" s={14} /> {compact ? "Play" : label}</button>
   );
 }
 export function FavBtn({ slug, ghost }: { slug: string; ghost?: boolean }) {
@@ -89,6 +89,7 @@ export function ShareBtn({ slug }: { slug: string }) {
 export function VoicePreviewBtn({ light }: { light?: boolean }) {
   const audio = useAudio(); const toast = useToast();
   const sample = CONFESSIONS[0];
+  if (!sample) return null;
   return (
     <button className={"btn " + (light ? "btn-light" : "btn-primary")} onClick={() => {
       audio.play([{ slug: `voice-preview-${sample.slug}`, title: `Device speech sample · ${sample.title}`, category: sample.category, text: sample.medium, preview: true }]);

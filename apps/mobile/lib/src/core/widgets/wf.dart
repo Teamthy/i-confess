@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../brand/brand_mark.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
+import 'category_icon.dart';
 
 /// Layout pieces that follow the owner's reference wireframes: flat white
 /// pages, light tinted blocks, 12pt corners, two-column photo cards, and
@@ -238,10 +239,14 @@ class WfLine extends StatelessWidget {
 /// A tall photo tile with its label at the bottom left, as on the wireframe's
 /// category grid.
 class WfTile extends StatelessWidget {
-  const WfTile({required this.label, required this.onTap, this.photo, super.key});
+  const WfTile({required this.label, required this.onTap, this.photo, this.icon, super.key});
 
   final String label;
   final String? photo;
+
+  /// A category icon shown in a small white chip, top left. Defaults to the
+  /// category's own icon when [label] names one.
+  final IconData? icon;
   final VoidCallback onTap;
 
   @override
@@ -271,6 +276,19 @@ class WfTile extends StatelessWidget {
                   ),
                 ),
               ),
+            Positioned(
+              left: 10,
+              top: 10,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: IConfess.colorNeutral0.withValues(alpha: 0.94),
+                  borderRadius: BorderRadius.circular(IConfess.radiusSm),
+                ),
+                child: Icon(icon ?? categoryIcon(label), size: 18, color: IConfess.colorBrand800),
+              ),
+            ),
             Positioned(
               left: 12,
               right: 12,

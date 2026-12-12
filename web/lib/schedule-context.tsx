@@ -156,7 +156,7 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
     const selected = new Set((sc.category_ids || []).map((id) => catBySlug(id)?.name));
     const items = CONFESSIONS.filter((c) => selected.has(c.category));
     if (!items.length) return { ok: false, status: 422, code: "CONTENT_UNAVAILABLE", message: "Choose a category with reviewed confessions before starting this routine." };
-    player.playQueue(buildQueue({ slug: sc.id, title: sc.label, description: "Local device-speech routine", category: sc.category_ids?.[0] || "peace", minutes: sc.duration_seconds / 60, items }));
+    player.playQueue(buildQueue({ minutes: sc.duration_seconds / 60, items }));
     router.push("/app/player");
     return { ok: true, data: null };
   }, [player.playSession, player.playQueue, router]);

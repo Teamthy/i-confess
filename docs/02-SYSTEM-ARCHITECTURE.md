@@ -69,7 +69,7 @@ This is the substance of the phase. Every row was read from `main.go`; the
 |---|---|---|---|
 | **PostgreSQL** | **Hard** | `DATABASE_URL` | `log.Fatalf` at startup. Correct: there is no product without it. |
 | **Object storage** | Hard | `storage.New` | `log.Fatalf` at startup. |
-| **Redis** | **Optional** | `REDIS_ADDR` | Rate limiting degrades to per-instance. Logged, not fatal. |
+| **Redis** | **Optional** | `REDIS_ADDR` (or `REDIS_URL`) | Rate limiting degrades to per-instance. Logged, not fatal. |
 | **Voice provider** | **Optional** | `ELEVENLABS_API_KEY` | Synthesis endpoints return 503. Logged, not fatal. |
 | **Push (APNs)** | **Optional** | `APNS_KEY_PATH` + key ID + team ID | Falls back to `push.LogSender`. Logged, not fatal. |
 | **Push (FCM)** | **Optional** | `FCM_SERVICE_ACCOUNT_PATH` | Same fallback. |

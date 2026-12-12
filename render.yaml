@@ -50,11 +50,13 @@ services:
       # /verify-email and /reset-password pages. Must be https.
       - key: PUBLIC_BASE_URL
         sync: false
-      - key: REDIS_ADDR
+      # Render Key Value only exposes connectionString (redis://host:port);
+      # the server reads REDIS_URL when REDIS_ADDR is unset.
+      - key: REDIS_URL
         fromService:
           type: keyvalue
           name: iconfess-redis
-          property: hostport
+          property: connectionString
       - key: STORAGE_PROVIDER
         value: local
       - key: MEDIA_DIR

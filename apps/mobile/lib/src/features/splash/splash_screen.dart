@@ -57,6 +57,8 @@ class SplashScreen extends ConsumerWidget {
                     'I CONFESS',
                     style: IConfess.display.copyWith(
                       color: IConfess.colorNeutral0,
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w600,
                       letterSpacing: 1.6,
                     ),
                   ),

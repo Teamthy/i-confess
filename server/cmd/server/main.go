@@ -160,6 +160,14 @@ func main() {
 	if _, _, err := seed.EnsureContent(context.Background(), conn); err != nil {
 		log.Fatalf("content: failed to ensure the canonical library: %v", err)
 	}
+	// The website's editorial content (journal, FAQ, Explore rails, featured
+	// sessions, category taglines) is served by the API, never bundled in a
+	// client. Missing rows are installed; existing rows are left as edited.
+	if n, err := seed.EnsureSiteContent(context.Background(), conn); err != nil {
+		log.Fatalf("content: failed to ensure site content: %v", err)
+	} else if n > 0 {
+		log.Printf("content: installed %d site content rows", n)
+	}
 	if reviewed, err := seed.EnsureCanonicalTheology(context.Background(), conn); err != nil {
 		log.Fatalf("content: failed to record canonical theological review: %v", err)
 	} else if reviewed > 0 {

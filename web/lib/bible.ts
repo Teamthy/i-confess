@@ -39,7 +39,18 @@ export * from "./canon";
  *  once from the same corpus the rest of the site renders. */
 export type VerseConfession = { confession: Confession; reference: string; direct: boolean };
 
-const CONFESSION_INDEX: Map<string, VerseConfession[]> = (() => {
+// Built from the served library on first use, and rebuilt if the catalogue
+// is re-hydrated with a new library. Never at import: the library is empty
+// until the API's catalogue arrives.
+let indexFor: Confession[] | null = null;
+let indexCache = new Map<string, VerseConfession[]>();
+function confessionIndex(): Map<string, VerseConfession[]> {
+  if (indexFor === CONFESSIONS) return indexCache;
+  indexFor = CONFESSIONS;
+  indexCache = buildConfessionIndex();
+  return indexCache;
+}
+function buildConfessionIndex(): Map<string, VerseConfession[]> {
   const index = new Map<string, VerseConfession[]>();
   const add = (key: string, entry: VerseConfession) => {
     const list = index.get(key);
@@ -70,19 +81,19 @@ const CONFESSION_INDEX: Map<string, VerseConfession[]> = (() => {
     }
   }
   return index;
-})();
+}
 
 export const confessionsForVerse = (bookID: string, chapter: number, verse: number): VerseConfession[] =>
-  CONFESSION_INDEX.get(`${bookID}.${chapter}.${verse}`) || [];
+  confessionIndex().get(`${bookID}.${chapter}.${verse}`) || [];
 
 export const confessionsForChapter = (bookID: string, chapter: number): VerseConfession[] =>
-  CONFESSION_INDEX.get(`${bookID}.${chapter}`) || [];
+  confessionIndex().get(`${bookID}.${chapter}`) || [];
 
 /** Books the corpus cites at all — used to surface "passages I CONFESS stands
  *  on" without inventing a popularity metric the platform does not measure. */
 export const citedChapters: { bookID: string; chapter: number; count: number }[] = (() => {
   const counts = new Map<string, number>();
-  for (const [key, list] of CONFESSION_INDEX) {
+  for (const [key, list] of confessionIndex()) {
     const parts = key.split(".");
     if (parts.length !== 2) continue;
     counts.set(key, list.length);

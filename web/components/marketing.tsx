@@ -1,8 +1,8 @@
 import React from "react";
 import Link from "next/link";
-import { Icon, IconTile, SessionTile, ArticleCard, SectionHead, EmptyState, Logo, Mark } from "./ui";
+import { Icon, IconTile, SessionTile, ArticleCard, SectionHead, EmptyState, Logo, Mark, CatIcon } from "./ui";
 import { PlayChip, PlayBtn, PlaySessionBtn, FavBtn, ShareBtn, VoicePreviewBtn, ConfTile, ConfessionFilter, ConfDetailTabs, FaqList, NewsletterForm, ContactForm, RailScroll, SearchBtn, HeroCtas, AuthLink, ReviewLog, RadioBtn, SnippetBtn, Annotations, SnippetAuto } from "./islands";
-import { CATEGORIES, CONFESSIONS, ARTICLES, VOICES, PLANS, FAQS, catBySlug, confBySlug, artBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, motifStyle, CAT_IMAGES, confessionsFor } from "@/lib/data";
+import { CATEGORIES, CONFESSIONS, CURATIONS, ARTICLES, VOICES, PLANS, FAQS, catBySlug, confBySlug, artBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, motifStyle, CAT_IMAGES, confessionsFor } from "@/lib/data";
 import type { Category, Confession } from "@/lib/data";
 import { CANON } from "@/lib/canon";
 import { VoiceLibrary } from "@/components/voices";
@@ -19,7 +19,7 @@ export function Home() {
       {/* 01 DARK HERO */}
       <section className="dhero">
         <div className="dhero-bg" aria-hidden="true">
-          <video className="chrome" autoPlay muted loop playsInline src="/assets/hero-media.mp4" />
+          <img className="dh-photo" src="/assets/marketing/hero.jpg" alt="" fetchPriority="high" />
           <div className="veil" />
         </div>
         <span className="dh-kicker">Speak it. Believe it. Live it.</span>
@@ -106,10 +106,8 @@ export function Home() {
         <div className="band-card">
           <div className="bc-top"><span className="eyebrow">Why I CONFESS</span></div>
           <h3 style={{ fontSize: "clamp(24px,2.6vw,32px)" }}>Five minutes or fifteen.<br />Sized to your day.</h3>
-          <div className="bc-foot">
-            <p style={{ margin: 0 }}>Start from a category, a single confession or a ready-made session. No gimmicks, no streak guilt.</p>
-            <Link className="btn btn-primary" href="/explore">Explore the library</Link>
-          </div>
+          <p className="bc-text">Start from a category, a single confession or a ready-made session. No gimmicks, no streak guilt.</p>
+          <Link className="btn btn-primary" href="/explore">Explore the library <Icon n="arrow" s={14} /></Link>
         </div>
       </section>
 
@@ -126,15 +124,23 @@ export function Home() {
           </ul>
           <Link className="btn btn-primary" href="/voices">Explore the voice library</Link>
         </div>
-        <div className="voice-feature-grid hm-voice-cards">
-          <Link className="v-card highlight rv in" href="/voices/grace">
-            <div className="v-top"><img className="avatar" src="/assets/voice-grace.jpg" alt="Portrait of Grace, I CONFESS narration voice" /></div>
-            <div className="v-div"><div><h3>Grace</h3><span className="v-role">Warm · Calm · Licensed</span></div><span className="v-arrow"><Icon n="ne" s={15} /></span></div>
+        <div className="trust-cards">
+          <Link className="trust-card tc-voice" href="/voices/grace">
+            <img className="tc-photo" src="/assets/voice-grace.jpg" alt="Portrait of Grace, I CONFESS narration voice" loading="lazy" />
+            <div className="tc-body">
+              <span className="tc-badge"><Icon n="check" s={12} /> Licensed voice</span>
+              <h3>Grace</h3>
+              <p>Warm and calm. Recorded with her consent and licensed in writing.</p>
+              <span className="tc-link">Hear Grace <Icon n="arrow" s={14} /></span>
+            </div>
           </Link>
-          <Link className="v-card voice-policy-card rv in" href="/voices">
-            <div className="v-top"><span className="avatar-slot" style={{ width: 120, height: 120 }}><Icon n="shield" s={22} /></span></div>
-            <div className="v-div"><div><h3>Rights come first</h3><span className="v-role">Review before release</span></div><span className="v-arrow"><Icon n="ne" s={15} /></span></div>
-            <p className="v-desc">No placeholder listings. A voice appears only after its identity, sample and usage rights are cleared.</p>
+          <Link className="trust-card tc-policy" href="/voices">
+            <span className="tc-ic" aria-hidden="true"><Icon n="shield" s={22} /></span>
+            <div className="tc-body">
+              <h3>Rights come first</h3>
+              <p>No placeholder listings. A voice appears only after its identity, sample and usage rights are cleared.</p>
+              <span className="tc-link">How voices are cleared <Icon n="arrow" s={14} /></span>
+            </div>
           </Link>
         </div>
       </section>
@@ -231,9 +237,7 @@ export function Home() {
           <Link className="btn btn-primary" href="/journal" style={{ marginTop: 26 }}>Read the journal</Link>
         </div>
         <div className="journal-grid snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
-          <ArticleCard a={ARTICLES[0]} img="journal-1.jpg" />
-          <ArticleCard a={ARTICLES[1]} img="cat-peace.jpg" />
-          <ArticleCard a={ARTICLES[2]} img="cat-faith.jpg" />
+          {ARTICLES.slice(0, 3).map((a, i) => <ArticleCard key={a.slug} a={a} img={["journal-1.jpg", "cat-peace.jpg", "cat-faith.jpg"][i]} />)}
         </div>
       </div></section>
 
@@ -341,6 +345,7 @@ export function TCard({ c }: { c: Category }) {
     <Link href={"/categories/" + c.slug} className="tcard" aria-label={`${c.name} — ${n} confession${n === 1 ? "" : "s"}`}>
       <span className="t-art">
         {img ? <img src={`/assets/${img}`} alt="" loading="lazy" /> : <span className="t-motif" style={motifStyle(c.slug)} />}
+        <span className="t-cat-ic" aria-hidden="true"><CatIcon slug={c.slug} s={18} /></span>
       </span>
       <span className="t-foot">
         <span className="t-text">
@@ -370,8 +375,8 @@ function CtaBand({ title, cta = "Begin your practice", href = "/register" }: { t
 }
 
 const catBySlugCat = (name: string) => CATEGORIES.find((x) => x.name === name)?.slug || "";
-const HEAVY = ["overcoming-fear", "emotional-strength", "forgiveness", "hope", "rest"];
-function CareNote() {
+export const HEAVY = ["overcoming-fear", "emotional-strength", "forgiveness", "hope", "rest"];
+export function CareNote() {
   return (
     <div className="care-note rv in">
       <span className="b-ic"><Icon n="shield" s={16} /></span>
@@ -421,32 +426,70 @@ export function Categories() {
 export function CategoryDetail({ slug, library = CONFESSIONS }: { slug: string; library?: Confession[] }) {
   const cat = catBySlug(slug); if (!cat) return <NotFoundBody />;
   const confs = library.filter((c) => c.category === cat.name);
-  const s5 = sessionsFor(cat.slug)[0];
+  const sessions = sessionsFor(cat.slug);
+  const s5 = sessions[0];
   const related = CATEGORIES.filter((c) => c.slug !== cat.slug).slice(0, 4);
+  const verses = Array.from(new Map(confs.flatMap((c) => c.scriptures).map((v) => [`${v.book} ${v.chapter}:${v.verse}`, v])).values()).slice(0, 6);
   return (
-    <section className="container-wide" style={{ paddingTop: "calc(var(--header-h) + 40px)", paddingBottom: 96 }}>
-      <div className="cd-head rv in">
-        <div className="cd-copy">
-          <Link className="textlink" href="/categories"><Icon n="arrowL" s={12} /> All categories</Link>
-          <h1 className="h1">{cat.name}</h1>
-          <p className="lede">{cat.tagline} {cat.description}</p>
-          <div className="cd-actions">
-            <PlaySessionBtn slug={s5.slug} big />
-            <Link className="btn btn-ghost" href={`/app/session-builder?cat=${cat.slug}`}>Build a session</Link>
+    <section className="container-wide cat-page" style={{ paddingTop: "calc(var(--header-h) + 32px)", paddingBottom: 96 }}>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/categories">Categories</Link><Icon n="chevR" s={12} /><span aria-current="page">{cat.name}</span></nav>
+      <CategoryHero cat={cat} count={confs.length} actions={<>
+        <PlaySessionBtn slug={s5.slug} big />
+        <Link className="btn btn-ghost btn-lg" href={`/app/session-builder?cat=${cat.slug}`}>Build a session</Link>
+      </>} />
+      {HEAVY.includes(cat.slug) && <div style={{ marginTop: 24 }}><CareNote /></div>}
+      <div className="cat-body">
+        <div className="cat-main">
+          <div className="section-head"><h2 className="h3">Confessions in {cat.name}</h2><span className="sh-count">{confs.length}</span></div>
+          {confs.length ? <div className="cat-list">{confs.map((c) => (
+            <Link key={c.slug} className="cat-row" href={`/confessions/${c.slug}`}>
+              <span className="cr-ic" aria-hidden="true"><CatIcon slug={cat.slug} s={18} /></span>
+              <span className="cr-main"><b>{c.title}</b><span>{c.short}</span></span>
+              <span className="cr-meta">{c.scriptures[0] ? `${c.scriptures[0].book} ${c.scriptures[0].chapter}:${c.scriptures[0].verse}` : ""}</span>
+              <Icon n="chevR" s={16} />
+            </Link>))}</div>
+            : <EmptyState icon="book" title="Library in review" sub={`New ${cat.name} confessions are with the editorial team.`} />}
+        </div>
+        <aside className="cat-side">
+          <div className="side-card">
+            <h3>Guided sessions</h3>
+            <p>Built from this category, sized to the time you have.</p>
+            <ul className="sess-list">{sessions.map((s) => (
+              <li key={s.slug}><span className="sl-min"><b>{s.minutes}</b> min</span><span className="sl-t">{s.minutes === 5 ? "A quick reset" : s.minutes === 10 ? "Steady practice" : "Deep session"}</span><PlaySessionBtn slug={s.slug} compact label={`Play the ${s.minutes}-minute session`} /></li>))}</ul>
           </div>
-        </div>
-        <div className="cd-photo">
-          {CAT_IMAGES[cat.slug] ? <img src={`/assets/${CAT_IMAGES[cat.slug]}`} alt="" /> : <div className="motif" style={motifStyle(cat.slug)} aria-hidden="true" />}
-        </div>
+          {verses.length > 0 && <div className="side-card">
+            <h3>Scripture behind these words</h3>
+            <ul className="verse-list">{verses.map((v) => <li key={`${v.book}${v.chapter}${v.verse}`}><Icon n="book" s={14} /><span>{v.book} {v.chapter}:{v.verse}</span><em>{v.translation}</em></li>)}</ul>
+          </div>}
+        </aside>
       </div>
-      {HEAVY.includes(cat.slug) && <div className="container" style={{ marginTop: 24 }}><CareNote /></div>}
-      <div className="app-section" style={{ marginTop: 64 }}>
-        <div className="section-head"><h3 className="h3">Featured in {cat.name}</h3></div>
-        {confs.length ? <div className="grid4 snap">{confs.map((c) => <ConfTile key={c.slug} c={c} />)}</div> : <EmptyState icon="book" title="Library in review" sub={`New ${cat.name} confessions are with the editorial team.`} />}
-      </div>
-      <div className="app-section"><div className="section-head"><h3 className="h3">Related categories</h3></div>
+      <div className="app-section"><div className="section-head"><h2 className="h3">Related categories</h2><Link className="textlink" href="/categories">All categories <Icon n="arrow" s={12} /></Link></div>
         <div className="tgrid snap">{related.map((c) => <TCard key={c.slug} c={c} />)}</div></div>
     </section>
+  );
+}
+
+/** Shared category hero: photo panel with a dark scrim, category icon, name, tagline, facts and actions. */
+export function CategoryHero({ cat, count, actions }: { cat: Category; count: number; actions: React.ReactNode }) {
+  const img = CAT_IMAGES[cat.slug];
+  return (
+    <header className="cat-hero">
+      {img ? <img className="ch-img" src={`/assets/${img}`} alt="" /> : <span className="ch-img t-motif" style={motifStyle(cat.slug)} />}
+      <div className="ch-scrim" aria-hidden="true" />
+      <div className="ch-body">
+        <span className="ch-ic" aria-hidden="true"><CatIcon slug={cat.slug} s={22} /></span>
+        <p className="ch-kicker">Category</p>
+        <h1>{cat.name}</h1>
+        <p className="ch-lede">{cat.tagline}</p>
+        <p className="ch-desc">{cat.description}</p>
+        <dl className="ch-facts">
+          <div><dt>Confessions</dt><dd>{count}</dd></div>
+          <div><dt>Sessions</dt><dd>5–15 min</dd></div>
+          <div><dt>Reviewed</dt><dd>Every line</dd></div>
+        </dl>
+        <div className="ch-actions">{actions}</div>
+      </div>
+    </header>
   );
 }
 
@@ -489,7 +532,7 @@ export function ConfessionDetail({ slug, library = CONFESSIONS }: { slug: string
         </div>
       </section>
 
-      {HEAVY.includes(catBySlugCat(c.category)) && <div className="container"><CareNote /></div>}
+      {(CURATIONS["care-note"] || []).includes(catBySlugCat(c.category)) && <div className="container"><CareNote /></div>}
       <section className="section container" style={{ paddingTop: 0 }}>
         <ConfDetailTabs c={c} cat={cat} />
         <Annotations slug={c.slug} />
@@ -510,7 +553,7 @@ export function ConfessionDetail({ slug, library = CONFESSIONS }: { slug: string
               <span className="eyebrow on-dark">Category</span>
               <h3>{cat.name}</h3>
               <p>{cat.tagline}</p>
-              <div className="btns"><Link className="btn btn-light" href={`/categories/${cat.slug}`}>Open category</Link><PlaySessionBtn slug={sessionsFor(cat.slug)[0].slug} /></div>
+              <div className="btns"><Link className="btn btn-light" href={`/categories/${cat.slug}`}>Open category</Link>{sessionsFor(cat.slug)[0] && <PlaySessionBtn slug={sessionsFor(cat.slug)[0].slug} />}</div>
             </div>
           </div>
         </section>
@@ -619,11 +662,11 @@ export function Premium() {
         <span className="eyebrow" style={gold ? { color: "var(--tint2)" } : { color: "var(--blue2)" }}>{p.interval === "year" ? "Annual · Best value" : "Monthly"}</span>
       </div>
       <h3 className="h3" style={{ marginTop: 20 }}>{p.name}</h3>
-      <div style={{ marginTop: 8 }}><span className="price">{p.prices.USD}</span> <span className="per">/ {p.interval} · also {p.prices.NGN} NGN</span></div>
+      <div style={{ marginTop: 8 }}><span className="price">{p.prices.USD || p.prices.NGN || Object.values(p.prices)[0] || "Price not published"}</span> {p.prices.USD && p.prices.NGN ? <span className="per">/ {p.interval} · also {p.prices.NGN} NGN</span> : <span className="per">/ {p.interval}</span>}</div>
       <ul style={{ marginTop: 14 }}>{feats(p.interval === "year").map((f, i) => <li key={i}><Icon n="check" s={14} /> {f}</li>)}</ul>
       <div style={{ marginTop: "auto", paddingTop: 26, display: "flex", flexDirection: "column", gap: 12 }}>
-        <Link className={"btn btn-lg " + (gold ? "btn-light" : "btn-primary")} style={{ justifyContent: "center" }} href="/register">Start 7-day trial</Link>
-        <span className="small" style={{ textAlign: "center", ...(gold ? { color: "var(--tint2)" } : {}) }}>Regional pricing: GBP {p.prices.GBP} · EUR {p.prices.EUR} · PHP {p.prices.PHP}</span>
+        <Link className={"btn btn-lg " + (gold ? "btn-light" : "btn-primary")} style={{ justifyContent: "center" }} href="/register">{p.trialDays > 0 ? `Start ${p.trialDays}-day trial` : "Get started"}</Link>
+        {(() => { const regional = ["GBP", "EUR", "PHP"].filter((c) => p.prices[c]).map((c) => `${c} ${p.prices[c]}`); return regional.length ? <span className="small" style={{ textAlign: "center", ...(gold ? { color: "var(--tint2)" } : {}) }}>Regional pricing: {regional.join(" · ")}</span> : null; })()}
       </div>
     </div>
   );
@@ -635,7 +678,7 @@ export function Premium() {
           <h1 className="h-display" style={{ marginTop: 18 }}>Go deeper, <span className="accent">quietly.</span></h1>
           <p className="lede c-lede">The free practice is complete. Premium adds depth — not pressure.</p>
         </div>
-        <div className="plan-grid" style={{ margin: "8px auto 0" }}>{plan(PLANS[0], false)}{plan(PLANS[1], true)}</div>
+        <div className="plan-grid" style={{ margin: "8px auto 0" }}>{PLANS.map((p) => <React.Fragment key={p.id}>{plan(p, p.interval === "year")}</React.Fragment>)}</div>
       </section>
       <section className="section container" style={{ paddingTop: 0 }}>
         <div className="premium-duo">

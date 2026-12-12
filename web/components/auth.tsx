@@ -463,8 +463,11 @@ function Onboarding() {
     const cats = interests.slice(0, 3);
     setBusy(true);
     const token = auth.token;
+    // The practice lives on the account; without a session there is nowhere
+    // to keep it, so ask the visitor to sign in rather than pretend.
+    if (!token) { setBusy(false); toast("Sign in to save your practice"); router.push(`/login?next=${encodeURIComponent(next)}`); return; }
     let saved = true;
-    if (token) {
+    {
       // Signed in: the practice lives on the account, so the reminder fires on
       // every device. Interests and schedules are keyed by category id; the
       // static library is keyed by slug.
@@ -488,11 +491,6 @@ function Onboarding() {
     setBusy(false);
     mutate((s) => {
       s.user = { name: name.trim(), email: email.trim(), plan: "free", interests };
-      if (!token) {
-        // No API (the static demo): keep the practice on this device only.
-        s.schedule = [...s.schedule.filter((sc) => sc.localOwner !== email.trim()), { id: `local-${Date.now()}`, label: "Daily practice", time, days_of_week: [...ALL_DAYS], timezone: deviceTimezone(), duration_seconds: Number(len) * 60, category_ids: cats, enabled: true, localOwner: email.trim() }];
-        s.settings.notifications.reminders = remind;
-      }
     });
     track("onboarding_complete", { interests: interests.length });
     if (saved) setModal("done"); else router.push(next);
