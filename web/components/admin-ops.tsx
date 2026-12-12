@@ -430,12 +430,13 @@ export function RateLimitsConsole() {
 export function AdminHome({ superView }: { superView: React.ReactNode }) {
   const { me } = useAdminMe();
   if (me?.super_admin) return <>{superView}</>;
-  const role = me?.role;
+  const role = me?.role || (me?.custom_role ? "custom" : undefined);
+  const customPerms = me?.custom_permissions || [];
   return (
     <>
       <Head title={`Welcome${me?.email ? ", " + me.email.split("@")[0] : ""}`} sub={role ? `You are signed in as ${ROLE_LABELS[role] || role}. These are the sections your role opens.` : undefined} />
       {ADMIN_NAV.map((g) => {
-        const items = g.sections.filter((s) => s.href !== "/admin" && canOpen(s, role));
+        const items = g.sections.filter((s) => s.href !== "/admin" && canOpen(s, role, customPerms));
         if (!items.length) return null;
         return (
           <section key={g.label} className="adm-home-group">

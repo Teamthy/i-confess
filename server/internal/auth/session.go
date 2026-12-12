@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/Teamthy/i-confess/internal/httpx"
 )
@@ -77,16 +78,74 @@ func MiddlewareWithSessions(secret string, v SessionValidator) func(http.Handler
 	}
 }
 
+// PermissionSource supplies the permissions an account holds through custom
+// roles (roles a super admin defined in the console, stored in the database).
+//
+// A SessionValidator may also implement it. When it does, a route level can
+// admit an account by what its custom roles grant, not only by the built-in
+// role names the level lists.
+type PermissionSource interface {
+	CustomPermissions(ctx context.Context, userID string) []Permission
+}
+
+// LevelRule is one entry of the route rulebook: the built-in roles a level
+// names, and the permission (any one of) that admits a custom role there.
+// Read applies to GET and HEAD, Write to every other method. A rule with no
+// permissions admits no custom role (super-admin-only levels).
+type LevelRule struct {
+	Roles []string
+	Read  []Permission
+	Write []Permission
+}
+
+// Needs returns the permissions, any one of which admits a custom role to a
+// request with this method.
+func (r LevelRule) Needs(method string) []Permission {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return r.Read
+	}
+	return r.Write
+}
+
+// GrantsAny reports whether granted covers any one of need, honouring the
+// "*" and "prefix:*" forms the same way HasPermission does for built-in roles.
+func GrantsAny(granted, need []Permission) bool {
+	for _, n := range need {
+		for _, g := range granted {
+			if g == PermSuperAll || g == n {
+				return true
+			}
+			if strings.HasSuffix(string(g), ":*") && strings.HasPrefix(string(n), strings.TrimSuffix(string(g), "*")) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // RequireRoleWithSessions restricts access to named roles and validates the
 // session, so a revoked or demoted admin loses access immediately.
 //
 // SUPER_ADMIN is admitted everywhere; every other role must be listed.
 func RequireRoleWithSessions(secret string, v SessionValidator, allowed ...string) func(http.Handler) http.Handler {
-	permitted := make(map[string]bool, len(allowed)+1)
+	return RequireLevel(secret, v, LevelRule{Roles: allowed})
+}
+
+// RequireLevel enforces one rulebook entry.
+//
+// SUPER_ADMIN is admitted everywhere. A built-in role is admitted when the
+// level names it. Otherwise, when the validator can say what the account's
+// custom roles grant, the account is admitted if they grant the permission the
+// rule asks for this method. Either way, privileged work then needs a session
+// that passed a second factor.
+func RequireLevel(secret string, v SessionValidator, rule LevelRule) func(http.Handler) http.Handler {
+	permitted := make(map[string]bool, len(rule.Roles)+1)
 	permitted[RoleSuperAdmin] = true
-	for _, role := range allowed {
+	for _, role := range rule.Roles {
 		permitted[role] = true
 	}
+	source, _ := v.(PermissionSource)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			c, err := fromRequest(secret, r)
@@ -104,7 +163,13 @@ func RequireRoleWithSessions(secret string, v SessionValidator, allowed ...strin
 				}
 				role = state.Role
 			}
-			if role == "" || !permitted[role] {
+			admitted := role != "" && permitted[role]
+			if !admitted && source != nil {
+				if need := rule.Needs(r.Method); len(need) > 0 {
+					admitted = GrantsAny(source.CustomPermissions(r.Context(), c.Sub), need)
+				}
+			}
+			if !admitted {
 				// Deliberately does not reveal which roles would suffice.
 				forbidden(w, "your role does not permit this action")
 				return

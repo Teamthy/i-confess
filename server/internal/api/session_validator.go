@@ -85,3 +85,19 @@ func (v sessionValidator) ValidateSession(ctx context.Context, userID, sessionID
 
 	return auth.SessionState{Valid: true, Role: state.Role, MFAVerified: st.MFAVerified}
 }
+
+// CustomPermissions implements auth.PermissionSource: what the account's
+// custom roles grant. It is only consulted when the account's built-in role
+// (if any) is not named by the route's level, so ordinary admin traffic pays
+// nothing for it. A failed lookup grants nothing.
+func (v sessionValidator) CustomPermissions(ctx context.Context, userID string) []auth.Permission {
+	if v.h.rbac == nil {
+		return nil
+	}
+	perms, err := v.h.rbac.CustomPermissions(ctx, userID)
+	if err != nil {
+		log.Printf("auth: custom permission lookup failed for %s: %v", userID, err)
+		return nil
+	}
+	return perms
+}

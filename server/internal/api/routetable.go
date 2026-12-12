@@ -84,6 +84,11 @@ func (h *Handler) route(mux *http.ServeMux, pattern, auth, tag, summary string,
 				panic(fmt.Sprintf("route %s: unknown role %q in level %q", pattern, role, auth))
 			}
 		}
+		// Every role level says what a custom role needs to get in. A level
+		// missing from the rulebook would quietly shut custom roles out.
+		if _, ok := levelPermissions[lvl]; !ok && lvl != AuthAdmin {
+			panic(fmt.Sprintf("route %s: level %q has no entry in levelPermissions (route_auth.go)", pattern, auth))
+		}
 	}
 
 	var handler http.Handler = fn
