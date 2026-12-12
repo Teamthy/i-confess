@@ -2,6 +2,9 @@
 /bin/
 *.exe
 
+# Seed logins saved by `make seed-users ARGS="-out ..."`. Never commit them.
+.seed-logins*.txt
+
 # Local database + generated media
 /data/
 *.db

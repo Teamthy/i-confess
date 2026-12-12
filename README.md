@@ -56,6 +56,10 @@ go run ./cmd/server
 cd web && npm ci && npm run dev
 ```
 
+**Logins.** `make seed-users` (with the API's `DATABASE_URL` exported) creates or resets a free
+listener, a premium listener and one admin per role, all `@iconfess.dev`, and prints fresh
+passwords. Development only; see [docs/SEED_USERS.md](docs/SEED_USERS.md).
+
 The full list of settings, with production requirements, is in [`server/.env.example`](server/.env.example).
 
 **Bible text.** The repository ships the registry of public-domain translations (which edition, its

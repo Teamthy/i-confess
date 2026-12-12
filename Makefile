@@ -23,7 +23,7 @@ LINT    := golangci-lint
 
 .PHONY: help build test race vet lint lint-fix fmt fmt-check tidy verify clean \
 	design design-check design-contrast routes mobile-check dart-symbols \
-	bible-structure bible-registry bible-corpus bible-load r2-staging-check
+	bible-structure bible-registry bible-corpus bible-load r2-staging-check seed-users
 
 PY ?= python3
 DESIGN := design
