@@ -59,7 +59,8 @@ This was done as a follow-up after PR 150 merged. The login page's look belongs 
   - "Jesus2026!" shows Very weak with the breach-list reason, and "violet canyon harmonica" shows Strong.
   - Login without the box puts the token in sessionStorage with a session cookie. With the box, it goes to localStorage with a 30-day cookie.
   - Screenshots are in project files `remember-me/`.
-- Not run: Flutter (no mobile code changed) and golangci-lint (the binary here is too old for Go 1.26).
+- Flutter: CI caught that the mobile mirror of the common-password list (`apps/mobile/lib/src/features/auth/validators.dart`, guarded by `auth_validators_test.dart`) still read the old map. The test now parses `CommonPasswordList`, and the device copy is synced. `flutter test test/auth_validators_test.dart` passes (33) and `flutter analyze` is clean on both files.
+- Not run and golangci-lint (the binary here is too old for Go 1.26).
 
 ## Open items
 
