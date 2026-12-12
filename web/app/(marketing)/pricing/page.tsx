@@ -11,6 +11,12 @@ import { Icon } from "@/components/ui";
  * be reached the page says so and points at the plan description rather than
  * inventing a price. */
 
+// Rendered per request, never at build time: the build must not depend on the
+// API being up (a hanging IC_API_URL used to stall `next build` for 3x60 s and
+// fail every Vercel production deploy). The fetch below is still cached for
+// 10 minutes.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Pricing",
   description:
@@ -30,6 +36,7 @@ async function getPlans(): Promise<{ currencies: string[]; plans: PlanWire[] } |
   try {
     const res = await fetch(`${process.env.IC_API_URL || "http://127.0.0.1:8080"}/subscriptions/plans`, {
       next: { revalidate: 600 },
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;
     return (await res.json()) as { currencies: string[]; plans: PlanWire[] };
