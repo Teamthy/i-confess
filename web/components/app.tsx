@@ -23,19 +23,21 @@ import { ConsistencyPage } from "./consistency";
 
 type SideLink = [href: string, icon: string, label: string];
 /** The sidebar, grouped: a few top-level sections that open to show their pages. */
+const SIDE_MAIN: SideLink[] = [
+  ["/app", "home", "Home"],
+  ["/app/explore", "compass", "Explore"],
+  ["/bible", "book", "Bible"],
+];
 const SIDE_GROUPS: { id: string; label: string; icon: string; items: SideLink[] }[] = [
-  { id: "library", label: "Library", icon: "book", items: [
-    ["/app", "home", "Home"],
-    ["/app/categories", "layers", "Categories"],
+  { id: "library", label: "Library", icon: "layers", items: [
+    ["/app/categories", "grid", "Categories"],
     ["/app/sessions", "play", "Sessions"],
-    ["/bible", "book", "Bible"],
     ["/app/voices", "mic", "Voices"],
   ] },
   { id: "practice", label: "My practice", icon: "flame", items: [
     ["/app/favorites", "heart", "Favorites"],
     ["/app/history", "clock", "History"],
     ["/app/journal", "edit", "Journal"],
-    ["/app/routines", "repeat", "Routines"],
     ["/app/schedule", "cal", "Schedule"],
     ["/app/downloads", "dl", "Downloads"],
   ] },
@@ -48,13 +50,13 @@ const SIDE_GROUPS: { id: string; label: string; icon: string; items: SideLink[] 
 ];
 
 /** One collapsible sidebar section. Opens by itself when it holds the current page. */
-function SideSection({ id, label, icon, open, onToggle, children }: { id: string; label: string; icon: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+function SideSection({ id, label, icon, open, active, onToggle, children }: { id: string; label: string; icon: string; open: boolean; active?: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <div className={"side-group side-section" + (open ? " open" : "")}>
-      <button type="button" className="side-section-head" aria-expanded={open} aria-controls={`side-${id}`} onClick={onToggle} title={label}>
+    <div className={"side-group side-section" + (open ? " open" : "") + (active ? " active" : "")}>
+      <button type="button" className="side-section-head" aria-expanded={open} aria-controls={`side-${id}`} onClick={onToggle} aria-label={label} data-tip={label}>
         <Icon n={icon} s={16} /><span className="side-label">{label}</span><span className="side-chev" aria-hidden="true"><Icon n="chevR" s={14} /></span>
       </button>
-      <div className="side-section-body" id={`side-${id}`} hidden={!open}>{children}</div>
+      <div className="side-section-body" id={`side-${id}`} hidden={!open}><span className="side-fly-title">{label}</span>{children}</div>
     </div>
   );
 }
@@ -103,21 +105,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className={"app-side" + (rail ? " rail-collapsed" : "")}>
         <div className="side-head">
           <Logo onDark />
-          <button className="side-collapse" aria-expanded={!rail} aria-label={rail ? "Expand navigation" : "Collapse navigation"} onClick={toggleRail}>
+          <button className="side-collapse" aria-expanded={!rail} aria-label={rail ? "Expand navigation" : "Collapse navigation"} data-tip={rail ? "Expand" : "Collapse"} onClick={toggleRail}>
             <Icon n={rail ? "arrow" : "arrowL"} s={16} />
           </button>
         </div>
 
-        <nav className="side-primary" aria-label="Quick actions">
-          <Link className="side-item side-item-strong" href="/app/session-builder" aria-current={current("/app/session-builder") ? "page" : undefined}>
+        <nav className="side-primary" aria-label="Main">
+          <Link className="side-item side-item-strong" href="/app/session-builder" aria-current={current("/app/session-builder") ? "page" : undefined} aria-label="New session" data-tip="New session">
             <Icon n="plus" s={16} /> <span className="side-label">New session</span>
           </Link>
-          <Link className="side-item" href="/app/explore" aria-current={current("/app/explore") ? "page" : undefined}>
-            <Icon n="compass" s={16} /> <span className="side-label">Explore</span> <em className="side-badge">New</em>
-          </Link>
-          <button className="side-item" onClick={openSearch}><Icon n="search" s={16} /> <span className="side-label">Search</span></button>
+          {SIDE_MAIN.map(([h, ic, l]) => (
+            <Link key={h} className="side-item" href={h} aria-current={current(h) ? "page" : undefined} aria-label={l} data-tip={l}>
+              <Icon n={ic} s={16} /> <span className="side-label">{l}</span>
+            </Link>
+          ))}
+          <button className="side-item" onClick={openSearch} aria-label="Search" data-tip="Search"><Icon n="search" s={16} /> <span className="side-label">Search</span><kbd className="side-kbd">/</kbd></button>
           {adminRole && (
-            <Link className="side-item" href="/admin">
+            <Link className="side-item" href="/admin" aria-label="Admin console" data-tip="Admin console">
               <Icon n="shield" s={16} /> <span className="side-label">Admin console</span>
             </Link>
           )}
@@ -128,10 +132,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             const holdsCurrent = g.items.some(([h]) => current(h));
             const open = rail || holdsCurrent || !!openGroups[g.id];
             return (
-              <SideSection key={g.id} id={g.id} label={g.label} icon={g.icon} open={open} onToggle={() => toggleGroup(g.id)}>
+              <SideSection key={g.id} id={g.id} label={g.label} icon={g.icon} open={open} active={holdsCurrent} onToggle={() => (rail ? undefined : toggleGroup(g.id))}>
                 <nav aria-label={g.label}>
                   {g.items.map(([h, ic, l]) => (
-                    <Link key={h} href={h} aria-current={current(h) ? "page" : undefined} title={l}><Icon n={ic} s={16} /> <span className="side-label">{l}</span></Link>
+                    <Link key={h} href={h} aria-current={current(h) ? "page" : undefined}><Icon n={ic} s={16} /> <span className="side-label">{l}</span></Link>
                   ))}
                 </nav>
               </SideSection>

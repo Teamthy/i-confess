@@ -84,3 +84,16 @@ The owner sent the official palette as two images: five primary swatches and fou
   MutationObserver, because the hero mounts after the catalogue loads). The hidden skip
   link's shadow no longer shows over the logo. I checked with the fixture API, which has no `/site/catalogue`, so
   it reproduces the unavailable state.
+
+## Sidebar v2 and full-width app pages (after PR 152)
+
+- **Owner ask:** the sidebar looked congested, there were too many icons, icons need hover labels, and the signed-in home should fill the width.
+- **Sidebar** (`web/components/app.tsx`, styles in `refine.css` "Sidebar v2"):
+  - The top block holds New session, Home, Explore, Bible, Search (with a `/` key hint) and Admin.
+  - Three groups follow: Library (Categories, Sessions, Voices), My practice (Favorites, History, Journal, Schedule, Downloads) and Account (Profile, Subscription, Settings, Support).
+  - Routines was dropped from the nav because it duplicates Schedule. The route still exists.
+  - The collapsed rail is now 8 icons, down from about 15. Each group icon opens a flyout on hover or focus. Every other icon shows a `data-tip` tooltip.
+  - The `.side-scroll` fade mask is turned off in rail mode, because it clipped the flyout.
+- **Width:** `.app-main` and `.ap-page` no longer have a max-width. The grids use auto-fill, so wide screens add columns instead of leaving space on the right.
+- **Admin:** nav items get a native `title` tooltip with the label and blurb. There are no other admin changes.
+- **Checks:** tsc clean, eslint 0 errors, design and IA checks passed. Screenshots at 1440 and 1910 px are in `ui-redesign/round11-sidebar/`. Mobile was not changed, because its tab bar already shows labels. Touch devices get no hover tooltips, so the expanded sidebar (with labels) is the touch path.

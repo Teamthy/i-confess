@@ -818,3 +818,37 @@
 .app-shell .bible-hero ~ section.container-wide h2.h1,.app-shell .bible-hero ~ section.container-wide h2{font-size:clamp(22px,2.4vw,28px)}
 /* the hidden skip link cast a faint shadow over the logo */
 .skip-link:not(:focus){box-shadow:none;opacity:0}
+
+/* ---- Sidebar v2: fewer top-level items, rail flyouts, tooltips ----------- */
+.side-primary{gap:2px}
+.side-kbd{margin-left:auto;font:600 11px var(--font);color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:1px 6px}
+.rail-collapsed .side-kbd{display:none}
+.side-fly-title{display:none}
+.side-section-head{border-radius:10px}
+.side-section.active > .side-section-head{color:#fff}
+/* rail: one icon per group, its pages in a flyout on hover or focus */
+.app-side.rail-collapsed,.rail-collapsed .side-scroll{overflow:visible}
+.app-side.rail-collapsed{z-index:60}
+.rail-collapsed .side-scroll{gap:2px;padding-top:8px}
+.rail-collapsed .side-section{position:relative}
+.rail-collapsed .side-section-head{display:flex!important;justify-content:center;padding:10px 0;width:100%}
+.rail-collapsed .side-section.active > .side-section-head{background:rgba(255,255,255,.12)}
+.rail-collapsed .side-section-body,.rail-collapsed .side-section-body[hidden]{display:none!important;position:absolute;left:calc(100% + 8px);top:-6px;min-width:212px;margin:0;padding:8px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:var(--deep);box-shadow:0 16px 40px -12px rgba(0,7,45,.6);z-index:70}
+.rail-collapsed .side-section-body::before{content:"";position:absolute;left:-16px;top:0;bottom:0;width:16px}
+.rail-collapsed .side-section:hover > .side-section-body,.rail-collapsed .side-section:focus-within > .side-section-body{display:block!important}
+.rail-collapsed .side-section-body .side-fly-title{display:block;padding:6px 10px 8px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.rail-collapsed .side-section-body nav a{justify-content:flex-start!important;padding:9px 10px!important;gap:10px}
+.rail-collapsed .side-section-body nav a .side-label{display:inline!important}
+.rail-collapsed .side-section-body nav a[aria-current="page"]::before{display:none}
+/* tooltips on every rail icon */
+.rail-collapsed [data-tip]{position:relative}
+.rail-collapsed [data-tip]:hover::after,.rail-collapsed [data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:var(--ink);color:#fff;font:600 12.5px/1.2 var(--font);white-space:nowrap;box-shadow:0 6px 18px rgba(0,7,45,.35);pointer-events:none;z-index:80}
+.rail-collapsed .side-section-head[data-tip]::after{display:none!important}
+/* app pages use the full width */
+.app-main{max-width:none}
+.ap-page{max-width:none}
+.ap-grid-4{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.ap-tiles-6{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+@media (max-width:640px){.ap-tiles-6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1600px){.ap-home-top{grid-template-columns:minmax(0,1fr) 340px}.ap-today{min-height:340px}}
+.rail-collapsed .side-scroll{-webkit-mask-image:none;mask-image:none}

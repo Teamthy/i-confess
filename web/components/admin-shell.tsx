@@ -110,6 +110,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                   href={s.href}
                   className={"adm-nav-item" + (active === s.href ? " active" : "") + (role ? "" : " muted")}
                   aria-current={active === s.href ? "page" : undefined}
+                  title={`${s.label}: ${s.blurb}`}
                   onClick={onClose}
                 >
                   <Icon n={s.icon} s={16} />
