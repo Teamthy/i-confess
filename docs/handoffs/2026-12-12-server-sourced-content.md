@@ -12,7 +12,7 @@ behind endpoints. Keep genuine UI strings and assets client-side.
 ## What changed
 
 Server
-- Migration `0042_site_content.sql`: `categories.tagline` (backfilled for the
+- Migration `0043_site_content.sql` (merged as 0042, renamed in the follow-up): `categories.tagline` (backfilled for the
   39 canonical categories) and a `site_content` table (kind, slug, position,
   JSONB body, published) for article, faq, moment, mood, pack, session and
   curation rows.
@@ -82,5 +82,24 @@ Web
 
 ## Picking it up
 
-Apply migration 0042 to Supabase, then switch the mobile builder to
+Apply migrations 0042 (consistency) and 0043 (site content) to Supabase, then switch the mobile builder to
 `GET /sessions/options` with the Flutter SDK available.
+
+## Follow-up (same day): fixing the merge of PR #147
+
+PR #147 was merged after a GitHub-side merge of main that kept main's side of
+the conflicts. Main then had two `0042_*` migrations, table-count tests at 134,
+the `STATIC_DEMO` demo session back in `auth.tsx`, hard-coded daily pools,
+starter interests and `HEAVY` in `app.tsx` / `marketing.tsx`, and a duplicate
+`ALL_SESSIONS` in `web/lib/data.ts` (web typecheck failed). The follow-up PR
+(branch `claude/content-merge-fix-179707237714644`):
+
+- renames the migration to `0043_site_content.sql` and sets the counts to 135;
+- removes `STATIC_DEMO` and its demo paths again;
+- reads the pools, starter interests and care-note categories from
+  `CURATIONS` (served by `/site/catalogue`);
+- removes the duplicate `ALL_SESSIONS`.
+
+Verified: `go vet`, gofmt, `go test ./...` pass (local PG16 + Redis);
+`npm run typecheck`, `lint` (0 errors), `test:landing`, `build` pass; real Go
+server + `next start` serve content pages with server data.

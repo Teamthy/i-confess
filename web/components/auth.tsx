@@ -13,8 +13,6 @@ import { CATEGORIES } from "@/lib/data";
 import { ALL_DAYS, deviceTimezone } from "@/lib/schedules";
 import { safeNext } from "@/lib/safe-next";
 
-/** Set only for the static demo build, which has no API behind it. */
-const STATIC_DEMO = process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
 /** Local and preview builds say what is missing; production stays plain. */
 const DEV_HINTS = process.env.NODE_ENV !== "production";
 const UNREACHABLE_DEV_HINT = "Developer note: the Go API isn't answering. Start it (cd server && go run ./cmd/server) or set IC_API_URL for this web server.";
@@ -184,8 +182,8 @@ function Login() {
   const [search, setSearch] = useState("");
   React.useEffect(() => { setSearch(window.location.search); }, []);
 
-  // `name` is the account's display name when the server supplied one; the
-  // email-derived name is only for the no-API demo session.
+  // Mirrors the signed-in account into the local UI store. `name` is the
+  // display name the server supplied; the email-derived name is a last resort.
   const localSession = (email: string, name?: string) => {
     mutate((s) => { s.user = { name: name?.trim() || email.split("@")[0].replace(/[._]/g, " "), email, plan: "free", interests: s.user?.interests || [] }; });
   };
@@ -202,10 +200,10 @@ function Login() {
    * Sign in for real, and fail out loud.
    *
    * The form always calls the API. A wrong password is a wrong password, and
-   * the server says so. When no API answers at all, the static demo build
-   * (NEXT_PUBLIC_STATIC_DEMO=1) opens a clearly labelled local session so its
-   * screens stay walkable; every other build says plainly that the server
-   * can't be reached. The button never silently does nothing.
+   * the server says so. When no API answers at all, the form says plainly
+   * that the server can't be reached: there is no local or demo session to
+   * fall back to, because every screen behind sign-in reads the account from
+   * the server. The button never silently does nothing.
    */
   const signIn = async (email: string, password: string, code?: string) => {
     setBusy(true); setProblem(null); setLast({ email, password });
@@ -230,12 +228,6 @@ function Login() {
     }
     if (result.mfaRequired) {
       setMfaStep({ email, password, note: code ? "That code didn't work. Try the newest one, or a recovery code." : "" });
-      return;
-    }
-    if (result.code === "unreachable" && STATIC_DEMO) {
-      localSession(email);
-      toast("Demo mode: this account lives on this device only", "info");
-      router.push("/app");
       return;
     }
     if (mfaStep && code && result.code !== "unreachable") {
@@ -308,7 +300,7 @@ function Forgot() {
     // The API answers every address the same way, registered or not.
     const r = await authFetch("/auth/request-password-reset", { email });
     setBusy(false);
-    if (r.ok || (r.code === "unreachable" && STATIC_DEMO)) { setSentTo(email); toast("Reset link sent", "success"); return; }
+    if (r.ok) { setSentTo(email); toast("Reset link sent", "success"); return; }
     const p = problemFor(r, "We couldn't send the link");
     setProblem(p);
     toast(p.unreachable ? "Can't reach the I CONFESS server" : p.body, "error");
@@ -445,10 +437,8 @@ function Onboarding() {
     setBusy(true); setProblem(null);
     const r = await authFetch("/auth/register", { email: email.trim(), password, display_name: name.trim(), timezone: deviceTimezone() });
     setBusy(false);
-    // Only the static demo build (no API at all) may walk the setup locally.
-    // Anywhere else an unreachable API means no account exists, so saying
-    // otherwise would leave the visitor thinking they had registered.
-    if (!r.ok && r.code === "unreachable" && STATIC_DEMO) { setStep(2); return; }
+    // An unreachable API means no account exists, so saying otherwise would
+    // leave the visitor thinking they had registered.
     if (!r.ok) {
       const p = problemFor(r, "Your account wasn't created");
       if (p.unreachable) { setProblem(p); toast("Can't reach the I CONFESS server", "error"); return; }
