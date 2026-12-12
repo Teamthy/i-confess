@@ -113,6 +113,11 @@ func main() {
 	}
 	defer conn.Close()
 
+	// Optional one-shot Bible load (BIBLE_LOAD_ON_BOOT); see bible_boot_load.go.
+	bibleLoadCtx, stopBibleLoad := context.WithCancel(context.Background())
+	defer stopBibleLoad()
+	startBibleBootLoad(bibleLoadCtx, conn, cfg.DatabaseURL)
+
 	// Object storage. The provider comes from configuration, not from the code:
 	// hard-coding it here meant production ran on a local filesystem while the
 	// cloud providers sat unimplemented, and nothing on that path complained.

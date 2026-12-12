@@ -61,6 +61,25 @@ generated audio disappears on redeploy.
 - Upstash's free plan caps daily commands. Losing Redis data only resets
   rate-limit counters and cache signals.
 
+## Loading the Bible
+
+The free plan has no shell, one-off jobs or free cron jobs, so the API can run
+the importer (`iconfess-bible-import`, shipped in the same image) once at
+startup:
+
+1. Set `BIBLE_LOAD_ON_BOOT=all` on the service (or a list such as `kjv,yoruba`).
+2. Let it deploy. The logs show `bible-boot-load:` lines per translation and a
+   final `bible-boot-load: done; loaded=[...] failed=[...]`. Translations that
+   already hold verses are skipped, so a restart only finishes what is left.
+3. When `failed=[]`, delete the variable. A failure is usually an upstream file
+   that changed (checksum mismatch): review it and re-pin the digest in
+   `server/internal/bible/registry.go`, never skip it.
+
+Loaded translations are written `active` with API access, which is what the
+Bible page calls "approved"; nothing needs approving in the admin console.
+While it runs the server pings its own `RENDER_EXTERNAL_URL` so the free
+instance does not sleep mid-load. Code: `server/cmd/server/bible_boot_load.go`.
+
 ## Moving to the full setup
 
 Set `ENV=production`, remove `STAGING_PREVIEW`, and add: R2 media
