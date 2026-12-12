@@ -406,6 +406,13 @@
     "tag": "admin-content"
   },
   {
+    "method": "DELETE",
+    "path": "/admin/plans/{id}",
+    "auth": "admin",
+    "summary": "Archive a pricing plan",
+    "tag": "admin-content"
+  },
+  {
     "method": "PUT",
     "path": "/admin/pronunciations",
     "auth": "audio_producer,voice_manager",
@@ -502,6 +509,48 @@
     "auth": "admin",
     "summary": "Platform totals",
     "tag": "admin-ops"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/subscriptions",
+    "auth": "support_admin",
+    "summary": "List subscribers with filters",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/subscriptions/summary",
+    "auth": "support_admin",
+    "summary": "Subscriber counts, revenue estimate and payment setup",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/subscriptions/webhooks",
+    "auth": "support_admin",
+    "summary": "Recent store and Paystack notifications",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/subscriptions/{userID}",
+    "auth": "support_admin",
+    "summary": "One subscriber: record, notifications, checkouts",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/subscriptions/{userID}/grant",
+    "auth": "admin",
+    "summary": "Complimentary premium grant (audited)",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/subscriptions/{userID}/revoke",
+    "auth": "admin",
+    "summary": "Revoke a complimentary grant (audited)",
+    "tag": "admin-billing"
   },
   {
     "method": "GET",
@@ -2059,6 +2108,27 @@
   },
   {
     "method": "GET",
+    "path": "/subscription/manage",
+    "auth": "user",
+    "summary": "Where to manage billing (store page or Paystack link)",
+    "tag": "subscription"
+  },
+  {
+    "method": "POST",
+    "path": "/subscriptions/checkout",
+    "auth": "user",
+    "summary": "Start a web (Paystack) subscription checkout",
+    "tag": "subscription"
+  },
+  {
+    "method": "POST",
+    "path": "/subscriptions/checkout/{reference}/confirm",
+    "auth": "user",
+    "summary": "Confirm a web checkout with Paystack; idempotent",
+    "tag": "subscription"
+  },
+  {
+    "method": "GET",
     "path": "/subscriptions/plans",
     "auth": "public",
     "summary": "List plans",
@@ -2125,6 +2195,13 @@
     "path": "/subscriptions/webhooks/google",
     "auth": "public",
     "summary": "Play real-time developer notification via Pub/Sub push (OIDC verified)",
+    "tag": "subscription"
+  },
+  {
+    "method": "POST",
+    "path": "/subscriptions/webhooks/paystack",
+    "auth": "public",
+    "summary": "Paystack webhook (HMAC-SHA512 signed; idempotent and ordered)",
     "tag": "subscription"
   },
   {
@@ -2583,6 +2660,13 @@
     "tag": "admin-content"
   },
   {
+    "method": "DELETE",
+    "path": "/v1/admin/plans/{id}",
+    "auth": "admin",
+    "summary": "Archive a pricing plan",
+    "tag": "admin-content"
+  },
+  {
     "method": "PUT",
     "path": "/v1/admin/pronunciations",
     "auth": "audio_producer,voice_manager",
@@ -2679,6 +2763,48 @@
     "auth": "admin",
     "summary": "Platform totals",
     "tag": "admin-ops"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/subscriptions",
+    "auth": "support_admin",
+    "summary": "List subscribers with filters",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/subscriptions/summary",
+    "auth": "support_admin",
+    "summary": "Subscriber counts, revenue estimate and payment setup",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/subscriptions/webhooks",
+    "auth": "support_admin",
+    "summary": "Recent store and Paystack notifications",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/subscriptions/{userID}",
+    "auth": "support_admin",
+    "summary": "One subscriber: record, notifications, checkouts",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/subscriptions/{userID}/grant",
+    "auth": "admin",
+    "summary": "Complimentary premium grant (audited)",
+    "tag": "admin-billing"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/subscriptions/{userID}/revoke",
+    "auth": "admin",
+    "summary": "Revoke a complimentary grant (audited)",
+    "tag": "admin-billing"
   },
   {
     "method": "GET",
@@ -4236,6 +4362,27 @@
   },
   {
     "method": "GET",
+    "path": "/v1/subscription/manage",
+    "auth": "user",
+    "summary": "Where to manage billing (store page or Paystack link)",
+    "tag": "subscription"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/subscriptions/checkout",
+    "auth": "user",
+    "summary": "Start a web (Paystack) subscription checkout",
+    "tag": "subscription"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/subscriptions/checkout/{reference}/confirm",
+    "auth": "user",
+    "summary": "Confirm a web checkout with Paystack; idempotent",
+    "tag": "subscription"
+  },
+  {
+    "method": "GET",
     "path": "/v1/subscriptions/plans",
     "auth": "public",
     "summary": "List plans with regional pricing (NGN/USD/GBP/EUR/PHP)",
@@ -4302,6 +4449,13 @@
     "path": "/v1/subscriptions/webhooks/google",
     "auth": "public",
     "summary": "Play real-time developer notification via Pub/Sub push (OIDC verified)",
+    "tag": "subscription"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/subscriptions/webhooks/paystack",
+    "auth": "public",
+    "summary": "Paystack webhook (HMAC-SHA512 signed; idempotent and ordered)",
     "tag": "subscription"
   },
   {

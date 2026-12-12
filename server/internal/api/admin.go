@@ -381,6 +381,7 @@ func (h *Handler) adminSetSubscription(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "failed to set subscription")
 		return
 	}
+	h.recordAudit(r, "subscription_set", "user", req.UserID, "plan="+req.Plan+" status="+req.Status, "ok")
 	httpx.WriteJSON(w, http.StatusOK, map[string]string{"user_id": req.UserID, "plan": req.Plan, "status": req.Status})
 }
 

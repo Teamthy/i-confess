@@ -734,26 +734,44 @@ type AdminPlan = {
   id?: string;
   code?: string;
   name: string;
+  description?: string;
   interval: string;
   trial_days?: number;
+  features?: string[];
   prices?: Record<string, { currency?: string; minor?: number; display?: string }>;
 };
 
 /** Pricing is admin-edited, never hard-coded: the form writes one plan back
  *  to PUT /admin/plans and the table shows what the API now serves. Amounts
- *  are in minor units (kobo, cents) because that is what the API stores —
- *  the display strings are formatting, not the source of truth. */
+ *  are in minor units (kobo, cents) because that is what the API stores; the
+ *  server formats the display price. A plan whose code matches a Paystack plan
+ *  (PAYSTACK_PLAN_<CODE>_NGN) can be bought on the web. */
 export function AdminPricing() {
   const { token } = useAuth();
   const plans = useAdminResource<{ plans?: AdminPlan[]; currencies?: string[] }>("/admin/plans");
   const currencies = plans.data?.currencies || ["NGN", "USD", "GBP", "EUR", "PHP"];
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [interval, setInterval] = useState("month");
   const [trial, setTrial] = useState(7);
+  const [features, setFeatures] = useState("premium_voices, offline_downloads, long_sessions");
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const edit = (p: AdminPlan) => {
+    setCode(p.id || p.code || "");
+    setName(p.name);
+    setDescription(p.description || "");
+    setInterval(p.interval);
+    setTrial(p.trial_days ?? 7);
+    setFeatures((p.features || []).join(", "));
+    const next: Record<string, string> = {};
+    for (const [cur, a] of Object.entries(p.prices || {})) next[cur] = a.minor != null ? String(a.minor) : "";
+    setAmounts(next);
+    setMessage(`Editing ${p.id || p.code}. Saving replaces it.`);
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -764,20 +782,34 @@ export function AdminPricing() {
     const prices: Record<string, { currency: string; minor: number }> = {};
     for (const cur of currencies) {
       const raw = (amounts[cur] || "").trim();
-      if (raw === "" || Number.isNaN(Number(raw))) {
-        setMessage(`${cur} needs an amount in minor units — the API refuses a plan with a missing price.`);
+      if (raw === "" || Number.isNaN(Number(raw)) || Number(raw) <= 0) {
+        setMessage(`${cur} needs an amount above zero in minor units. The API refuses a plan with a missing price.`);
         return;
       }
-      prices[cur] = { currency: cur, minor: Number(raw) };
+      prices[cur] = { currency: cur, minor: Math.round(Number(raw)) };
     }
     setBusy(true);
-    const id = code.trim();
+    const id = code.trim().toLowerCase();
     const result = await adminApi<unknown>("/admin/plans", token, {
       method: "PUT",
-      body: { code: id, id, name: name.trim(), interval, trial_days: trial, prices },
+      body: {
+        id,
+        name: name.trim(),
+        description: description.trim(),
+        interval,
+        trial_days: trial,
+        prices,
+        features: features.split(",").map((f) => f.trim()).filter(Boolean),
+      },
     });
     setBusy(false);
     setMessage(result.ok ? `Plan ${id} saved.` : result.message);
+    if (result.ok) plans.reload();
+  };
+
+  const archive = async (id: string) => {
+    const result = await adminApi<unknown>(`/admin/plans/${encodeURIComponent(id)}`, token, { method: "DELETE" });
+    setMessage(result.ok ? `Plan ${id} archived. Existing subscribers keep it; nobody new can buy it.` : result.message);
     if (result.ok) plans.reload();
   };
 
@@ -790,19 +822,27 @@ export function AdminPricing() {
       <section className="adm-card">
         <h3>Create or update a plan</h3>
         <p className="small">
-          Prices are written in minor units — kobo, cents — exactly as the API stores them. Every known currency
-          must carry a value; the server refuses a plan missing one.
+          Prices are written in minor units (kobo, cents) exactly as the API stores them: ₦1,500 is 150000. Every
+          currency needs a value. Store prices (App Store, Google Play) are set in each store&apos;s console; these
+          amounts drive the web checkout and what the apps display.
         </p>
-        <form onSubmit={submit} style={{ display: "grid", gap: 12, maxWidth: 640 }}>
+        <form onSubmit={submit} style={{ display: "grid", gap: 12, maxWidth: 720 }}>
           <div className="adm-row-actions">
-            <input className="adm-input" placeholder="Code — monthly, annual…" aria-label="Plan code" value={code} onChange={(e) => setCode(e.target.value)} />
+            <input className="adm-input" placeholder="Code: monthly, annual…" aria-label="Plan code" value={code} onChange={(e) => setCode(e.target.value)} />
             <input className="adm-input" placeholder="Display name" aria-label="Plan name" value={name} onChange={(e) => setName(e.target.value)} />
             <select className="adm-input" aria-label="Interval" value={interval} onChange={(e) => setInterval(e.target.value)}>
               <option value="month">Monthly</option>
               <option value="year">Yearly</option>
+              <option value="week">Weekly</option>
+              <option value="lifetime">Lifetime</option>
             </select>
-            <input className="adm-input" type="number" min={0} aria-label="Trial days" value={trial} onChange={(e) => setTrial(Number(e.target.value))} />
+            <label style={{ display: "grid", gap: 4, fontSize: 11, color: "var(--n500)" }}>
+              Trial days
+              <input className="adm-input" type="number" min={0} max={90} aria-label="Trial days" value={trial} onChange={(e) => setTrial(Number(e.target.value))} />
+            </label>
           </div>
+          <input className="adm-input" placeholder="Short description (optional)" aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <input className="adm-input" placeholder="Features, comma separated" aria-label="Features" value={features} onChange={(e) => setFeatures(e.target.value)} />
           <div className="adm-row-actions">
             {currencies.map((cur) => (
               <label key={cur} style={{ display: "grid", gap: 4, fontSize: 11, color: "var(--n500)" }}>
@@ -810,8 +850,8 @@ export function AdminPricing() {
                 <input
                   className="adm-input"
                   type="number"
-                  min={0}
-                  placeholder="499"
+                  min={1}
+                  placeholder={cur === "NGN" ? "150000" : "499"}
                   aria-label={`${cur} amount in minor units`}
                   value={amounts[cur] || ""}
                   onChange={(e) => setAmounts({ ...amounts, [cur]: e.target.value })}
@@ -819,9 +859,18 @@ export function AdminPricing() {
               </label>
             ))}
           </div>
-          <div>
+          <div className="adm-row-actions">
             <button className="btn btn-primary btn-sm" type="submit" disabled={busy}>
               Save plan
+            </button>
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              onClick={() => {
+                setCode(""); setName(""); setDescription(""); setAmounts({}); setMessage("");
+              }}
+            >
+              Clear
             </button>
           </div>
         </form>
@@ -829,7 +878,7 @@ export function AdminPricing() {
 
       <section className="adm-card">
         <div className="adm-card-head">
-          <h3>Existing plans</h3>
+          <h3>Plans on sale</h3>
           <button className="btn btn-ghost btn-sm" onClick={() => plans.reload()}>
             Refresh
           </button>
@@ -844,29 +893,43 @@ export function AdminPricing() {
                 <th>Name</th>
                 <th>Interval</th>
                 <th>Trial</th>
-                <th>Prices (minor units)</th>
+                <th>Prices</th>
+                <th />
               </tr>
             </thead>
             <tbody>
-              {rows.map((p) => (
-                <tr key={p.code || p.id}>
-                  <td>
-                    <b>{p.code || p.id}</b>
-                  </td>
-                  <td>{p.name}</td>
-                  <td>{p.interval}</td>
-                  <td>{p.trial_days ?? "—"} days</td>
-                  <td>
-                    {Object.entries(p.prices || {})
-                      .map(([cur, a]) => `${cur} ${a.minor ?? "—"}`)
-                      .join(" · ")}
-                  </td>
-                </tr>
-              ))}
+              {rows.map((p) => {
+                const id = p.id || p.code || "";
+                return (
+                  <tr key={id}>
+                    <td>
+                      <b>{id}</b>
+                    </td>
+                    <td>{p.name}</td>
+                    <td>{p.interval}</td>
+                    <td>{p.trial_days ?? "—"} days</td>
+                    <td>
+                      {Object.entries(p.prices || {})
+                        .map(([cur, a]) => a.display || `${cur} ${a.minor ?? "—"}`)
+                        .join(" · ")}
+                    </td>
+                    <td>
+                      <div className="adm-row-actions">
+                        <button className="btn btn-ghost btn-sm" onClick={() => edit(p)}>Edit</button>
+                        <button className="btn btn-ghost btn-sm" onClick={() => archive(id)}>Archive</button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
         {rows.length === 0 && !plans.loading && !plans.error && <p className="small">No plan is configured yet.</p>}
+        <p className="small">
+          Until a plan is saved here, the API serves its built-in defaults; those cannot be archived, only replaced by
+          saving a plan with the same code.
+        </p>
       </section>
     </>
   );

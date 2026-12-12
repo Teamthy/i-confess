@@ -41,8 +41,8 @@ const NAV_GROUPS: { label: string; items: [string, string, string][] }[] = [
   {
     label: "Business",
     items: [
-      ["/admin/pricing", "Billing & Plans", "card"],
-      ["/admin/billing", "Billing", "card"],
+      ["/admin/billing", "Subscribers", "card"],
+      ["/admin/pricing", "Plans & Pricing", "card"],
       ["/admin/queue", "Job Queue", "clock"],
     ],
   },

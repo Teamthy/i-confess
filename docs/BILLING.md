@@ -251,14 +251,79 @@ is.
 - Access tokens are minted from the service account and cached, so verification
   does not cost a token per request.
 
-## Webhooks
+## Web checkout (Paystack)
 
-Server-to-server notifications (App Store Server Notifications V2 and Play
-Real-time Developer Notifications) are not implemented yet; the next change adds
-them on top of this state model. Today a subscription's state is refreshed when
-the client verifies a receipt — on launch and on purchase — which is enough to
-grant and to revoke, but a cancellation or refund reaches the account only at
-the next verification.
+The web app sells Premium through Paystack (card, bank transfer, USSD) for
+plans that have a Paystack plan code. The apps keep using the App Store and
+Google Play. Code: `server/internal/paystack` (client, signatures, event
+mapping), `server/internal/api/billing_web.go` (routes),
+`server/internal/store/billing.go` (checkouts, admin queries), migration
+`0040_billing_checkouts.sql`.
+
+Flow:
+
+1. `POST /subscriptions/checkout {plan_id, currency}` records a checkout for the
+   caller in `billing_checkouts` and initialises a Paystack transaction on the
+   matching Paystack plan. The response carries `authorization_url`.
+2. The listener pays on Paystack and returns to `PAYSTACK_CALLBACK_URL`
+   (`/app/subscription/callback?reference=...` on the web app).
+3. `POST /subscriptions/checkout/{reference}/confirm` asks Paystack about the
+   reference and, if it settled and matches the checkout (owner, currency,
+   plan), writes the subscription. Idempotent. Someone else's reference
+   answers 404.
+4. `charge.success` on the webhook completes the same checkout if the listener
+   never came back.
+
+Webhook `POST /subscriptions/webhooks/paystack` is verified with
+`Paystack-Signature` (HMAC-SHA512 over `t.body` with `PAYSTACK_WEBHOOK_SECRET`,
+5 minute tolerance) or, only when no webhook secret is set, the legacy
+`x-paystack-signature` (HMAC-SHA512 of the body with the secret key). Events go
+through the same `store_notifications` ledger as Apple and Google (idempotent,
+ordered by event time):
+
+| Paystack event | Effect |
+| --- | --- |
+| `charge.success` (plan) | active, ends one interval after `paid_at` + 48h renewal slack |
+| `subscription.create` | active, stores the subscription code (manage link), ends at `next_payment_date` + 48h |
+| `subscription.not_renew` | cancelled: premium until the period ends, auto-renew off |
+| `invoice.payment_failed` | grace for 3 days |
+| `subscription.disable` | expired |
+| `refund.processed` | refunded, only if it refunds the current transaction |
+| anything else | recorded, ignored |
+
+Identity mapping: `original_transaction_id` = Paystack customer code,
+`purchase_token` = subscription code, `product_id` = catalogue plan id.
+
+`GET /subscription/manage` returns Paystack's hosted manage link (update card,
+cancel) or the store's subscription page. `GET /subscriptions/plans` lists
+what the web can sell in `web_checkout`.
+
+Configuration (all optional; without them the web says "subscribe in the app"):
+
+```bash
+export PAYSTACK_SECRET_KEY=sk_live_...           # sk_test_ outside production
+export PAYSTACK_WEBHOOK_SECRET=whsec_...         # enables the timestamped signature
+export PAYSTACK_CALLBACK_URL=https://iconfess.app/app/subscription/callback
+export PAYSTACK_PLAN_MONTHLY_NGN=PLN_xxxxxxxx    # PAYSTACK_PLAN_<PLAN>_<CURRENCY>
+export PAYSTACK_PLAN_ANNUAL_NGN=PLN_yyyyyyyy
+```
+
+Create the plans in the Paystack dashboard with the same amount and interval
+as the catalogue (Admin, Plans & Pricing), and point the dashboard webhook at
+`https://<api>/v1/subscriptions/webhooks/paystack`. The server refuses to start
+with a test key in production or a live key in any other non-dev environment.
+
+## Admin: subscribers
+
+`/admin/billing` in the web console (API `GET /admin/subscriptions`,
+`/summary`, `/webhooks`, `/{userID}`): counts by provider, Paystack MRR
+estimate, ending soon, web checkout funnel, payment rail setup, every account
+with its effective status, and per account the checkouts and provider
+notifications. Support and super admins can read it. Super admins can grant
+complimentary premium (`POST /admin/subscriptions/{userID}/grant {days, reason}`)
+and revoke a grant; both need a reason and are audited, and neither is allowed
+over a paid store or Paystack subscription. `/admin/pricing` edits the plan
+catalogue (`PUT /admin/plans`, `DELETE /admin/plans/{id}` archives).
 
 ## Development
 

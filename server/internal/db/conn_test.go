@@ -117,11 +117,12 @@ func TestPostgresSchemaLoads(t *testing.T) {
 	// 119 since migration 0032 dropped voice_licenses, the never-read orphan
 	// that made a third rights model look possible (VE-002); 124 after
 	// 0034-0039 (trial_day_sessions, newsletter_subscriptions,
-	// contact_messages, journal_entries, memory_verses). Checked against a
+	// contact_messages, journal_entries, memory_verses); 125 with 0040
+	// billing_checkouts. Checked against a
 	// real PostgreSQL on 2026-12-10: the 129/165 that briefly replaced this
 	// was counted by hand and never run.
-	if tables != 124 {
-		t.Errorf("expected 124 tables, got %d", tables)
+	if tables != 125 {
+		t.Errorf("expected 125 tables, got %d", tables)
 	}
 
 	var fks int
@@ -130,8 +131,8 @@ func TestPostgresSchemaLoads(t *testing.T) {
 		 WHERE constraint_type = 'FOREIGN KEY' AND table_schema = 'public'`).Scan(&fks); err != nil {
 		t.Fatalf("count foreign keys: %v", err)
 	}
-	if fks != 160 {
-		t.Errorf("expected 160 foreign keys, got %d", fks)
+	if fks != 161 {
+		t.Errorf("expected 161 foreign keys, got %d", fks)
 	}
 
 	var flags int

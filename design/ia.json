@@ -680,6 +680,21 @@
   ],
   "coverage_exceptions": [
     {
+      "endpoint": "POST /subscriptions/checkout",
+      "category": "web-admin",
+      "reason": "Web subscription checkout through Paystack (web/components/billing.tsx). The mobile app sells through the App Store and Google Play (POST /subscriptions/verify), as store rules require."
+    },
+    {
+      "endpoint": "POST /subscriptions/checkout/{reference}/confirm",
+      "category": "web-admin",
+      "reason": "Confirms a Paystack checkout when the listener returns to the web app (web/app/(shell)/app/subscription/callback). Not used by mobile."
+    },
+    {
+      "endpoint": "GET /subscription/manage",
+      "category": "web-admin",
+      "reason": "The web app's Manage subscription page asks where billing is managed (Paystack link or store page). Mobile links to its store's subscription settings directly."
+    },
+    {
       "endpoint": "POST /newsletter",
       "category": "web-admin",
       "reason": "The newsletter form is on the public website (web/components/islands.tsx NewsletterForm); the mobile app has no newsletter screen."

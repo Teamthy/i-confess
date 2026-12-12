@@ -1,12 +1,12 @@
 import { AdminGate } from "@/components/admin";
-import { BillingConsole } from "@/components/super-admin";
+import { SubscribersConsole } from "@/components/billing-admin";
 
-export const metadata = { title: "Billing" };
+export const metadata = { title: "Subscribers" };
 
 export default function Page() {
   return (
     <AdminGate>
-      <BillingConsole />
+      <SubscribersConsole />
     </AdminGate>
   );
 }

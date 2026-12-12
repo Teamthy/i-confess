@@ -60,11 +60,32 @@ var DefaultPlans = []Plan{
 	},
 }
 
-// Validate ensures a plan has all currencies.
+// Validate ensures a plan is well formed and priced in every currency.
 func (p Plan) Validate() error {
+	if strings.TrimSpace(p.ID) == "" || strings.TrimSpace(p.Name) == "" {
+		return fmt.Errorf("plan id and name are required")
+	}
+	if p.ID != strings.ToLower(p.ID) || strings.ContainsAny(p.ID, " /") {
+		return fmt.Errorf("plan id %q must be lowercase with no spaces or slashes", p.ID)
+	}
+	switch p.Interval {
+	case "month", "year", "week", "lifetime":
+	default:
+		return fmt.Errorf("plan %s interval must be month, year, week or lifetime", p.ID)
+	}
+	if p.TrialDays < 0 || p.TrialDays > 90 {
+		return fmt.Errorf("plan %s trial_days must be between 0 and 90", p.ID)
+	}
 	for _, cur := range Currencies {
-		if _, ok := p.Prices[cur]; !ok {
+		a, ok := p.Prices[cur]
+		if !ok {
 			return fmt.Errorf("plan %s missing price for %s", p.ID, cur)
+		}
+		if a.Minor <= 0 {
+			return fmt.Errorf("plan %s price for %s must be greater than zero", p.ID, cur)
+		}
+		if a.Currency != "" && !strings.EqualFold(a.Currency, cur) {
+			return fmt.Errorf("plan %s price keyed %s says currency %s", p.ID, cur, a.Currency)
 		}
 	}
 	return nil
@@ -83,4 +104,57 @@ func (p Plan) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Alias
 	}{Alias: Alias(p)})
+}
+
+var currencySymbols = map[string]string{"NGN": "₦", "USD": "$", "GBP": "£", "EUR": "€", "PHP": "₱"}
+
+// Normalize upper-cases price keys, fills each Amount's currency from its key
+// and formats a display string where none was given, so the admin editor only
+// has to send minor units.
+func (p *Plan) Normalize() {
+	p.ID = strings.ToLower(strings.TrimSpace(p.ID))
+	p.Name = strings.TrimSpace(p.Name)
+	p.Interval = strings.ToLower(strings.TrimSpace(p.Interval))
+	if p.Features == nil {
+		p.Features = []string{}
+	}
+	norm := make(map[string]Amount, len(p.Prices))
+	for k, a := range p.Prices {
+		cur := strings.ToUpper(strings.TrimSpace(k))
+		a.Currency = cur
+		if strings.TrimSpace(a.Display) == "" {
+			a.Display = FormatMinor(cur, a.Minor)
+		}
+		norm[cur] = a
+	}
+	p.Prices = norm
+}
+
+// FormatMinor renders minor units as a display price, e.g. ₦1,500 or $4.99.
+func FormatMinor(currency string, minor int64) string {
+	sym := currencySymbols[strings.ToUpper(currency)]
+	if sym == "" {
+		sym = strings.ToUpper(currency) + " "
+	}
+	neg := minor < 0
+	if neg {
+		minor = -minor
+	}
+	whole, frac := minor/100, minor%100
+	digits := fmt.Sprintf("%d", whole)
+	var b strings.Builder
+	for i, c := range digits {
+		if i > 0 && (len(digits)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(c)
+	}
+	out := sym + b.String()
+	if frac != 0 {
+		out += fmt.Sprintf(".%02d", frac)
+	}
+	if neg {
+		out = "-" + out
+	}
+	return out
 }

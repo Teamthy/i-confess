@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Icon, IconTile, Logo, Mark, SessionTile, EmptyState, PhoneMock } from "./ui";
@@ -7,7 +7,7 @@ import { ConfTile, PlayBtn, PlayChip, PlaySessionBtn, FavBtn, ShareBtn, MixBtn, 
 import { TCard } from "./marketing";
 import { useApp, mutate, track } from "@/lib/store";
 import { useAudio, useToast, useSearch } from "@/lib/ui";
-import { CATEGORIES, CONFESSIONS, PLANS as PLANS_LOCAL, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, MOMENTS, PACKS, type Session, type QueueItem } from "@/lib/data";
+import { CATEGORIES, CONFESSIONS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, MOMENTS, PACKS, type Session, type QueueItem } from "@/lib/data";
 import { VoiceLibrary } from "@/components/voices";
 import { SoundSettings } from "./sound-settings";
 import { SessionPlayer } from "./session-player";
@@ -17,6 +17,7 @@ import { useAuth } from "@/lib/auth-context";
 import { appApi, useApiData, newIdempotencyKey } from "@/lib/app-api";
 import { addJournal, deleteJournal, addMemoryVerse, reviewMemoryVerse, libraryIndex } from "@/lib/account-sync";
 import { TrialCard } from "./trial";
+import { CheckoutReturn, ManageBilling, PlanPicker } from "./billing";
 
 const SIDE_LIBRARY: [string, string, string][] = [
   ["/app", "home", "Home"],
@@ -357,6 +358,7 @@ function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token
     case "settingsAccess": return <><Head title="Accessibility" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Item text" sub="Show available text in the player; not synchronized to audio" path="accessibility.captions" /><Switch title="Large text" sub="Increase reading sizes" path="accessibility.largeText" /><DataSaverSwitch /><div className="setting-row"><div><b>Reduced motion</b><span>Respects your device preference automatically</span></div><span className="tag private">Auto</span></div></div></>;
     case "subscription": return <Sub manage={false} />;
     case "subscriptionManage": return <Sub manage />;
+    case "subscriptionCallback": return <><Head title="Payment" sub="Paystack" /><Suspense fallback={<p className="small">Loading…</p>}><CheckoutReturn /></Suspense></>;
     case "search": return <SearchPage />;
     case "recommendations": { const rec = (st.user!.interests?.length ? st.user!.interests : ["peace", "healing", "faith", "finance"]).map(catBySlug); const gentle = isGentleTime(st); return <><Head title="For you" sub="Based on the categories you follow, never on hidden guesses." />{gentle && <span className="tag shared" style={{ marginBottom: 12, display: "inline-block" }}>Gentler words for tonight</span>}<div className="wf-grid">{rec.flatMap((c) => CONFESSIONS.filter((x) => x.category === c!.name && (!gentle || x.intensity <= 2)).slice(0, 2)).map((c) => <WfCard key={c.slug} c={c} />)}</div></>; }
     case "daily": { const hr = new Date().getHours(); const morning = hr >= 5 && hr < 17; const poolM = ["confidence", "purpose", "discipline", "favor", "career", "success", "direction", "leadership"]; const poolE = ["peace", "rest", "hope", "forgiveness", "gratitude", "family", "love", "prayer"]; const pool = CONFESSIONS.filter((c) => (morning ? poolM : poolE).includes(slugOfName(c.category))); const t = pool[new Date().getDate() % Math.max(pool.length, 1)] || CONFESSIONS[0]; return <><Head title="Today" sub={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} /><div className="big-tile rv in"><div><span className="eyebrow on-dark">{morning ? "Morning liturgy" : "Evening liturgy"}</span><h3 style={{ marginTop: 8 }}>{t.title}</h3><p>“{t.medium}”</p><p className="small" style={{ marginTop: 8, color: "var(--tint2)" }}>{morning ? "Words to walk out with — spoken before the day speaks to you." : "Words to set the day down with — quieter, closer, kept."}</p></div><PlayBtn slug={t.slug} /></div><div className="form-card" style={{ marginTop: 16 }}>{t.scriptures.map((sc, i) => <div className="scripture" key={i}><b>{sc.book} {sc.chapter}:{sc.verse}</b> · {sc.translation}</div>)}</div></>; }
@@ -803,25 +805,12 @@ function Sub({ manage }: { manage?: boolean }) {
   return (
     <>
       <Head title={manage ? "Manage subscription" : "Subscription"} sub={paid ? "Premium" : st.user!.plan === "trial" ? "Premium trial" : "Free plan"} />
-      <TrialCard />
-      {paid && (
-        <div className="feature-notice" style={{ maxWidth: 640 }}>
-          <b>Premium is active.</b>
-          <p>Billing, renewal, cancellation and restoring a purchase are handled by the App Store or Google Play, wherever you subscribed.</p>
-        </div>
-      )}
-      <div className="plan-grid">
-        {PLANS_LOCAL.map((p) => (
-          <div className={"plan-card" + (p.interval === "year" ? " gold" : "")} key={p.id}>
-            <h3 className="h3">{p.name}</h3>
-            <div><span className="price">{p.prices.USD}</span> <span className="per">/ {p.interval} · {p.prices.NGN}</span></div>
-            <ul>{["Additional licensed voices when available", "Offline downloads (mobile)", "Longer sessions", "7-day trial"].map((f) => <li key={f}><Icon n="check" s={14} /> {f}</li>)}</ul>
-            {/* Purchases are verified store receipts (IC-003); the web cannot take
-                payment, so it sends the listener to the app rather than faking one. */}
-            <Link className={"btn " + (p.interval === "year" ? "btn-light" : "btn-primary")} href="/download">Subscribe in the app</Link>
-          </div>
-        ))}
-      </div>
+      {/* A paying listener has nothing to trial. */}
+      {!paid && <TrialCard />}
+      <ManageBilling />
+      {/* Purchases are confirmed server-side: a store receipt (IC-003) in the
+          app, or a Paystack payment the API verifies on the web. */}
+      <PlanPicker paid={paid} />
     </>
   );
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/Teamthy/i-confess/internal/jobs"
 	"github.com/Teamthy/i-confess/internal/models"
 	"github.com/Teamthy/i-confess/internal/oauth"
+	"github.com/Teamthy/i-confess/internal/paystack"
 	"github.com/Teamthy/i-confess/internal/ratelimit"
 	"github.com/Teamthy/i-confess/internal/scheduler"
 	"github.com/Teamthy/i-confess/internal/search"
@@ -150,6 +151,9 @@ type Handler struct {
 	appleNotify  appleNotificationVerifier
 	googleNotify googleNotificationResolver
 	playAck      billing.PlayAcknowledger
+	// paystack overrides the web checkout client (tests). Nil builds one from
+	// the environment on each use, so a key rotation needs no restart.
+	paystack *paystack.Client
 	// cacheStats reports cache hit-rate for /metrics (§7.1)
 	cacheStats func() CacheStats
 	// routes records every registered endpoint, so the API spec is generated
