@@ -103,3 +103,13 @@ starter interests and `HEAVY` in `app.tsx` / `marketing.tsx`, and a duplicate
 Verified: `go vet`, gofmt, `go test ./...` pass (local PG16 + Redis);
 `npm run typecheck`, `lint` (0 errors), `test:landing`, `build` pass; real Go
 server + `next start` serve content pages with server data.
+
+## Follow-up 2 (PR 154)
+
+PR 148 merged at eedd305, before its IA fix was pushed, so main's Go job failed
+at `design/test_ia.py` (three new endpoints with no screen). PR 154 adds
+coverage exceptions in `design/ia.json` and takes PR 152's `sessionBySlug` in
+`web/lib/data.ts`. Ran: test_ia.py pass, go vet/gofmt/go test ./... pass
+(PG16 + Redis), web tsc/lint/build pass. With 154 merged, PR 152's only
+conflict with main is `web/components/app.tsx` (keep 152's islands import and
+search line, main's CURATIONS-based recommendations/daily lines and data import).
