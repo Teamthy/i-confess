@@ -59,8 +59,6 @@ class ActivityScreen extends ConsumerWidget {
                           style: IConfess.bodySm.copyWith(color: surfaces.textSecondary)),
                     ],
                   ),
-                  const Spacer(),
-                  Text('🔥', style: TextStyle(fontSize: 24)),
                 ],
               ),
             ),
