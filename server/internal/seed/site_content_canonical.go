@@ -34,11 +34,13 @@ type SiteFAQ struct {
 }
 
 // SiteRail is a curated set of categories: a "moment" (a time of day or a
-// situation) or a "pack" (a premium offline mixtape).
+// situation), a "mood" (Calm, Focus...) or a "pack" (a premium offline
+// mixtape). Icon is a design-system icon key, used by moods.
 type SiteRail struct {
 	Slug        string   `json:"slug"`
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
+	Icon        string   `json:"icon,omitempty"`
 	Categories  []string `json:"categories"`
 }
 
@@ -161,6 +163,31 @@ var SitePacks = []SiteRail{
 	{Slug: "exam-week", Title: "Exam week pack", Description: "Discipline, direction and rest for the crunch.", Categories: []string{"discipline", "direction", "wisdom", "rest"}},
 	{Slug: "new-baby", Title: "New baby pack", Description: "Words for the smallest hours.", Categories: []string{"children", "family", "rest", "provision"}},
 	{Slug: "new-job", Title: "New job pack", Description: "Walk in prepared.", Categories: []string{"career", "favor", "confidence", "leadership"}},
+}
+
+// SiteMoods are the "moods" tab on Explore in the web app.
+var SiteMoods = []SiteRail{
+	{Slug: "calm", Title: "Calm", Description: "Find room to breathe.", Icon: "wave", Categories: []string{"peace", "rest", "gratitude"}},
+	{Slug: "focus", Title: "Focus", Description: "Choose the next faithful step.", Icon: "compass", Categories: []string{"discipline", "productivity", "direction"}},
+	{Slug: "sleep", Title: "Sleep", Description: "Set the day down gently.", Icon: "moon", Categories: []string{"rest", "peace", "prayer"}},
+	{Slug: "courage", Title: "Courage", Description: "Meet the hard thing with hope.", Icon: "shield", Categories: []string{"confidence", "overcoming-fear", "breakthrough"}},
+}
+
+// SiteCuration is a named list of categories the apps pick from: the
+// morning and evening pools behind "Today", the categories suggested to a
+// listener who has not chosen any interests yet, and the heavier categories
+// whose pages carry a note pointing to a free helpline.
+type SiteCuration struct {
+	Slug       string   `json:"slug"`
+	Categories []string `json:"categories"`
+}
+
+// SiteCurations are the curated category lists.
+var SiteCurations = []SiteCuration{
+	{Slug: "daily-morning", Categories: []string{"confidence", "purpose", "discipline", "favor", "career", "success", "direction", "leadership"}},
+	{Slug: "daily-evening", Categories: []string{"peace", "rest", "hope", "forgiveness", "gratitude", "family", "love", "prayer"}},
+	{Slug: "starter-interests", Categories: []string{"peace", "healing", "faith", "finance"}},
+	{Slug: "care-note", Categories: []string{"overcoming-fear", "emotional-strength", "forgiveness", "hope", "rest"}},
 }
 
 // featuredSessionCategories is how many categories, in canonical order,

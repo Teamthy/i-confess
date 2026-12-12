@@ -10,7 +10,7 @@ import (
 )
 
 // EnsureSiteContent installs the website's editorial content (journal, FAQ,
-// moments, packs, ready sessions). It is idempotent and never overwrites a row
+// moments, moods, packs, curated category lists, ready sessions). It is idempotent and never overwrites a row
 // that exists, so edits made in the database survive every deploy. It only
 // needs SELECT and INSERT on site_content (ops/runtime-smoke-grants.sql).
 // Category taglines are written by EnsureContent on insert, and backfilled
@@ -30,8 +30,14 @@ func EnsureSiteContent(ctx context.Context, conn *db.DB) (inserted int, err erro
 	for _, m := range SiteMoments {
 		rows = append(rows, row{"moment", m.Slug, m})
 	}
+	for _, m := range SiteMoods {
+		rows = append(rows, row{"mood", m.Slug, m})
+	}
 	for _, p := range SitePacks {
 		rows = append(rows, row{"pack", p.Slug, p})
+	}
+	for _, c := range SiteCurations {
+		rows = append(rows, row{"curation", c.Slug, c})
 	}
 	for _, s := range SiteSessions() {
 		rows = append(rows, row{"session", s.Slug, s})

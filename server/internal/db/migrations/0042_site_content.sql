@@ -12,7 +12,8 @@
 --
 -- site_content: one row per editorial item, keyed by (kind, slug). The body
 -- is JSONB because each kind has a different shape (an essay has paragraphs,
--- an FAQ entry has a question and an answer, a pack has category slugs). The
+-- an FAQ entry has a question and an answer, a pack has category slugs, a
+-- curation is a named category list such as the morning "Today" pool). The
 -- API validates the shape when it serves it. Rows are seeded at boot by
 -- seed.EnsureSiteContent with ON CONFLICT DO NOTHING, so an editor's change
 -- is never overwritten by a deploy.
@@ -67,7 +68,7 @@ FROM (VALUES
 WHERE c.slug = t.slug AND c.tagline = '';
 
 CREATE TABLE IF NOT EXISTS site_content (
-    kind        TEXT        NOT NULL CHECK (kind IN ('article', 'faq', 'moment', 'pack', 'session')),
+    kind        TEXT        NOT NULL CHECK (kind IN ('article', 'faq', 'moment', 'pack', 'session', 'curation', 'mood')),
     slug        TEXT        NOT NULL CHECK (slug ~ '^[a-z0-9][a-z0-9-]*$'),
     position    INTEGER     NOT NULL DEFAULT 0,
     body        JSONB       NOT NULL,

@@ -69,6 +69,7 @@ export function ShareBtn({ slug }: { slug: string }) {
 export function VoicePreviewBtn({ light }: { light?: boolean }) {
   const audio = useAudio(); const toast = useToast();
   const sample = CONFESSIONS[0];
+  if (!sample) return null;
   return (
     <button className={"btn " + (light ? "btn-light" : "btn-primary")} onClick={() => {
       audio.play([{ slug: `voice-preview-${sample.slug}`, title: `Device speech sample · ${sample.title}`, category: sample.category, text: sample.medium, preview: true }]);

@@ -22,6 +22,7 @@ func (h *Handler) adminCreateCategory(w http.ResponseWriter, r *http.Request) {
 		Name        string `json:"name"`
 		Slug        string `json:"slug"`
 		Description string `json:"description"`
+		Tagline     string `json:"tagline"`
 		Icon        string `json:"icon"`
 		Premium     bool   `json:"premium"`
 		Status      string `json:"status"`
@@ -43,7 +44,7 @@ func (h *Handler) adminCreateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := &models.Category{
-		Name: req.Name, Slug: req.Slug, Description: req.Description, Icon: req.Icon,
+		Name: req.Name, Slug: req.Slug, Description: req.Description, Tagline: req.Tagline, Icon: req.Icon,
 		Premium: req.Premium, Status: req.Status, SortOrder: req.SortOrder,
 	}
 	if err := h.cont.CreateCategory(r.Context(), c); err != nil {

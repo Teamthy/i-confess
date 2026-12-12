@@ -19,26 +19,17 @@ type VoiceSample = {
 };
 
 const SAMPLE_CATEGORIES = ["Peace", "Gratitude", "Confidence"];
-const SAMPLE_COPY: VoiceSample[] = SAMPLE_CATEGORIES.flatMap((category) => {
-  const confession = CONFESSIONS.find((item) => item.category.toLowerCase() === category.toLowerCase());
-  return confession
-    ? [{
-        id: confession.slug,
-        title: confession.title,
-        category: confession.category,
-        description: confession.short,
-        text: confession.medium,
-      }]
-    : [];
-});
-const FALLBACK_SAMPLES: VoiceSample[] = CONFESSIONS.slice(0, 3).map((item) => ({
-  id: item.slug,
-  title: item.title,
-  category: item.category,
-  description: item.short,
-  text: item.medium,
-}));
-const SAMPLES = SAMPLE_COPY.length >= 3 ? SAMPLE_COPY : FALLBACK_SAMPLES;
+/** Preview lines from the published library (served by the API): one
+ *  confession from each sample category, or the first three if those
+ *  categories are not published. Read at render time, never at import. */
+function voiceSamples(): VoiceSample[] {
+  const toSample = (item: (typeof CONFESSIONS)[number]): VoiceSample => ({ id: item.slug, title: item.title, category: item.category, description: item.short, text: item.medium });
+  const picked = SAMPLE_CATEGORIES.flatMap((category) => {
+    const confession = CONFESSIONS.find((item) => item.category.toLowerCase() === category.toLowerCase());
+    return confession ? [toSample(confession)] : [];
+  });
+  return picked.length >= 3 ? picked : CONFESSIONS.slice(0, 3).map(toSample);
+}
 const CURATION_STEPS = [
   { id: "identity", focus: "Voice identity & sample approval", detail: "A voice is named and previewed only after permission to publish its identity and sample is confirmed." },
   { id: "rights", focus: "Recording & usage rights", detail: "Recording, distribution and commercial use are reviewed separately before a voice becomes selectable." },
@@ -193,7 +184,7 @@ function CurationCard({ focus, detail }: (typeof CURATION_STEPS)[number]) {
 }
 
 export function VoiceLibrary({ inApp = false }: { inApp?: boolean }) {
-  const sample = SAMPLES[0];
+  const sample = voiceSamples()[0];
   const catalogue = useVoiceCatalogue();
   const audio = useAudio();
   const toast = useToast();
@@ -251,7 +242,7 @@ export function VoiceLibrary({ inApp = false }: { inApp?: boolean }) {
       </section>
       <section className="voice-library-section" aria-labelledby="voice-samples-title">
         <div className="voice-section-heading"><div><span className="voice-section-overline">Hear a few words</span><h2 id="voice-samples-title">Samples for different moments</h2></div><p>Reviewed wording, spoken in your selected device voice. Samples never repeat or count towards listening history.</p></div>
-        <div className="voice-sample-grid">{SAMPLES.map((item, index) => <SampleCard key={item.id} sample={item} index={index} />)}</div>
+        <div className="voice-sample-grid">{voiceSamples().map((item, index) => <SampleCard key={item.id} sample={item} index={index} />)}</div>
       </section>
       <section className="voice-library-section voice-curation" aria-labelledby="voice-curation-title">
         <div className="voice-section-heading"><div><span className="voice-section-overline">Rights before release</span><h2 id="voice-curation-title">The curation pipeline</h2></div><p>Review checkpoints, not additional voice listings. Minister-voice models and consent are managed in the admin Voice Studio.</p></div>

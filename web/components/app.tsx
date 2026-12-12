@@ -7,7 +7,7 @@ import { ConfTile, PlayBtn, PlayChip, PlaySessionBtn, FavBtn, ShareBtn, MixBtn, 
 import { TCard } from "./marketing";
 import { useApp, mutate, track } from "@/lib/store";
 import { useAudio, useToast, useSearch } from "@/lib/ui";
-import { CATEGORIES, CONFESSIONS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, MOMENTS, PACKS, type Session, type QueueItem } from "@/lib/data";
+import { CATEGORIES, CONFESSIONS, CURATIONS, MOODS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, MOMENTS, PACKS, type Session, type QueueItem } from "@/lib/data";
 import { VoiceLibrary } from "@/components/voices";
 import { SoundSettings } from "./sound-settings";
 import { SessionPlayer } from "./session-player";
@@ -231,12 +231,6 @@ const NeedAuth = () => (
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const slugOfName = (name: string) => CATEGORIES.find((c) => c.name === name)?.slug || "";
 const isGentleTime = (st: ReturnType<typeof useApp>) => new Date().getHours() >= 21 || (st.history.length > 0 && Date.now() - st.history[0].at > 6 * 864e5);
-const MOODS = [
-  { name: "Calm", hint: "Find room to breathe.", icon: "wave", cats: ["peace", "rest", "gratitude"] },
-  { name: "Focus", hint: "Choose the next faithful step.", icon: "compass", cats: ["discipline", "productivity", "direction"] },
-  { name: "Sleep", hint: "Set the day down gently.", icon: "moon", cats: ["rest", "peace", "prayer"] },
-  { name: "Courage", hint: "Meet the hard thing with hope.", icon: "shield", cats: ["confidence", "overcoming-fear", "breakthrough"] },
-];
 
 /** Explore, as the wireframe's tabbed list: a chip row on top, thumbnail rows or tiles below. */
 function ExploreWf() {
@@ -255,9 +249,9 @@ function ExploreWf() {
         </div>
       ))}</div>}
       {tab === "moods" && <div className="wf-rows">{MOODS.map((mood) => (
-        <div className="wf-row" key={mood.name}>
+        <div className="wf-row" key={mood.id}>
           <span className="wf-thumb">{CAT_IMAGES[mood.cats[0]] && <img src={`/assets/${CAT_IMAGES[mood.cats[0]]}`} alt="" loading="lazy" />}</span>
-          <div className="wf-row-main"><span className="wf-row-title">{mood.name}</span><p>{mood.hint}</p>
+          <div className="wf-row-main"><span className="wf-row-title">{mood.title}</span><p>{mood.desc}</p>
             <div className="wf-row-links">{mood.cats.map((slug) => { const c = catBySlug(slug); return c ? <Link className="wf-row-cta" key={slug} href={`/app/categories/${slug}`}>{c.name}</Link> : null; })}</div>
           </div>
         </div>
@@ -364,8 +358,8 @@ function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token
     case "subscriptionManage": return <Sub manage />;
     case "subscriptionCallback": return <><Head title="Payment" sub="Paystack" /><Suspense fallback={<p className="small">Loading…</p>}><CheckoutReturn /></Suspense></>;
     case "search": return <SearchPage />;
-    case "recommendations": { const rec = (st.user!.interests?.length ? st.user!.interests : ["peace", "healing", "faith", "finance"]).map(catBySlug); const gentle = isGentleTime(st); return <><Head title="For you" sub="Based on the categories you follow, never on hidden guesses." />{gentle && <span className="tag shared" style={{ marginBottom: 12, display: "inline-block" }}>Gentler words for tonight</span>}<div className="wf-grid">{rec.flatMap((c) => CONFESSIONS.filter((x) => x.category === c!.name && (!gentle || x.intensity <= 2)).slice(0, 2)).map((c) => <WfCard key={c.slug} c={c} />)}</div></>; }
-    case "daily": { const hr = new Date().getHours(); const morning = hr >= 5 && hr < 17; const poolM = ["confidence", "purpose", "discipline", "favor", "career", "success", "direction", "leadership"]; const poolE = ["peace", "rest", "hope", "forgiveness", "gratitude", "family", "love", "prayer"]; const pool = CONFESSIONS.filter((c) => (morning ? poolM : poolE).includes(slugOfName(c.category))); const t = pool[new Date().getDate() % Math.max(pool.length, 1)] || CONFESSIONS[0]; return <><Head title="Today" sub={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} /><div className="big-tile rv in"><div><span className="eyebrow on-dark">{morning ? "Morning liturgy" : "Evening liturgy"}</span><h3 style={{ marginTop: 8 }}>{t.title}</h3><p>“{t.medium}”</p><p className="small" style={{ marginTop: 8, color: "var(--tint2)" }}>{morning ? "Words to walk out with — spoken before the day speaks to you." : "Words to set the day down with — quieter, closer, kept."}</p></div><PlayBtn slug={t.slug} /></div><div className="form-card" style={{ marginTop: 16 }}>{t.scriptures.map((sc, i) => <div className="scripture" key={i}><b>{sc.book} {sc.chapter}:{sc.verse}</b> · {sc.translation}</div>)}</div></>; }
+    case "recommendations": { const rec = (st.user!.interests?.length ? st.user!.interests : CURATIONS["starter-interests"] || []).map(catBySlug).filter(Boolean); const gentle = isGentleTime(st); return <><Head title="For you" sub="Based on the categories you follow, never on hidden guesses." />{gentle && <span className="tag shared" style={{ marginBottom: 12, display: "inline-block" }}>Gentler words for tonight</span>}<div className="wf-grid">{rec.flatMap((c) => CONFESSIONS.filter((x) => x.category === c!.name && (!gentle || x.intensity <= 2)).slice(0, 2)).map((c) => <WfCard key={c.slug} c={c} />)}</div></>; }
+    case "daily": { const hr = new Date().getHours(); const morning = hr >= 5 && hr < 17; const poolM = CURATIONS["daily-morning"] || []; const poolE = CURATIONS["daily-evening"] || []; const pool = CONFESSIONS.filter((c) => (morning ? poolM : poolE).includes(slugOfName(c.category))); const t = pool[new Date().getDate() % Math.max(pool.length, 1)] || CONFESSIONS[0]; return <><Head title="Today" sub={new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} /><div className="big-tile rv in"><div><span className="eyebrow on-dark">{morning ? "Morning liturgy" : "Evening liturgy"}</span><h3 style={{ marginTop: 8 }}>{t.title}</h3><p>“{t.medium}”</p><p className="small" style={{ marginTop: 8, color: "var(--tint2)" }}>{morning ? "Words to walk out with — spoken before the day speaks to you." : "Words to set the day down with — quieter, closer, kept."}</p></div><PlayBtn slug={t.slug} /></div><div className="form-card" style={{ marginTop: 16 }}>{t.scriptures.map((sc, i) => <div className="scripture" key={i}><b>{sc.book} {sc.chapter}:{sc.verse}</b> · {sc.translation}</div>)}</div></>; }
     case "streaks": { const days = [...new Set(st.history.map((h) => new Date(h.at).toDateString()))]; const counts: Record<string, number> = {}; st.history.forEach((h) => { const k = new Date(h.at).toDateString(); counts[k] = (counts[k] || 0) + 1; }); const cells = Array.from({ length: 84 }, (_, i) => { const d = new Date(Date.now() - (83 - i) * 864e5); const n = counts[d.toDateString()] || 0; return <span key={i} className={"rm-cell l" + Math.min(n, 3)} title={d.toDateString() + (n ? " · " + n : "")} />; }); return <><Head title="Streaks" sub="Returning is the practice — missing is human, and unpunished." /><div className="card-row snap" style={{ gridTemplateColumns: "repeat(3,1fr)" }}><div className="tile"><span className="t-meta">Current</span><h4 style={{ fontSize: 30 }}>{st.streak.count}d</h4></div><div className="tile"><span className="t-meta">Days played</span><h4 style={{ fontSize: 30 }}>{days.length}</h4></div><div className="tile"><span className="t-meta">This week</span><h4 style={{ fontSize: 30 }}>{days.slice(-7).length}</h4></div></div>
       <div className="form-card rv in" style={{ marginTop: 16, maxWidth: 640 }}><h3 className="h4" style={{ marginBottom: 12 }}>Returns map — last 12 weeks</h3><div className="returns-map">{cells}</div><p className="small" style={{ marginTop: 10 }}>A map, not a score. Empty squares are rest days, not failures.</p></div>
       {st.streak.count >= 10 && st.streak.count % 10 === 0 && <div className="form-card rv in" style={{ marginTop: 16, maxWidth: 640 }}><span className="eyebrow">Milestone reflection</span><h4 style={{ marginTop: 10 }}>{st.streak.count} returns. What changed?</h4><p className="small" style={{ marginTop: 6 }}>No badge, no confetti — a question instead. Answer it in your journal while it's fresh.</p><Link className="btn btn-primary" style={{ marginTop: 14 }} href="/app/journal">Write the reflection</Link></div>}</>; }
@@ -630,7 +624,7 @@ function Builder() {
     if (tone === "gentle") items = items.filter((c) => c.intensity <= 2) || items;
     if (tone === "urgent") items = items.filter((c) => c.intensity >= 3) || items;
     if (!items.length) items = CONFESSIONS.filter((c) => c.category === catBySlug(cat)!.name);
-    setOut({ slug: "built", category: cat, minutes: min, title: `${catBySlug(cat)!.name} — ${min} minutes (built)`, description: "Your custom session.", items });
+    setOut({ slug: "built", category: cat, minutes: min, title: `${catBySlug(cat)!.name} — ${min} minutes (built)`, description: "Your custom session.", featured: false, items });
   };
 
   // Signed in, the server composes the session (POST /sessions) from the

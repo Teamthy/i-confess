@@ -60,10 +60,20 @@ func TestSiteCatalogueServesEverythingTheWebsiteShows(t *testing.T) {
 		t.Error("web_checkout must be an empty list, not null")
 	}
 	if len(cat.Articles) != len(seed.SiteArticles) || len(cat.FAQs) != len(seed.SiteFAQs) ||
-		len(cat.Moments) != len(seed.SiteMoments) || len(cat.Packs) != len(seed.SitePacks) ||
+		len(cat.Moments) != len(seed.SiteMoments) || len(cat.Moods) != len(seed.SiteMoods) || len(cat.Packs) != len(seed.SitePacks) ||
 		len(cat.Sessions) != len(seed.SiteSessions()) {
 		t.Errorf("editorial counts: articles %d faqs %d moments %d packs %d sessions %d",
 			len(cat.Articles), len(cat.FAQs), len(cat.Moments), len(cat.Packs), len(cat.Sessions))
+	}
+	if len(cat.Curations) != len(seed.SiteCurations) {
+		t.Errorf("curations = %d, want %d", len(cat.Curations), len(seed.SiteCurations))
+	}
+	for slug, cats := range cat.Curations {
+		for _, c := range cats {
+			if !containsCategory(cat.Categories, c) {
+				t.Errorf("curation %s names unknown category %s", slug, c)
+			}
+		}
 	}
 	// Seed order is page order.
 	if len(cat.Articles) > 0 && cat.Articles[0].Slug != seed.SiteArticles[0].Slug {
@@ -74,7 +84,7 @@ func TestSiteCatalogueServesEverythingTheWebsiteShows(t *testing.T) {
 	for _, c := range cat.Categories {
 		known[c.Slug] = true
 	}
-	for _, r := range append(append([]siteRail{}, cat.Moments...), cat.Packs...) {
+	for _, r := range append(append(append([]siteRail{}, cat.Moments...), cat.Moods...), cat.Packs...) {
 		for _, s := range r.Categories {
 			if !known[s] {
 				t.Errorf("rail %s names unknown category %s", r.Slug, s)
@@ -176,4 +186,13 @@ func TestBibleRegistryIsServed(t *testing.T) {
 			t.Errorf("%s: version_count %d, versions %d", path, reg.VersionCount, len(reg.Versions))
 		}
 	}
+}
+
+func containsCategory(cats []siteCategory, slug string) bool {
+	for _, c := range cats {
+		if c.Slug == slug {
+			return true
+		}
+	}
+	return false
 }

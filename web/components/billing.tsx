@@ -16,7 +16,6 @@ import { Icon } from "./ui";
 import { useAuth } from "@/lib/auth-context";
 import { appApi, useApiData } from "@/lib/app-api";
 import { mutate } from "@/lib/store";
-import { PLANS as PLANS_LOCAL } from "@/lib/data";
 
 type ApiAmount = { currency: string; minor: number; display: string };
 type ApiPlan = { id: string; name: string; description?: string; interval: string; trial_days: number; prices: Record<string, ApiAmount> };
@@ -25,32 +24,26 @@ type PlansResponse = { plans: ApiPlan[]; currencies: string[]; web_checkout?: Of
 
 const FEATURES = ["Additional licensed voices when available", "Offline downloads (mobile)", "Longer sessions", "7-day trial"];
 
-function localPlans(): ApiPlan[] {
-  return PLANS_LOCAL.map((p) => ({
-    id: p.id,
-    name: p.name,
-    interval: p.interval,
-    trial_days: p.trialDays,
-    prices: Object.fromEntries(Object.entries(p.prices).map(([cur, display]) => [cur, { currency: cur, minor: 0, display }])),
-  }));
-}
-
 /** Plan cards with a Paystack button where the web can sell the plan. */
 export function PlanPicker({ paid }: { paid: boolean }) {
   const auth = useAuth();
   const [data, setData] = useState<PlansResponse | null>(null);
+  const [loadFailed, setLoadFailed] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     const ctrl = new AbortController();
     void appApi<PlansResponse>("/subscriptions/plans", { signal: ctrl.signal }).then((r) => {
-      if (!ctrl.signal.aborted) setData(r.ok ? r.data : { plans: localPlans(), currencies: [] });
+      if (ctrl.signal.aborted) return;
+      // No local price list to fall back to: prices are admin-editable on
+      // the server, and a stale copy would quote the wrong amount.
+      if (r.ok) setData(r.data); else setLoadFailed(r.message || "Plans could not be loaded.");
     });
     return () => ctrl.abort();
   }, []);
 
-  const plans = data?.plans?.length ? data.plans : localPlans();
+  const plans = data?.plans || [];
   const offers = data?.web_checkout || [];
   const sellable = (planID: string) => offers.find((o) => o.plan_id === planID && o.currency === "NGN" && o.provider === "paystack");
 
@@ -73,6 +66,8 @@ export function PlanPicker({ paid }: { paid: boolean }) {
   return (
     <>
       {error && <div className="feature-notice" role="alert" style={{ maxWidth: 640 }}><p>{error}</p></div>}
+      {loadFailed && <div className="feature-notice" role="alert" style={{ maxWidth: 640 }}><p>Plans and prices are served live and could not be loaded right now. Please try again in a moment.</p></div>}
+      {!data && !loadFailed && <p className="small">Loading plans…</p>}
       <div className="plan-grid">
         {plans.map((p) => {
           const ngn = p.prices.NGN?.display;

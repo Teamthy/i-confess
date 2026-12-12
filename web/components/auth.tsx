@@ -13,8 +13,6 @@ import { CATEGORIES } from "@/lib/data";
 import { ALL_DAYS, deviceTimezone } from "@/lib/schedules";
 import { safeNext } from "@/lib/safe-next";
 
-/** Set only for the static demo build, which has no API behind it. */
-const STATIC_DEMO = process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
 
 type PasswordFieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> & {
   label: string;
@@ -58,18 +56,12 @@ export default function AuthPage({ kind }: { kind: string }) {
   React.useEffect(() => { setSearch(window.location.search); }, []);
 
   /**
-   * Sign in for real, and fall back honestly.
-   *
-   * The merged app is both the marketing site and the product: it has to work
-   * as a browsable site with no backend in front of it, and as the real client
-   * when the API is there. So the form calls the API first — a wrong password
-   * is a wrong password, and the server says so — and only when the API cannot
-   * be reached at all (status 0) does it open a local, clearly-labelled
-   * session so the demo surfaces stay walkable. It never pretends a failed
-   * password succeeded.
+   * Sign in against the API, and only the API. An unreachable server is an
+   * outage, said as one: there is no local or demo session to fall back to,
+   * because every screen behind sign-in reads the account from the server.
    */
-  // `name` is the account's display name when the server supplied one; the
-  // email-derived name is only for the no-API demo session.
+  // Mirrors the signed-in account into the local UI store. `name` is the
+  // display name the server supplied; the email-derived name is a last resort.
   const localSession = (email: string, name?: string) => {
     mutate((s) => { s.user = { name: name?.trim() || email.split("@")[0].replace(/[._]/g, " "), email, plan: "free", interests: s.user?.interests || [] }; });
   };
@@ -103,12 +95,8 @@ export default function AuthPage({ kind }: { kind: string }) {
       setMfaStep({ email, password, note: code ? "That code didn't work. Try the newest one, or a recovery code." : "" });
       return;
     }
-    // Only "no API reachable" (status 0) is the demo deployment. A 5xx from a
-    // real API is an outage, not permission to open a local session.
     if (result.status === 0) {
-      localSession(email);
-      toast("Demo mode: this account lives on this device only");
-      router.push("/app");
+      setFailure("We couldn't reach I CONFESS. Check your connection and try again.");
       return;
     }
     if (mfaStep && code) {
@@ -268,10 +256,8 @@ function Onboarding() {
     setBusy(true);
     const r = await authFetch("/auth/register", { email: email.trim(), password, display_name: name.trim(), timezone: deviceTimezone() });
     setBusy(false);
-    // Only the static demo build (no API at all) may walk the setup locally.
-    // Anywhere else an unreachable API means no account exists, so saying
-    // otherwise would leave the visitor thinking they had registered.
-    if (!r.ok && r.status === 0 && STATIC_DEMO) { setStep(2); return; }
+    // An unreachable API means no account exists; saying otherwise would
+    // leave the visitor thinking they had registered.
     if (!r.ok) { setErrorText(r.message || "We couldn't create your account."); setModal("error"); return; }
     if (!r.token || !r.user) { setStep(1); return; }
     auth.setToken(r.token, r.user);
@@ -282,8 +268,11 @@ function Onboarding() {
     const cats = interests.slice(0, 3);
     setBusy(true);
     const token = auth.token;
+    // The practice lives on the account; without a session there is nowhere
+    // to keep it, so ask the visitor to sign in rather than pretend.
+    if (!token) { setBusy(false); toast("Sign in to save your practice"); router.push(`/login?next=${encodeURIComponent(next)}`); return; }
     let saved = true;
-    if (token) {
+    {
       // Signed in: the practice lives on the account, so the reminder fires on
       // every device. Interests and schedules are keyed by category id; the
       // static library is keyed by slug.
@@ -307,11 +296,6 @@ function Onboarding() {
     setBusy(false);
     mutate((s) => {
       s.user = { name: name.trim(), email: email.trim(), plan: "free", interests };
-      if (!token) {
-        // No API (the static demo): keep the practice on this device only.
-        s.schedule = [...s.schedule.filter((sc) => sc.localOwner !== email.trim()), { id: `local-${Date.now()}`, label: "Daily practice", time, days_of_week: [...ALL_DAYS], timezone: deviceTimezone(), duration_seconds: Number(len) * 60, category_ids: cats, enabled: true, localOwner: email.trim() }];
-        s.settings.notifications.reminders = remind;
-      }
     });
     track("onboarding_complete", { interests: interests.length });
     if (saved) setModal("done"); else router.push(next);

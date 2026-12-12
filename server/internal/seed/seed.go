@@ -59,15 +59,15 @@ func Seed(db *db.DB, signer storage.ObjectStorage) error {
 	// category the backend does not know about. Deriving from
 	// CanonicalCategories means the seed cannot drift from it: there is no
 	// second list to keep in sync.
-	categorySeeds := make([]struct{ name, slug, desc, icon string }, len(CanonicalCategories))
+	categorySeeds := make([]struct{ name, slug, desc, tagline, icon string }, len(CanonicalCategories))
 	for i, c := range CanonicalCategories {
-		categorySeeds[i] = struct{ name, slug, desc, icon string }{c.Name, c.Slug, c.Description, c.Icon}
+		categorySeeds[i] = struct{ name, slug, desc, tagline, icon string }{c.Name, c.Slug, c.Description, c.Tagline, c.Icon}
 	}
 
 	var categoryIDs []string
 	for i, cs := range categorySeeds {
 		c := &models.Category{
-			Name: cs.name, Slug: cs.slug, Description: cs.desc, Icon: cs.icon,
+			Name: cs.name, Slug: cs.slug, Description: cs.desc, Tagline: cs.tagline, Icon: cs.icon,
 			Status: "published", SortOrder: i + 1,
 		}
 		if err := content.CreateCategory(bg, c); err != nil {

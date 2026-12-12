@@ -45,6 +45,7 @@ type siteRail struct {
 	Slug        string   `json:"slug"`
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
+	Icon        string   `json:"icon,omitempty"`
 	Categories  []string `json:"categories"`
 }
 
@@ -89,8 +90,12 @@ type siteCatalogue struct {
 	Articles    []siteArticle            `json:"articles"`
 	FAQs        []siteFAQ                `json:"faqs"`
 	Moments     []siteRail               `json:"moments"`
+	Moods       []siteRail               `json:"moods"`
 	Packs       []siteRail               `json:"packs"`
 	Sessions    []siteSession            `json:"sessions"`
+	// Curations are named category lists, keyed by slug
+	// (daily-morning, daily-evening, starter-interests).
+	Curations map[string][]string `json:"curations"`
 }
 
 // siteCatalogueHandler serves GET /site/catalogue.
@@ -107,7 +112,8 @@ func (h *Handler) siteCatalogueHandler(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) siteCatalogue(ctx context.Context) (*siteCatalogue, error) {
 	out := &siteCatalogue{
 		Categories: []siteCategory{}, Voices: []siteVoice{},
-		Articles: []siteArticle{}, FAQs: []siteFAQ{}, Moments: []siteRail{}, Packs: []siteRail{}, Sessions: []siteSession{},
+		Articles: []siteArticle{}, FAQs: []siteFAQ{}, Moments: []siteRail{}, Moods: []siteRail{}, Packs: []siteRail{}, Sessions: []siteSession{},
+		Curations: map[string][]string{},
 	}
 	cats, err := h.cont.ListCategories(ctx, false)
 	if err != nil {
@@ -156,14 +162,25 @@ func (h *Handler) siteCatalogue(ctx context.Context) (*siteCatalogue, error) {
 			if json.Unmarshal([]byte(body), &f) == nil && f.Question != "" && f.Answer != "" {
 				out.FAQs = append(out.FAQs, f)
 			}
-		case "moment", "pack":
+		case "moment", "mood", "pack":
 			var rl siteRail
 			if json.Unmarshal([]byte(body), &rl) == nil && rl.Slug != "" && rl.Title != "" {
-				if kind == "moment" {
+				switch kind {
+				case "moment":
 					out.Moments = append(out.Moments, rl)
-				} else {
+				case "mood":
+					out.Moods = append(out.Moods, rl)
+				default:
 					out.Packs = append(out.Packs, rl)
 				}
+			}
+		case "curation":
+			var c struct {
+				Slug       string   `json:"slug"`
+				Categories []string `json:"categories"`
+			}
+			if json.Unmarshal([]byte(body), &c) == nil && c.Slug != "" && len(c.Categories) > 0 {
+				out.Curations[c.Slug] = c.Categories
 			}
 		case "session":
 			var s siteSession
