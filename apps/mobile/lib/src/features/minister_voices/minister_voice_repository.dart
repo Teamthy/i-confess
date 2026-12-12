@@ -11,6 +11,7 @@ class MinisterVoice {
     this.accent = '',
     this.description = '',
     this.sampleUrl = '',
+    this.photoUrl = '',
     this.synthetic = true,
   });
 
@@ -24,6 +25,7 @@ class MinisterVoice {
         accent: j['accent'] as String? ?? '',
         description: j['description'] as String? ?? '',
         sampleUrl: j['sampleUrl'] as String? ?? '',
+        photoUrl: j['photoUrl'] as String? ?? j['photo_url'] as String? ?? '',
         // Default to true: a missing flag must never make audio look real.
         synthetic: j['synthetic'] as bool? ?? true,
       );
@@ -35,6 +37,9 @@ class MinisterVoice {
   final String accent;
   final String description;
   final String sampleUrl;
+
+  /// Cleared portrait, when the server serves one. Empty shows a monogram.
+  final String photoUrl;
   final bool synthetic;
 }
 

@@ -69,6 +69,9 @@ export type Voice = {
   /** False when the voice is catalogued but has no QA-served render yet. */
   playable?: boolean;
   sample_url?: string;
+  /** Cleared portrait, when the server serves one. */
+  photo_url?: string;
+  slug?: string;
 };
 
 export type ApiError = { ok: false; status: number; message: string };

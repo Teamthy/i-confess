@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonCard, voicePhoto } from "./person-card";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "./ui";
@@ -9,6 +10,10 @@ import { useApp, mutate } from "@/lib/store";
 import { useVoiceCatalogue, playableSample, preferredVoiceId } from "@/lib/catalogue";
 import { selectDeviceVoice } from "@/lib/audio-playback";
 import { DeviceVoicePicker } from "./voice-preferences";
+
+function languageName(code: string) {
+  try { return new Intl.DisplayNames(["en"], { type: "language" }).of(code) || code; } catch { return code; }
+}
 
 type VoiceSample = {
   id: string;
@@ -213,22 +218,26 @@ export function VoiceLibrary({ inApp = false }: { inApp?: boolean }) {
         {catalogue.error && <div className="feature-notice" role="alert"><p>{catalogue.error.message} Device samples below are still available.</p><button className="btn btn-ghost btn-sm" onClick={catalogue.reload}>Retry voice catalogue</button></div>}
         {!catalogue.loading && !catalogue.error && <>
           <div className="field voice-search"><label htmlFor="voice-filter">Find a published voice</label><input id="voice-filter" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or language" /></div>
-          <div className="published-voice-grid">
+          <div className="pc-grid">
             {filtered.map((voice) => {
               const current = audio.current()?.slug === `voice-preview-published-${voice.id}`;
-              return <article className={`published-voice-card${selected === voice.id ? " selected" : ""}`} key={voice.id}>
-                <div className="published-voice-heading"><span className="published-voice-avatar"><Icon n="mic" s={22} /></span><span className="tag private">{voice.playable === false ? "Audio in review" : voice.premium ? "Premium" : "Standard"}</span></div>
-                <h3>{voice.name}</h3><p>{voice.description || "Published narration voice."}</p><span className="small">{voice.language} · {voice.type}{voice.playable === false ? " · no playable render yet" : " · ready to use"}</span>
-                <div className="published-voice-actions">
-                  <button type="button" className="btn btn-primary btn-sm" disabled={voice.playable === false} aria-pressed={selected === voice.id} onClick={() => { mutate((s) => { s.settings.voice = voice.id; }); toast(`${voice.name} selected for published sessions`); }}>{selected === voice.id ? "Selected ✓" : voice.playable === false ? "Not available yet" : "Use this voice"}</button>
-                  {voice.playable !== false && playableSample(voice.sample_url) ? <button className="btn btn-ghost btn-sm" type="button" onClick={() => {
-                    if (current && audio.status === "playing") audio.pause();
-                    else if (current && audio.status === "paused") audio.resume();
-                    else audio.play([{ slug: `voice-preview-published-${voice.id}`, title: `${voice.name} · published sample`, category: voice.language, text: "", src: voice.sample_url!, preview: true }]);
-                  }}><Icon n={current && audio.status === "playing" ? "pause" : "play"} s={13} /> {current && audio.status === "playing" ? "Pause sample" : "Published sample"}</button> : <span className="small">No published sample yet</span>}
-                </div>
+              const playing = current && audio.status === "playing";
+              const canSample = voice.playable !== false && playableSample(voice.sample_url);
+              const isSel = selected === voice.id;
+              return <PersonCard key={voice.id} variant="full" name={voice.name} selected={isSel}
+                photo={voicePhoto(voice)}
+                bio={voice.description || "Published narration voice."}
+                badge={voice.playable === false ? "Audio in review" : voice.premium ? "Premium" : "Licensed voice"} badgeIcon={voice.playable === false ? "clock" : "check"}
+                meta={languageName(voice.language)}
+                corner={canSample ? <button type="button" aria-label={`${playing ? "Pause" : "Play"} ${voice.name} sample`} onClick={() => {
+                  if (current && audio.status === "playing") audio.pause();
+                  else if (current && audio.status === "paused") audio.resume();
+                  else audio.play([{ slug: `voice-preview-published-${voice.id}`, title: `${voice.name} · published sample`, category: voice.language, text: "", src: voice.sample_url!, preview: true }]);
+                }}><Icon n={playing ? "pause" : "play"} s={15} /></button> : undefined}
+                action={{ label: isSel ? "Selected" : voice.playable === false ? "Coming soon" : "Use voice", icon: isSel ? "check" : voice.playable === false ? "clock" : "plus", disabled: voice.playable === false, pressed: isSel,
+                  onClick: () => { mutate((s) => { s.settings.voice = voice.id; }); toast(`${voice.name} selected for published sessions`); } }}>
                 {current && audio.error && <p className="feature-error" role="alert">{audio.error}</p>}
-              </article>;
+              </PersonCard>;
             })}
           </div>
           {!filtered.length && <p className="small">{voices.length ? "No voices match that search." : "No active published voices are available. You can still use your device's speech engine below."}</p>}
