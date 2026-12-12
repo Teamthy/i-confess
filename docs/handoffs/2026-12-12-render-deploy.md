@@ -26,6 +26,14 @@ Supabase database, and point the Vercel site (`iconfessmain`) at it.
 - Supabase `iconfess.schema_migrations` is at `0041`, so `0042_consistency`
   applies at boot (`DB_SCHEMA_MODE=migrate`). Not yet observed.
 
+## Update: Redis moved to Upstash
+
+- After #144 and #146 merged, the Blueprint planned and was approved, but the
+  sync failed: a Render workspace may have only one free Key Value, and the
+  owner's is used by another app. The owner chose free Upstash, so the
+  Key Value is gone from `render.yaml` and `REDIS_URL` is a `sync: false`
+  value (the `rediss://` URL, parsed by the code from #144).
+
 ## Open items
 
 - After #144 merges: `plan_blueprint`, then approve with `DATABASE_URL`
