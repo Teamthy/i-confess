@@ -2,9 +2,9 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Icon, IconTile, Logo, Mark, SessionTile, EmptyState, PhoneMock } from "./ui";
+import { Icon, IconTile, Logo, Mark, SessionTile, EmptyState, PhoneMock, CatIcon } from "./ui";
 import { ConfTile, PlayBtn, PlayChip, PlaySessionBtn, FavBtn, ShareBtn, MixBtn, RadioBtn, SnippetBtn, Annotations } from "./islands";
-import { TCard } from "./marketing";
+import { TCard, CategoryHero, CareNote, HEAVY } from "./marketing";
 import { useApp, mutate, track } from "@/lib/store";
 import { useAudio, useToast, useSearch } from "@/lib/ui";
 import { CATEGORIES, CONFESSIONS, catBySlug, confBySlug, sessionsFor, ALL_SESSIONS, sessionBySlug, buildQueue, motifStyle, queueItem, CAT_IMAGES, MOMENTS, PACKS, type Session, type QueueItem } from "@/lib/data";
@@ -211,6 +211,7 @@ function WfTile({ c }: { c: (typeof CATEGORIES)[number] }) {
   return (
     <Link className="wf-tile" href={`/app/categories/${c.slug}`}>
       {CAT_IMAGES[c.slug] && <img src={`/assets/${CAT_IMAGES[c.slug]}`} alt="" loading="lazy" />}
+      <span className="wt-ic" aria-hidden="true"><CatIcon slug={c.slug} s={16} /></span>
       <span>{c.name}</span>
     </Link>
   );
@@ -565,12 +566,30 @@ function AppHome() {
 
 function AppCategory({ slug }: { slug: string }) {
   const cat = catBySlug(slug); if (!cat) return <EmptyState icon="info" title="Not found" sub="Unknown category." />;
-  const s5 = sessionsFor(cat.slug)[0];
+  const sessions = sessionsFor(cat.slug);
+  const confs = CONFESSIONS.filter((c) => c.category === cat.name);
+  const related = CATEGORIES.filter((c) => c.slug !== cat.slug).slice(0, 6);
   return (
-    <>
-      <Head title={cat.name} sub={cat.tagline} right={s5 ? <PlaySessionBtn slug={s5.slug} /> : undefined} />
-      <div className="wf-grid">{CONFESSIONS.filter((c) => c.category === cat.name).map((c) => <WfCard key={c.slug} c={c} />)}</div>
-    </>
+    <div className="cat-page in-app">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/app/categories">Categories</Link><Icon n="chevR" s={12} /><span aria-current="page">{cat.name}</span></nav>
+      <CategoryHero cat={cat} count={confs.length} actions={<>
+        {sessions[0] && <PlaySessionBtn slug={sessions[0].slug} big />}
+        <Link className="btn btn-ghost btn-lg" href={`/app/session-builder?cat=${cat.slug}`}>Build a session</Link>
+      </>} />
+      {HEAVY.includes(cat.slug) && <div style={{ marginTop: 20 }}><CareNote /></div>}
+      <h2 className="wf-sub">Guided sessions</h2>
+      <div className="sess-cards">{sessions.map((s) => (
+        <div className="sess-card" key={s.slug}>
+          <span className="sc-min"><b>{s.minutes}</b> min</span>
+          <span className="sc-t">{s.minutes === 5 ? "A quick reset" : s.minutes === 10 ? "Steady practice" : "Deep session"}</span>
+          <PlaySessionBtn slug={s.slug} compact label={`Play the ${s.minutes}-minute session`} />
+        </div>))}</div>
+      <div className="section-head" style={{ marginTop: 32 }}><h2 className="wf-sub" style={{ margin: 0 }}>Confessions</h2><span className="sh-count">{confs.length}</span></div>
+      {confs.length ? <div className="wf-grid">{confs.map((c) => <WfCard key={c.slug} c={c} />)}</div>
+        : <EmptyState icon="book" title="Library in review" sub={`New ${cat.name} confessions are with the editorial team.`} />}
+      <h2 className="wf-sub" style={{ marginTop: 32 }}>Related categories</h2>
+      <div className="wf-tiles">{related.map((c) => <WfTile key={c.slug} c={c} />)}</div>
+    </div>
   );
 }
 function AppConfession({ slug }: { slug: string }) {
@@ -676,7 +695,7 @@ function Builder() {
       </form>
       {out && <div className="form-card" style={{ marginTop: 24, maxWidth: 640 }}><h3 className="h4" style={{ marginBottom: 12 }}>{buildQueue(out).length} confessions · ~{out.minutes} min</h3>
         {buildQueue(out).map((q, i) => <div className="list-row" key={i}><div className="lr-main"><h4>{q.title}</h4><p>{q.category}</p></div></div>)}
-        <button className="btn btn-primary btn-lg" style={{ marginTop: 16 }} onClick={() => { audio.play(buildQueue(out)); track("session_started", { built: true }); router.push("/app/player"); }}><Icon n="play" s={14} /> Start Session</button></div>}
+        <button className="btn btn-primary btn-lg" style={{ marginTop: 16 }} onClick={() => { audio.play(buildQueue(out)); track("session_started", { built: true }); router.push("/app/player"); }}><Icon n="play" s={14} /> Start session</button></div>}
     </>
   );
 }

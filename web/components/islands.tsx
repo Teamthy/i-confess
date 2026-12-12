@@ -30,13 +30,13 @@ export function PlayChip({ slug }: { slug: string }) {
   const audio = useAudio(); const c = confBySlug(slug); if (!c) return null;
   return <button className="play-chip" aria-label={"Play " + c.title} onClick={() => audio.play([queueItem(c, "long")])}><Icon n="play" s={13} /></button>;
 }
-export function PlaySessionBtn({ slug, big }: { slug: string; big?: boolean }) {
+export function PlaySessionBtn({ slug, big, compact, label = "Start session" }: { slug: string; big?: boolean; compact?: boolean; label?: string }) {
   const audio = useAudio(); const router = useRouter();
   return (
-    <button className={"btn btn-light" + (big ? " btn-lg" : "")} onClick={() => {
+    <button className={compact ? "btn btn-sm btn-session" : "btn btn-light" + (big ? " btn-lg" : "")} aria-label={compact ? label : undefined} onClick={() => {
       const s = sessionBySlug(slug); if (!s) return;
       audio.play(buildQueue(s)); track("session_started", { slug }); router.push("/app/player");
-    }}><Icon n="play" s={14} /> Start Session</button>
+    }}><Icon n="play" s={14} /> {compact ? "Play" : label}</button>
   );
 }
 export function FavBtn({ slug, ghost }: { slug: string; ghost?: boolean }) {
