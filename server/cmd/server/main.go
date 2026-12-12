@@ -64,6 +64,10 @@ func main() {
 	if err := cfg.Validate(); err != nil {
 		log.Fatalf("config: %v", err)
 	}
+	if cfg.StagingPreview {
+		log.Printf("WARNING: STAGING_PREVIEW is on: media=%s (ephemeral if local), email=%s (log writes verification and reset links to this log). Not for real users.",
+			cfg.StorageProvider, cfg.EmailProvider)
+	}
 
 	// Store verification (IC-003). Which verifier is installed decides whether a
 	// paying customer gets what they paid for, and a stub that reaches

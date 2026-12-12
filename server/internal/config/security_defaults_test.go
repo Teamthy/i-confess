@@ -299,3 +299,56 @@ func TestExplicitDatabaseURLRequiredOutsideDevelopment(t *testing.T) {
 		})
 	}
 }
+
+// TestStagingPreviewAllowsLocalMediaAndLogEmailOnly covers the login-only
+// preview: staging may boot without object storage or an email provider when
+// STAGING_PREVIEW is on, but every secret, HTTPS and Redis check still holds.
+func TestStagingPreviewAllowsLocalMediaAndLogEmailOnly(t *testing.T) {
+	productionBase(t)
+	t.Setenv("ENV", "staging")
+	t.Setenv("STAGING_PREVIEW", "true")
+	t.Setenv("STORAGE_PROVIDER", "local")
+	t.Setenv("EMAIL_PROVIDER", "log")
+	t.Setenv("MEDIA_BASE_URL", "")
+	t.Setenv("CLOUDFRONT_KEY_PAIR_ID", "")
+	t.Setenv("CLOUDFRONT_PRIVATE_KEY_PATH", "")
+	if err := Load().Validate(); err != nil {
+		t.Fatalf("staging preview with local media and log email was refused: %v", err)
+	}
+
+	for name, env := range map[string][2]string{
+		"published JWT secret": {"JWT_SECRET", publishedJWTSecret},
+		"http links":           {"PUBLIC_BASE_URL", "http://iconfess.onrender.com"},
+		"no redis":             {"REDIS_ADDR", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(env[0], env[1])
+			if err := Load().Validate(); err == nil {
+				t.Fatalf("staging preview booted with %s=%q", env[0], env[1])
+			}
+		})
+	}
+}
+
+func TestStagingPreviewIsRefusedOutsideStaging(t *testing.T) {
+	productionBase(t)
+	t.Setenv("STAGING_PREVIEW", "true")
+	t.Setenv("STORAGE_PROVIDER", "local")
+	err := Load().Validate()
+	if err == nil || !strings.Contains(err.Error(), "STAGING_PREVIEW") {
+		t.Fatalf("production accepted STAGING_PREVIEW: %v", err)
+	}
+}
+
+// TestRedisTLSIsReadFromEnv: REDIS_TLS was documented and honoured by the
+// Redis clients but never loaded, so Upstash (TLS-only) could not connect.
+func TestRedisTLSIsReadFromEnv(t *testing.T) {
+	t.Setenv("REDIS_TLS", "true")
+	if !Load().RedisTLS {
+		t.Fatal("REDIS_TLS=true did not set Config.RedisTLS")
+	}
+	t.Setenv("REDIS_TLS", "")
+	if Load().RedisTLS {
+		t.Fatal("RedisTLS is on without REDIS_TLS")
+	}
+}
