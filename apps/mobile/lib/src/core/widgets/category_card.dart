@@ -89,7 +89,7 @@ class CategoryCard extends StatelessWidget {
                         color: dark
                             ? IConfess.colorNeutral0.withValues(alpha: 0.12)
                             : IConfess.colorNeutral0,
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(IConfess.radiusSm),
                       ),
                       child: Icon(Icons.north_east_rounded, size: 16, color: ink),
                     ),

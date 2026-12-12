@@ -53,7 +53,14 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = immersive ? AppTheme.immersive() : Theme.of(context);
+    final base = immersive ? AppTheme.immersive() : Theme.of(context);
+    // Fields sit on the page as white boxes with a hairline, like the web
+    // sign-in, rather than as tinted wells.
+    final theme = base.copyWith(
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        fillColor: base.scaffoldBackgroundColor,
+      ),
+    );
     final topInset = MediaQuery.paddingOf(context).top;
 
     return Theme(
@@ -91,18 +98,11 @@ class AuthScaffold extends StatelessWidget {
                                 heading: heading,
                                 onBack: onBack,
                               ),
-                              // The form sits on a rounded sheet that overlaps
-                              // the band, the same shape as the web's phone
-                              // layout.
-                              Transform.translate(
-                                offset: const Offset(0, -IConfess.space6),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: theme.scaffoldBackgroundColor,
-                                    borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(28),
-                                    ),
-                                  ),
+                              // The form sits on the plain page below the band,
+                              // the same as the web's phone layout.
+                              Builder(
+                                builder: (context) => Container(
+                                  color: theme.scaffoldBackgroundColor,
                                   padding: const EdgeInsets.fromLTRB(
                                     IConfess.space5,
                                     IConfess.space6,
@@ -210,7 +210,7 @@ class _AuthBand extends StatelessWidget {
               IConfess.space3,
               topInset + IConfess.space2,
               IConfess.space5,
-              IConfess.space6 + IConfess.space7,
+              IConfess.space6,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,7 +289,7 @@ Future<T?> showAuthSheet<T>(
     showDragHandle: true,
     useSafeArea: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
     builder: (context) {
       final surfaces = AppSurfaces.of(context);
@@ -312,7 +312,7 @@ Future<T?> showAuthSheet<T>(
                   height: 56,
                   decoration: BoxDecoration(
                     color: surfaces.primary.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(IConfess.radiusMd),
                   ),
                   child: Icon(icon, color: surfaces.primary),
                 ),
