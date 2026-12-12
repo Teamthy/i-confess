@@ -16,3 +16,4 @@ export 'src/secure_token_store.dart';
 export 'src/cache.dart';
 export 'src/repository.dart';
 export 'src/result.dart';
+export 'src/two_factor.dart';

@@ -266,6 +266,15 @@ extension IConfessEndpoints on ApiClient {
           [Map<String, dynamic>? body]) =>
       post('/auth/mfa/disable', body);
 
+  /// Replace recovery codes (needs a current code)
+  Future<Map<String, dynamic>> postAuthMfaRecoveryCodes(
+          [Map<String, dynamic>? body]) =>
+      post('/auth/mfa/recovery-codes', body);
+
+  /// Forget every trusted device
+  Future<Map<String, dynamic>> deleteAuthMfaTrustedDevices() =>
+      delete('/auth/mfa/trusted-devices');
+
   // ---- profile ----
   /// Account summary
   Future<Map<String, dynamic>> getMe() => get('/me');

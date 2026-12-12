@@ -125,6 +125,94 @@ void main() {
     });
   });
 
+  group('two-factor', () {
+    TwoFactorRepository repo() => TwoFactorRepository(client);
+
+    test('confirm with the password stores the upgraded session', () async {
+      await tokens.save('old-session');
+      api.respond('/auth/mfa/confirm', 200, {
+        'enabled': true,
+        'recovery_codes': ['AAAA-BBBB', 'CCCC-DDDD'],
+        'token': 'mfa-session',
+        'mfa_verified': true,
+      });
+
+      final result = await repo().confirm(code: ' 123456 ', password: 'pw');
+
+      final confirmed = (result as WriteSuccess<TwoFactorConfirmed>).value;
+      expect(confirmed.sessionUpgraded, isTrue);
+      expect(confirmed.recoveryCodes, ['AAAA-BBBB', 'CCCC-DDDD']);
+      expect(await tokens.read(), 'mfa-session');
+      final sent = jsonDecode(api.lastBody!) as Map<String, dynamic>;
+      expect(sent, {'code': '123456', 'password': 'pw'});
+    });
+
+    test('confirm without an upgrade keeps the old session', () async {
+      await tokens.save('old-session');
+      api.respond('/auth/mfa/confirm', 200, {
+        'enabled': true,
+        'recovery_codes': ['AAAA-BBBB'],
+        'mfa_verified': false,
+      });
+
+      final result = await repo().confirm(code: '123456');
+
+      expect((result as WriteSuccess<TwoFactorConfirmed>).value.sessionUpgraded, isFalse);
+      expect(await tokens.read(), 'old-session');
+    });
+
+    test('a wrong code comes back as a failure with its code', () async {
+      api.respond('/auth/mfa/recovery-codes', 401,
+          {'error': 'that code is not valid', 'code': 'MFA_CODE_INVALID'});
+
+      final result = await repo().regenerateRecoveryCodes('000000');
+
+      final failure = result as WriteFailure<List<String>>;
+      expect((failure.error as ApiError).code, ErrorCodes.mfaCodeInvalid);
+    });
+
+    test('status reads remaining codes and trusted devices', () async {
+      api.respond('/auth/mfa', 200, {
+        'enabled': true,
+        'pending': false,
+        'recovery_codes_remaining': 2,
+        'trusted_devices': 1,
+      });
+
+      final status = (await repo().status() as WriteSuccess<TwoFactorStatus>).value;
+
+      expect(status.enabled, isTrue);
+      expect(status.recoveryCodesRemaining, 2);
+      expect(status.recoveryCodesLow, isTrue);
+      expect(status.trustedDevices, 1);
+    });
+  });
+
+  group('server-drawn QR code', () {
+    test('reads the modules back out of the SVG', () {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" '
+          'shape-rendering="crispEdges"><rect width="29" height="29" fill="#fff"/>'
+          '<path fill="#000" d="M4 4h1v1h-1zM5 4h1v1h-1zM24 24h1v1h-1z"/></svg>';
+
+      final qr = QrModules.parse(svg)!;
+
+      expect(qr.size, 29);
+      expect(qr.dark, [(4, 4), (5, 4), (24, 24)]);
+    });
+
+    test('anything else is refused rather than drawn wrong', () {
+      expect(QrModules.parse(''), isNull);
+      expect(QrModules.parse('<svg viewBox="0 0 10 10"><path d="M40 4h1v1h-1z"/></svg>'), isNull);
+      expect(QrModules.parse('<svg viewBox="0 0 10 12"><path d="M1 1h1v1h-1z"/></svg>'), isNull);
+    });
+
+    test('the key is grouped in fours for typing', () {
+      const setup = TwoFactorSetup(
+          secret: 'JBSWY3DPEHPK3PXPAB', provisioningUri: '', qrSvg: '', digits: 6, periodSeconds: 30);
+      expect(setup.groupedSecret, 'JBSW Y3DP EHPK 3PXP AB');
+    });
+  });
+
   group('sign-in', () {
     test('an MFA challenge is not reported as a failure', () async {
       api.respond('/auth/login', 200, {'mfa_required': true});
@@ -176,6 +264,45 @@ void main() {
       expect(await tokens.read(), 'session-token',
           reason: 'a token nobody stored cannot be sent on the next request');
       expect(await client.hasSession(), isTrue);
+    });
+
+    test('trusting a device sends trust_device with the code and returns the device token', () async {
+      api.respond('/auth/login', 200, {
+        'token': 'session-token',
+        'user': {'id': 'u-1'},
+        'device_token': 'dev-123',
+        'device_trusted_until': '2026-12-19T10:00:00Z',
+      });
+
+      final outcome = await authRepo().signIn(
+          email: 'a@b.com', password: 'pw', code: '123456', trustDevice: true);
+
+      final sent = jsonDecode(api.lastBody!) as Map<String, dynamic>;
+      expect(sent['trust_device'], isTrue);
+      expect(sent['code'], '123456');
+      final signedIn = outcome as SignedIn;
+      expect(signedIn.deviceToken, 'dev-123');
+      expect(signedIn.deviceTrustedUntil, DateTime.utc(2026, 12, 19, 10));
+    });
+
+    test('trust_device is not sent without a code', () async {
+      api.respond('/auth/login', 200, {'mfa_required': true});
+
+      await authRepo().signIn(email: 'a@b.com', password: 'pw', trustDevice: true);
+
+      final sent = jsonDecode(api.lastBody!) as Map<String, dynamic>;
+      expect(sent.containsKey('trust_device'), isFalse);
+    });
+
+    test('a refused device token is reported so the app can forget it', () async {
+      api.respond('/auth/login', 200, {'mfa_required': true});
+
+      final outcome =
+          await authRepo().signIn(email: 'a@b.com', password: 'pw', deviceToken: 'stale');
+
+      final sent = jsonDecode(api.lastBody!) as Map<String, dynamic>;
+      expect(sent['device_token'], 'stale');
+      expect((outcome as MfaRequired).deviceTokenRejected, isTrue);
     });
 
     test('an MFA challenge stores no session', () async {

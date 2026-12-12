@@ -289,7 +289,8 @@ func (h *Handler) issueTokenWith(w http.ResponseWriter, r *http.Request, u *mode
 	for k, v := range extra {
 		out[k] = v
 	}
-	if role != "" {
+	if hint := h.consoleRole(r.Context(), u.ID); hint != "" {
+		role = hint
 		// The client uses this to land admins in the console rather than the
 		// listener app. It is a routing hint only: every admin route re-reads
 		// the role from the session server-side, so a forged value opens
@@ -367,7 +368,7 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"user": u, "plan": plan}
 	// Same routing hint as sign-in, so a client restoring a stored session
 	// learns about a role granted or revoked since it signed in.
-	if role, err := h.users.AdminRole(r.Context(), u.ID); err == nil && role != "" {
+	if role := h.consoleRole(r.Context(), u.ID); role != "" {
 		out["admin_role"] = role
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)

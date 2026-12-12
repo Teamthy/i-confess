@@ -554,3 +554,42 @@ func (s *RBACStore) GetUserEffectivePermissions(ctx context.Context, userID stri
 	}
 	return out, nil
 }
+
+// CustomPermissions returns what an account's custom roles grant, for the
+// route rulebook (auth.RequireLevel). Built-in roles are not included: they
+// are admitted by name from admin_users, and their permissions live in code.
+//
+// Unknown permission names and "*" are dropped. Custom roles are created
+// through a check that refuses both, but a hand-edited row must not be able to
+// turn a custom role into a super admin.
+func (s *RBACStore) CustomPermissions(ctx context.Context, userID string) ([]auth.Permission, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT COALESCE(r.permissions,'[]')
+		   FROM rbac_user_roles ur JOIN rbac_roles r ON ur.role_id = r.id
+		  WHERE ur.user_id = ? AND COALESCE(r.is_system, 0) = 0
+		    AND ur.deleted_at IS NULL AND r.deleted_at IS NULL`, userID)
+	if err != nil {
+		if isNoSuchTable(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	defer rows.Close()
+	seen := map[string]bool{}
+	var out []auth.Permission
+	for rows.Next() {
+		var raw string
+		if err := rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		var perms []string
+		_ = json.Unmarshal([]byte(raw), &perms)
+		for _, p := range perms {
+			if !seen[p] && isValidPermission(p) {
+				seen[p] = true
+				out = append(out, auth.Permission(p))
+			}
+		}
+	}
+	return out, rows.Err()
+}

@@ -390,6 +390,10 @@ jobs:
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: ../scripts/ci-check.sh npm run test:session-token
 
+      - name: Admin console section tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: ../scripts/ci-check.sh npm run test:admin-nav
+
       - name: Build
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: ../scripts/ci-check.sh npm run build

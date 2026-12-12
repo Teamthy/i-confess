@@ -59,9 +59,10 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.security_rounded),
-            title: const Text('Security'),
+            title: const Text('Two-factor sign-in'),
+            subtitle: const Text('Authenticator codes, recovery codes, trusted devices'),
             trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => context.go('/settings/security'),
+            onTap: () => context.go(AppRoutes.settingsSecurity),
           ),
           ListTile(
             leading: const Icon(Icons.shield_outlined),

@@ -32,6 +32,7 @@ import '../../features/premium/premium_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/settings/safety_screen.dart';
+import '../../features/settings/two_factor_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/shell/placeholder_screen.dart';
 import '../../features/splash/splash_screen.dart';
@@ -358,6 +359,11 @@ GoRouter createRouter(
             path: 'devices',
             name: AppRouteNames.settingsDevices,
             builder: (context, state) => const DevicesScreen(),
+          ),
+          GoRoute(
+            path: 'security',
+            name: AppRouteNames.settingsSecurity,
+            builder: (context, state) => const TwoFactorScreen(),
           ),
           GoRoute(
             path: 'safety',
