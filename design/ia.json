@@ -809,7 +809,7 @@
     {
       "endpoint": "GET /site/legal/{kind}",
       "category": "web-admin",
-      "reason": "The privacy policy and terms (server/internal/legal), rendered by the website's /privacy and /terms pages (web/components/legal-document.tsx). The mobile app links to those web pages."
+      "reason": "The privacy policy and terms (server/internal/legal), rendered by the website's /privacy and /terms pages (web/components/legal-document.tsx). The mobile app has no in-app legal screen yet (app-store listings link to the web pages)."
     },
     {
       "endpoint": "GET /bible/registry",
