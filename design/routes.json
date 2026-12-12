@@ -114,14 +114,14 @@
   {
     "method": "GET",
     "path": "/admin/audit",
-    "auth": "admin",
+    "auth": "auditor,analytics_admin",
     "summary": "Recent privileged actions",
     "tag": "admin-ops"
   },
   {
     "method": "GET",
     "path": "/admin/audit/export",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "Export audit logs",
     "tag": "admin-ops"
   },
@@ -135,21 +135,21 @@
   {
     "method": "GET",
     "path": "/admin/bible/audio",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "List Bible audio rights-review assets",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/admin/bible/audio",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Register a checksum-verified Bible audio manifest",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/admin/bible/audio/{id}/review",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Approve or withdraw rights-cleared Bible audio",
     "tag": "admin-bible"
   },
@@ -163,28 +163,28 @@
   {
     "method": "POST",
     "path": "/admin/bible/catalog/sync",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Synchronize HelloAO catalog metadata without granting rights",
     "tag": "admin-bible"
   },
   {
     "method": "GET",
     "path": "/admin/bible/cross-references",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "List proposed and reviewed cross-references",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/admin/bible/cross-references",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "Propose a cross-reference for review",
     "tag": "admin-bible"
   },
   {
     "method": "PATCH",
     "path": "/admin/bible/cross-references/{id}",
-    "auth": "admin",
+    "auth": "bible_admin,theological_reviewer",
     "summary": "Approve or withdraw a cross-reference",
     "tag": "admin-bible"
   },
@@ -198,7 +198,7 @@
   {
     "method": "GET",
     "path": "/admin/bible/metrics",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin",
     "summary": "Sanitized Bible operation metrics without private study payloads",
     "tag": "admin-bible"
   },
@@ -212,56 +212,56 @@
   {
     "method": "GET",
     "path": "/admin/bible/plans",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "List Bible plans across editorial statuses",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/admin/bible/plans",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin",
     "summary": "Create a draft Bible reading plan",
     "tag": "admin-bible"
   },
   {
     "method": "GET",
     "path": "/admin/bible/plans/{id}",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "Load a Bible plan and its unpublished day references",
     "tag": "admin-bible"
   },
   {
     "method": "PATCH",
     "path": "/admin/bible/plans/{id}",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Review or publish a Bible reading plan",
     "tag": "admin-bible"
   },
   {
     "method": "PUT",
     "path": "/admin/bible/plans/{id}/days/{day}",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin",
     "summary": "Edit an unpublished Bible plan day",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/admin/bible/translations/{id}/rights",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Review independent Bible translation rights",
     "tag": "admin-bible"
   },
   {
     "method": "GET",
     "path": "/admin/bible/verse-of-day",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "List reviewed Bible verses of the day",
     "tag": "admin-bible"
   },
   {
     "method": "PUT",
     "path": "/admin/bible/verse-of-day/{day}",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Review a verse-of-day reference",
     "tag": "admin-bible"
   },
@@ -344,6 +344,55 @@
   },
   {
     "method": "GET",
+    "path": "/admin/consistency",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Consistency engine summary, rules and ladder",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/consistency/gifts",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Gift rewards waiting to be sent, or sent",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/consistency/gifts/{id}/fulfil",
+    "auth": "support_admin",
+    "summary": "Mark a gift reward sent (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/admin/consistency/profiles",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Search consistency profiles; flagged and hidden lists",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "POST",
+    "path": "/admin/consistency/profiles/{userID}/moderate",
+    "auth": "support_admin",
+    "summary": "Hide from boards, clear a flag or reset a streak (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/consistency/rules",
+    "auth": "admin",
+    "summary": "Update practice rules (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/consistency/tiers",
+    "auth": "admin",
+    "summary": "Replace the rank ladder (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
     "path": "/admin/feeder/coverage",
     "auth": "audio_producer,voice_manager,ml_engineer,auditor",
     "summary": "Latest script run per confession and minister",
@@ -380,7 +429,7 @@
   {
     "method": "GET",
     "path": "/admin/metrics",
-    "auth": "admin",
+    "auth": "auditor,analytics_admin",
     "summary": "Security event counters",
     "tag": "admin-ops"
   },
@@ -429,7 +478,7 @@
   {
     "method": "GET",
     "path": "/admin/ops/flags",
-    "auth": "auditor",
+    "auth": "auditor,analytics_admin",
     "summary": "Feature flags with the value each instance is serving",
     "tag": "admin-ops"
   },
@@ -443,14 +492,14 @@
   {
     "method": "GET",
     "path": "/admin/ops/overview",
-    "auth": "auditor",
+    "auth": "auditor,analytics_admin",
     "summary": "DevOps overview: build, dependencies, queue, recent errors, latency, rate limits, flags",
     "tag": "admin-ops"
   },
   {
     "method": "GET",
     "path": "/admin/plans",
-    "auth": "content_admin",
+    "auth": "analytics_admin",
     "summary": "List pricing plans (admin-editable)",
     "tag": "admin-content"
   },
@@ -478,7 +527,7 @@
   {
     "method": "GET",
     "path": "/admin/queue",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "Background queue: counts by status and the job types this server runs",
     "tag": "admin-queue"
   },
@@ -548,7 +597,7 @@
   {
     "method": "GET",
     "path": "/admin/security/overview",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "Security overview and recent events",
     "tag": "admin-ops"
   },
@@ -562,35 +611,35 @@
   {
     "method": "GET",
     "path": "/admin/stats",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "Platform totals",
     "tag": "admin-ops"
   },
   {
     "method": "GET",
     "path": "/admin/subscriptions",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin",
     "summary": "List subscribers with filters",
     "tag": "admin-billing"
   },
   {
     "method": "GET",
     "path": "/admin/subscriptions/summary",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin",
     "summary": "Subscriber counts, revenue estimate and payment setup",
     "tag": "admin-billing"
   },
   {
     "method": "GET",
     "path": "/admin/subscriptions/webhooks",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin",
     "summary": "Recent store and Paystack notifications",
     "tag": "admin-billing"
   },
   {
     "method": "GET",
     "path": "/admin/subscriptions/{userID}",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin",
     "summary": "One subscriber: record, notifications, checkouts",
     "tag": "admin-billing"
   },
@@ -611,7 +660,7 @@
   {
     "method": "GET",
     "path": "/admin/system/health",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "System health and inventory",
     "tag": "admin-ops"
   },
@@ -1386,6 +1435,20 @@
     "tag": "content"
   },
   {
+    "method": "GET",
+    "path": "/consistency/ladder",
+    "auth": "public",
+    "summary": "The rank ladder: thresholds, rewards and the practice rules",
+    "tag": "consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/consistency/leaderboard",
+    "auth": "user",
+    "summary": "Opt-in leaderboard by streak, days or points, overall or per category",
+    "tag": "consistency"
+  },
+  {
     "method": "POST",
     "path": "/contact",
     "auth": "public",
@@ -1776,6 +1839,20 @@
     "auth": "user",
     "summary": "Offer a personal confession for moderation review",
     "tag": "moderation"
+  },
+  {
+    "method": "GET",
+    "path": "/me/consistency",
+    "auth": "user",
+    "summary": "My streak, rank, progress, calendar, points, freezes and rewards",
+    "tag": "consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/me/consistency/leaderboard",
+    "auth": "user",
+    "summary": "Opt in or out of leaderboards and set my alias",
+    "tag": "consistency"
   },
   {
     "method": "DELETE",
@@ -2473,14 +2550,14 @@
   {
     "method": "GET",
     "path": "/v1/admin/audit",
-    "auth": "admin",
+    "auth": "auditor,analytics_admin",
     "summary": "Recent privileged actions",
     "tag": "admin-ops"
   },
   {
     "method": "GET",
     "path": "/v1/admin/audit/export",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "Export audit logs",
     "tag": "admin-ops"
   },
@@ -2494,21 +2571,21 @@
   {
     "method": "GET",
     "path": "/v1/admin/bible/audio",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "List Bible audio rights-review assets",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/v1/admin/bible/audio",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Register a checksum-verified Bible audio manifest",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/v1/admin/bible/audio/{id}/review",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Approve or withdraw rights-cleared Bible audio",
     "tag": "admin-bible"
   },
@@ -2522,28 +2599,28 @@
   {
     "method": "POST",
     "path": "/v1/admin/bible/catalog/sync",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Synchronize HelloAO catalog metadata without granting rights",
     "tag": "admin-bible"
   },
   {
     "method": "GET",
     "path": "/v1/admin/bible/cross-references",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "List proposed and reviewed cross-references",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/v1/admin/bible/cross-references",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "Propose a cross-reference for review",
     "tag": "admin-bible"
   },
   {
     "method": "PATCH",
     "path": "/v1/admin/bible/cross-references/{id}",
-    "auth": "admin",
+    "auth": "bible_admin,theological_reviewer",
     "summary": "Approve or withdraw a cross-reference",
     "tag": "admin-bible"
   },
@@ -2557,7 +2634,7 @@
   {
     "method": "GET",
     "path": "/v1/admin/bible/metrics",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin",
     "summary": "Sanitized Bible operation metrics without private study payloads",
     "tag": "admin-bible"
   },
@@ -2571,56 +2648,56 @@
   {
     "method": "GET",
     "path": "/v1/admin/bible/plans",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "List Bible plans across editorial statuses",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/v1/admin/bible/plans",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin",
     "summary": "Create a draft Bible reading plan",
     "tag": "admin-bible"
   },
   {
     "method": "GET",
     "path": "/v1/admin/bible/plans/{id}",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "Load a Bible plan and its unpublished day references",
     "tag": "admin-bible"
   },
   {
     "method": "PATCH",
     "path": "/v1/admin/bible/plans/{id}",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Review or publish a Bible reading plan",
     "tag": "admin-bible"
   },
   {
     "method": "PUT",
     "path": "/v1/admin/bible/plans/{id}/days/{day}",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin",
     "summary": "Edit an unpublished Bible plan day",
     "tag": "admin-bible"
   },
   {
     "method": "POST",
     "path": "/v1/admin/bible/translations/{id}/rights",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Review independent Bible translation rights",
     "tag": "admin-bible"
   },
   {
     "method": "GET",
     "path": "/v1/admin/bible/verse-of-day",
-    "auth": "admin",
+    "auth": "bible_admin,content_admin,theological_reviewer",
     "summary": "List reviewed Bible verses of the day",
     "tag": "admin-bible"
   },
   {
     "method": "PUT",
     "path": "/v1/admin/bible/verse-of-day/{day}",
-    "auth": "admin",
+    "auth": "bible_admin",
     "summary": "Review a verse-of-day reference",
     "tag": "admin-bible"
   },
@@ -2703,6 +2780,55 @@
   },
   {
     "method": "GET",
+    "path": "/v1/admin/consistency",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Consistency engine summary, rules and ladder",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/consistency/gifts",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Gift rewards waiting to be sent, or sent",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/consistency/gifts/{id}/fulfil",
+    "auth": "support_admin",
+    "summary": "Mark a gift reward sent (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/consistency/profiles",
+    "auth": "support_admin,analytics_admin,content_admin",
+    "summary": "Search consistency profiles; flagged and hidden lists",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/consistency/profiles/{userID}/moderate",
+    "auth": "support_admin",
+    "summary": "Hide from boards, clear a flag or reset a streak (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/consistency/rules",
+    "auth": "admin",
+    "summary": "Update practice rules (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/consistency/tiers",
+    "auth": "admin",
+    "summary": "Replace the rank ladder (audited)",
+    "tag": "admin-consistency"
+  },
+  {
+    "method": "GET",
     "path": "/v1/admin/feeder/coverage",
     "auth": "audio_producer,voice_manager,ml_engineer,auditor",
     "summary": "Latest script run per confession and minister",
@@ -2739,7 +2865,7 @@
   {
     "method": "GET",
     "path": "/v1/admin/metrics",
-    "auth": "admin",
+    "auth": "auditor,analytics_admin",
     "summary": "Security event counters",
     "tag": "admin-ops"
   },
@@ -2788,7 +2914,7 @@
   {
     "method": "GET",
     "path": "/v1/admin/ops/flags",
-    "auth": "auditor",
+    "auth": "auditor,analytics_admin",
     "summary": "Feature flags with the value each instance is serving",
     "tag": "admin-ops"
   },
@@ -2802,14 +2928,14 @@
   {
     "method": "GET",
     "path": "/v1/admin/ops/overview",
-    "auth": "auditor",
+    "auth": "auditor,analytics_admin",
     "summary": "DevOps overview: build, dependencies, queue, recent errors, latency, rate limits, flags",
     "tag": "admin-ops"
   },
   {
     "method": "GET",
     "path": "/v1/admin/plans",
-    "auth": "content_admin",
+    "auth": "analytics_admin",
     "summary": "List pricing plans (admin-editable)",
     "tag": "admin-content"
   },
@@ -2837,7 +2963,7 @@
   {
     "method": "GET",
     "path": "/v1/admin/queue",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "Background queue: counts by status and the job types this server runs",
     "tag": "admin-queue"
   },
@@ -2907,7 +3033,7 @@
   {
     "method": "GET",
     "path": "/v1/admin/security/overview",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "Security overview and recent events",
     "tag": "admin-ops"
   },
@@ -2921,35 +3047,35 @@
   {
     "method": "GET",
     "path": "/v1/admin/stats",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "Platform totals",
     "tag": "admin-ops"
   },
   {
     "method": "GET",
     "path": "/v1/admin/subscriptions",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin",
     "summary": "List subscribers with filters",
     "tag": "admin-billing"
   },
   {
     "method": "GET",
     "path": "/v1/admin/subscriptions/summary",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin",
     "summary": "Subscriber counts, revenue estimate and payment setup",
     "tag": "admin-billing"
   },
   {
     "method": "GET",
     "path": "/v1/admin/subscriptions/webhooks",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin",
     "summary": "Recent store and Paystack notifications",
     "tag": "admin-billing"
   },
   {
     "method": "GET",
     "path": "/v1/admin/subscriptions/{userID}",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin",
     "summary": "One subscriber: record, notifications, checkouts",
     "tag": "admin-billing"
   },
@@ -2970,7 +3096,7 @@
   {
     "method": "GET",
     "path": "/v1/admin/system/health",
-    "auth": "admin",
+    "auth": "analytics_admin",
     "summary": "System health and inventory",
     "tag": "admin-ops"
   },
@@ -2998,7 +3124,7 @@
   {
     "method": "GET",
     "path": "/v1/admin/users/admins",
-    "auth": "admin",
+    "auth": "support_admin",
     "summary": "List admin accounts",
     "tag": "admin-users"
   },
@@ -3019,7 +3145,7 @@
   {
     "method": "POST",
     "path": "/v1/admin/users/status",
-    "auth": "admin",
+    "auth": "support_admin",
     "summary": "Suspend or restore an account",
     "tag": "admin-users"
   },
@@ -3745,6 +3871,20 @@
     "tag": "content"
   },
   {
+    "method": "GET",
+    "path": "/v1/consistency/ladder",
+    "auth": "public",
+    "summary": "The rank ladder: thresholds, rewards and the practice rules",
+    "tag": "consistency"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/consistency/leaderboard",
+    "auth": "user",
+    "summary": "Opt-in leaderboard by streak, days or points, overall or per category",
+    "tag": "consistency"
+  },
+  {
     "method": "POST",
     "path": "/v1/contact",
     "auth": "public",
@@ -4135,6 +4275,20 @@
     "auth": "user",
     "summary": "Offer a personal confession for moderation review",
     "tag": "moderation"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/me/consistency",
+    "auth": "user",
+    "summary": "My streak, rank, progress, calendar, points, freezes and rewards",
+    "tag": "consistency"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/me/consistency/leaderboard",
+    "auth": "user",
+    "summary": "Opt in or out of leaderboards and set my alias",
+    "tag": "consistency"
   },
   {
     "method": "DELETE",

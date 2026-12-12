@@ -97,9 +97,9 @@ export const confBySlug = (s: string) => CONFESSIONS.find((c) => c.slug === s);
 export const artBySlug = (s: string) => ARTICLES.find((a) => a.slug === s);
 
 /* deterministic navy motif per slug — ported from the retired app */
-const TONES = ["#00072D", "#051650", "#081D61", "#0A2472", "#123499", "#141918", "#0A0E0D", "#051650"];
+const TONES = ["#00072D", "#051650", "#081D61", "#0A2472", "#123499", "#12141A", "#090A0F", "#051650"];
 export function railColor(slug: string) { let h = 0; for (const ch of slug) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TONES[h % TONES.length]; }
-const PAIRS: Record<string, [string, string]> = { "#00072D": ["#123499", "#00072D"], "#051650": ["#425EAF", "#051650"], "#081D61": ["#123499", "#081D61"], "#0A2472": ["#7288C4", "#0A2472"], "#123499": ["#A3B3DA", "#123499"], "#141918": ["#425EAF", "#141918"], "#0A0E0D": ["#123499", "#0A0E0D"] };
+const PAIRS: Record<string, [string, string]> = { "#00072D": ["#123499", "#00072D"], "#051650": ["#425EAF", "#051650"], "#081D61": ["#123499", "#081D61"], "#0A2472": ["#7288C4", "#0A2472"], "#123499": ["#A3B3DA", "#123499"], "#12141A": ["#425EAF", "#12141A"], "#090A0F": ["#123499", "#090A0F"] };
 export function motifStyle(slug: string): React.CSSProperties { const b = railColor(slug); const p = PAIRS[b] || ["#123499", "#00072D"]; return { background: `linear-gradient(135deg, ${p[0]} 0%, ${p[1]} 78%)` }; }
 
 /** Confessions in a category. Confessions carry the category NAME, not the
@@ -126,7 +126,14 @@ export const CAT_IMAGES: Record<string, string> = new Proxy({} as Record<string,
 export function sessionsFor(catSlug: string): Session[] {
   return SESSIONS.filter((s) => s.category === catSlug).sort((a, b) => a.minutes - b.minutes);
 }
-export const sessionBySlug = (s: string) => SESSIONS.find((x) => x.slug === s);
+export const ALL_SESSIONS: Session[] = CATEGORIES.slice(0, 12).flatMap((c) => sessionsFor(c.slug));
+export const sessionBySlug = (s: string): Session | undefined => {
+  const listed = ALL_SESSIONS.find((x) => x.slug === s);
+  if (listed) return listed;
+  // Every category has 5/10/15-minute sessions, not only the first twelve listed.
+  const m = /^(.+)-(5|10|15)-min$/.exec(s);
+  return m ? sessionsFor(m[1]).find((x) => x.minutes === Number(m[2])) : undefined;
+};
 
 export type QueueItem = PlaybackItem;
 export const queueItem = (c: Confession, variant: "short" | "medium" | "long" = "medium"): QueueItem => ({ slug: c.slug, title: c.title, category: c.category, text: c[variant] });

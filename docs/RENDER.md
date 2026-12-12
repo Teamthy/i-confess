@@ -1,0 +1,70 @@
+# The API on Render (login preview)
+
+`render.yaml` at the repository root is a Render Blueprint. It creates:
+
+- **iconfess-api**: the Go API built from `server/Dockerfile`, as
+  `ENV=staging` with `STAGING_PREVIEW=true`.
+- **iconfess-redis**: a free Render Key Value (Redis-compatible) instance on
+  Render's private network, wired to `REDIS_ADDR`. No external Redis account
+  and no `REDIS_TLS` are needed while it is inside Render.
+
+The database is the Supabase project (see [SUPABASE.md](SUPABASE.md)). The web
+site on Vercel reaches the API through its same-origin `/api` proxy, so the
+only change on Vercel is `IC_API_URL`.
+
+## What the preview mode is
+
+`STAGING_PREVIEW=true` is accepted only with `ENV=staging`; production refuses
+it. It relaxes exactly two boot checks:
+
+| Check | Normal staging/production | Preview |
+|---|---|---|
+| Media storage | R2 or CloudFront-signed S3 required | `STORAGE_PROVIDER=local` allowed (ephemeral: lost on every deploy or restart) |
+| Email | Postmark required | `EMAIL_PROVIDER=log` allowed: verification and reset links are written to the service's logs, which only the account owner can read |
+
+Everything else still holds: generated `JWT_SECRET` and `AUDIO_SIGN_SECRET`,
+an https `PUBLIC_BASE_URL`, Redis, admin 2FA, and `BILLING_VERIFIER=disabled`
+(the staging-only payments-off mode). The server logs a `WARNING:
+STAGING_PREVIEW is on` line at boot.
+
+Do not invite real users to a preview: their reset links land in logs and any
+generated audio disappears on redeploy.
+
+## First deploy
+
+1. Render dashboard → **New** → **Blueprint** → pick the `i-confess` repo →
+   branch `main`. Render reads `render.yaml`.
+2. It asks for the two `sync: false` values:
+   - `DATABASE_URL`: the Supabase **session pooler** string for `iconfess_app`
+     (port 5432, `?sslmode=require`). Copy the host from Supabase → Connect →
+     Session pooler. Never port 6543.
+   - `PUBLIC_BASE_URL`: the web site's https address on Vercel.
+3. Apply. The first build takes a few minutes. The API migrates the schema at
+   boot (`DB_SCHEMA_MODE=migrate`) and adds the canonical content
+   (`seed.EnsureContent`, idempotent).
+4. Check `https://<service>.onrender.com/health/ready`.
+5. Vercel → project → Settings → Environment Variables: set
+   `IC_API_URL=https://<service>.onrender.com` for Production and Preview,
+   then redeploy (rewrites are read at build time).
+6. Log in on the site with a seed account. Admin accounts are sent to set up
+   two-factor first.
+
+## Free plan notes
+
+- The web service sleeps after 15 idle minutes; the next request wakes it in
+  about a minute. The web form waits 15 s and then says the server can't be
+  reached, so the first try after a sleep can fail. Upgrade the service to a
+  paid instance to remove the sleep.
+- Free Key Value has no persistence. Losing it only resets rate-limit counters
+  and cache signals.
+
+## Moving to the full setup
+
+Set `ENV=production`, remove `STAGING_PREVIEW`, and add: R2 media
+(`STORAGE_PROVIDER=s3`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION=auto`,
+`S3_ACCESS_KEY`, `S3_SECRET_KEY`), Postmark (`EMAIL_PROVIDER=postmark`,
+`POSTMARK_TOKEN`, `EMAIL_FROM`), and a real `BILLING_VERIFIER`. Run
+migrations as a pre-deploy step (`./iconfess-server --migrate` with
+`MIGRATION_DATABASE_URL`) with `DB_SCHEMA_MODE=verify` on the server, as
+[DEPLOYMENT.md](DEPLOYMENT.md) describes. Check `TRUSTED_PROXY_HOPS` against
+the `X-Forwarded-For` Render actually sends before relying on per-IP limits.

@@ -24,7 +24,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { authFetch, type AuthUser } from "./auth-client";
+import { authFetch, withAdminRole, type AuthUser } from "./auth-client";
 
 export type { AuthUser };
 
@@ -32,6 +32,8 @@ export type LoginOutcome = {
   ok: boolean;
   /** HTTP status; 0 means the API could not be reached at all. */
   status?: number;
+  /** Machine code from authFetch, e.g. "unreachable" when no API answered. */
+  code?: string;
   error?: string;
   /** Credentials were right; the account wants its second-factor code. */
   mfaRequired?: boolean;
@@ -83,6 +85,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, []);
 
+  // Re-read the account once a stored session is restored. The copy in
+  // localStorage dates from sign-in, so a role granted or revoked since then
+  // (or a session revoked elsewhere) would otherwise go unnoticed until some
+  // page happened to get a 401. Only a 401 clears the session: an unreachable
+  // API (the no-backend demo deployment) leaves it as it is.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    fetch("/api/me", { cache: "no-store", headers: { accept: "application/json", authorization: `Bearer ${token}` } })
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.status === 401) {
+          setTokenState(null);
+          setUser(null);
+          try {
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as { user?: AuthUser; admin_role?: string } | null;
+        if (cancelled || !data?.user) return;
+        setUser((prev) => {
+          const next = withAdminRole({ ...(prev || {}), ...data.user } as AuthUser, data.admin_role);
+          try {
+            localStorage.setItem(USER_KEY, JSON.stringify(next));
+          } catch {
+            // ignore
+          }
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // Once per restored or new token, not on every user change.
+  }, [token]);
+
   const setToken = useCallback((t: string, u: AuthUser) => {
     setTokenState(t);
     setUser(u);
@@ -120,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string, code?: string) => {
       const res = await authFetch("/auth/login", { email, password, ...(code ? { code } : {}) });
       if (res.code === "mfa_required") return { ok: false, status: res.status, mfaRequired: true, error: res.message };
-      if (!res.ok) return { ok: false, status: res.status, error: res.message ?? "That didn't work." };
+      if (!res.ok) return { ok: false, status: res.status, code: res.code, error: res.message ?? "That didn't work." };
       if (res.token && res.user) setToken(res.token, res.user);
       return { ok: true, status: res.status, user: res.user, mfaEnrolmentRequired: res.mfaEnrolmentRequired };
     },

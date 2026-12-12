@@ -111,3 +111,11 @@ func (h *Handler) AuthLevels() []string {
 	}
 	return out
 }
+
+// knownRole reports whether a role named in a route level is a built-in role.
+// A typo ("voice_manger") would otherwise admit nobody but super admins and
+// look like a deliberate restriction.
+func knownRole(role string) bool {
+	_, ok := auth.SystemRoles[role]
+	return ok
+}

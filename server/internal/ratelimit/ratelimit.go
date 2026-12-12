@@ -44,6 +44,11 @@ var (
 	// EmailSend covers reset and verification resends, which cost money and
 	// can be used to spam a third party's inbox (§17).
 	EmailSend = Rule{Burst: 4, Window: 15 * time.Minute}
+	// TokenRedeem throttles one-time token redemption (password reset, email
+	// verification) per client address. Tokens are long and random, so this
+	// is not what keeps them safe; it stops one host hammering the endpoints
+	// and keeps their database work bounded.
+	TokenRedeem = Rule{Burst: 10, Window: 10 * time.Minute}
 	// PublicForm covers the site's newsletter and contact forms, each in its
 	// own bucket so neither eats into the reset/verification budget.
 	PublicForm = Rule{Burst: 5, Window: 15 * time.Minute}

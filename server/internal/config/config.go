@@ -99,6 +99,13 @@ type Config struct {
 	// enrolled gets an MFA-verified session (there is nothing to satisfy).
 	// Defaults to on everywhere except development and test.
 	AdminMFARequired bool
+	// StagingPreview (STAGING_PREVIEW=true, ENV=staging only) boots a
+	// login-and-browse preview before media storage and email exist: local,
+	// ephemeral media is accepted and the log email sender is allowed, so
+	// verification and reset links appear in the host's private logs. Every
+	// other staging check (secrets, HTTPS links, Redis, billing) still holds,
+	// and production refuses the flag outright.
+	StagingPreview bool
 
 	// RedisPassword authenticates with Redis when required.
 	RedisPassword string
@@ -188,6 +195,8 @@ func Load() Config {
 		APNsProduction:        os.Getenv("APNS_PRODUCTION") == "true",
 		FCMServiceAccountPath: os.Getenv("FCM_SERVICE_ACCOUNT"),
 	}
+	cfg.StagingPreview = boolEnv("STAGING_PREVIEW", false)
+	cfg.RedisTLS = boolEnv("REDIS_TLS", false)
 	cfg.AdminMFARequired = boolEnv("ADMIN_MFA_REQUIRED", !cfg.unsafeDefaultsAllowed())
 	if cfg.DatabaseURL == "" && cfg.unsafeDefaultsAllowed() {
 		cfg.DatabaseURL = "host=127.0.0.1 port=5432 user=iconfess password=iconfess dbname=iconfess sslmode=disable"
@@ -233,9 +242,14 @@ func (c Config) Validate() error {
 			"ENV=%q is not a recognised environment (want development, test, staging or production); "+
 				"refusing to guess which safety checks apply", c.Env)
 	}
+	if c.StagingPreview && c.Env != "staging" {
+		return fmt.Errorf("STAGING_PREVIEW is only accepted with ENV=staging, not ENV=%q", c.Env)
+	}
 	if c.unsafeDefaultsAllowed() {
 		return nil
 	}
+	// previewMedia: a staging preview that has not set up object storage yet.
+	previewMedia := c.StagingPreview && c.StorageProvider == "local"
 	if strings.TrimSpace(c.DatabaseURL) == "" {
 		return errors.New("DATABASE_URL is required outside development and test")
 	}
@@ -299,7 +313,7 @@ func (c Config) Validate() error {
 		S3Bucket:      c.S3Bucket,
 		S3Region:      c.S3Region,
 		LocalRootPath: c.MediaDir,
-	}, !c.unsafeDefaultsAllowed()); err != nil {
+	}, !c.unsafeDefaultsAllowed() && !previewMedia); err != nil {
 		return fmt.Errorf("object storage: %w", err)
 	}
 	var directR2 bool
@@ -327,12 +341,12 @@ func (c Config) Validate() error {
 		if c.S3AccessKey == "" || c.S3SecretKey == "" {
 			return errors.New("R2 direct signing requires S3_ACCESS_KEY and S3_SECRET_KEY")
 		}
-	} else {
+	} else if !previewMedia {
 		return errors.New("configure CloudFront signed HTTPS media or an HTTPS Cloudflare R2 endpoint with private presigned URLs")
 	}
 	// The log sender prints verification and reset links. In production that
 	// would write working credentials to the log stream, so it is refused.
-	if c.EmailProvider == "log" {
+	if c.EmailProvider == "log" && !c.StagingPreview {
 		return errors.New("EMAIL_PROVIDER must not be \"log\" in production: it writes reset links to logs")
 	}
 	if c.EmailProvider == "postmark" && c.PostmarkToken == "" {

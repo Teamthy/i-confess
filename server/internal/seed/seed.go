@@ -176,12 +176,17 @@ func Seed(db *db.DB, signer storage.ObjectStorage) error {
 	}
 
 	// ---- Demo admin + demo user ----
-	// Demo credentials go through the same password policy as real
-	// registrations. Seeding a weak password is how weak passwords survive an
-	// audit: the check is on the register handler, and this code path never
-	// touches it. Validating here means a future weak demo password fails at
-	// seed time instead of quietly creating an account an attacker can guess.
-	adminHash, err := hashDemoPassword("Admin!ChangeMe-2026")
+	// The passwords are random per database and printed once to this
+	// process's log. They used to be fixed strings in this (public)
+	// repository, which made admin@iconfess.dev a super admin with a
+	// published password on any database a development build had touched,
+	// including a shared hosted one. `make seed-users` is the supported way
+	// to get known dev logins; set SEED_PASSWORD there to choose one.
+	adminPW, err := generatePassword()
+	if err != nil {
+		return err
+	}
+	adminHash, err := hashDemoPassword(adminPW)
 	if err != nil {
 		return err
 	}
@@ -193,13 +198,18 @@ func Seed(db *db.DB, signer storage.ObjectStorage) error {
 		return err
 	}
 
-	userHash, err := hashDemoPassword("Demo!ChangeMe-2026")
+	userPW, err := generatePassword()
+	if err != nil {
+		return err
+	}
+	userHash, err := hashDemoPassword(userPW)
 	if err != nil {
 		return err
 	}
 	if _, err := users.Create(bg, "demo@iconfess.dev", userHash, "Demo User", "Africa/Lagos"); err != nil {
 		return err
 	}
+	log.Printf("seed: demo logins (shown once; run `make seed-users` to reset): admin@iconfess.dev / %s, demo@iconfess.dev / %s", adminPW, userPW)
 
 	log.Printf("seed: created %d categories, %d confessions, 1 voice, demo admin + user",
 		len(categorySeeds), len(CanonicalConfessions))

@@ -46,4 +46,5 @@ Future<void> _loadFonts() async {
     for (final w in const ['Regular', 'It', 'Semibold'])
       'assets/fonts/SourceSerif4-$w.ttf',
   ]);
+  await load('Montserrat', ['assets/fonts/Montserrat-SemiBold.ttf']);
 }

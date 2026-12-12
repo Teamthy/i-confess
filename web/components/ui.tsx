@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { MARK_ASPECT, MARK_PATH, MARK_VIEWBOX } from "@/lib/brand-mark";
+import { CAT_ICONS } from "@/lib/category-icons";
 import { SHAPE_KEYS, shapeClipPaths } from "@/lib/card-shapes";
 import { type Session, type Article } from "@/lib/data";
 
@@ -33,6 +34,7 @@ const IC: Record<string, React.ReactNode> = {
   chevR: <path d="m9 6 6 6-6 6" />,
   chevL: <path d="m15 6-6 6 6 6" />,
   bookmark: <path d="M6 3h12v18l-6-4.5L6 21z" />,
+  gift: <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" /></>,
   flame: <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z" />,
   repeat: <><path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></>,
   card: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></>,
@@ -166,5 +168,15 @@ export function IconTile({ href, icon, title, sub, meta }: { href: string; icon:
       </span>
       <span className="it-arrow" aria-hidden="true"><Icon n="arrow" s={14} /></span>
     </Link>
+  );
+}
+
+/** The category's own icon (Lucide, 24px stroke grid). Falls back to the book glyph. */
+export function CatIcon({ slug, s = 20 }: { slug: string; s?: number }) {
+  const inner = CAT_ICONS[slug];
+  if (!inner) return <Icon n="book" s={s} />;
+  return (
+    <svg className="cat-ic" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: inner }} />
   );
 }

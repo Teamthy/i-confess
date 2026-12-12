@@ -42,6 +42,9 @@ export type AdminGroup = { label: string; sections: AdminSection[] };
 
 const VOICE_TEAM: AdminRole[] = ["audio_producer", "voice_manager", "ml_engineer", "auditor"];
 const CONTENT_TEAM: AdminRole[] = ["content_admin", "bible_admin", "theological_reviewer"];
+// Read-only oversight of operations and the audit trail (server: lvlOpsRead,
+// GET /admin/audit). Changing anything there stays super admin.
+const OVERSIGHT: AdminRole[] = ["auditor", "analytics_admin"];
 
 export const ADMIN_NAV: AdminGroup[] = [
   {
@@ -79,6 +82,7 @@ export const ADMIN_NAV: AdminGroup[] = [
       { href: "/admin/rbac", label: "Roles", icon: "lock", blurb: "Role definitions and permissions", roles: [] },
       { href: "/admin/support", label: "Support", icon: "msg", blurb: "Impersonate for support (audited)", roles: [] },
       { href: "/admin/erase", label: "Erase account", icon: "shield", blurb: "Immediate erasure", roles: [] },
+      { href: "/admin/consistency", label: "Consistency", icon: "flame", blurb: "Streaks, rank ladder, rewards, leaderboards", roles: ["support_admin", "analytics_admin", "content_admin"] },
     ],
   },
   {
@@ -97,12 +101,12 @@ export const ADMIN_NAV: AdminGroup[] = [
   {
     label: "DevOps",
     sections: [
-      { href: "/admin/ops", label: "Service status", icon: "chart", blurb: "Build, dependencies, errors, latency", roles: ["auditor"] },
-      { href: "/admin/queue", label: "Job queue", icon: "layers", blurb: "Queued, failed and parked jobs", roles: [] },
-      { href: "/admin/ops/flags", label: "Feature flags", icon: "sliders", blurb: "What each instance is serving", roles: ["auditor"] },
-      { href: "/admin/ops/limits", label: "Rate limits", icon: "clock", blurb: "Limits and their backend", roles: ["auditor"] },
-      { href: "/admin/security", label: "Security", icon: "shield", blurb: "Sign-in failures, events", roles: [] },
-      { href: "/admin/audit", label: "Audit log", icon: "bell", blurb: "Every privileged action", roles: [] },
+      { href: "/admin/ops", label: "Service status", icon: "chart", blurb: "Build, dependencies, errors, latency", roles: OVERSIGHT },
+      { href: "/admin/queue", label: "Job queue", icon: "layers", blurb: "Queued, failed and parked jobs", roles: ["analytics_admin"] },
+      { href: "/admin/ops/flags", label: "Feature flags", icon: "sliders", blurb: "What each instance is serving", roles: OVERSIGHT },
+      { href: "/admin/ops/limits", label: "Rate limits", icon: "clock", blurb: "Limits and their backend", roles: OVERSIGHT },
+      { href: "/admin/security", label: "Security", icon: "shield", blurb: "Sign-in failures, events", roles: ["analytics_admin"] },
+      { href: "/admin/audit", label: "Audit log", icon: "bell", blurb: "Every privileged action", roles: OVERSIGHT },
     ],
   },
 ];

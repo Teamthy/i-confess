@@ -3,91 +3,228 @@ import React, { useState } from "react";
 import { Modal } from "./modal";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Icon, Logo } from "./ui";
+import { Icon } from "./ui";
 import { useApp, mutate, track } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
-import { authFetch } from "@/lib/auth-client";
+import { authFetch, landingFor } from "@/lib/auth-client";
 import { appApi } from "@/lib/app-api";
 import { useToast } from "@/lib/ui";
 import { CATEGORIES } from "@/lib/data";
 import { ALL_DAYS, deviceTimezone } from "@/lib/schedules";
 import { safeNext } from "@/lib/safe-next";
 
+/** Set only for the static demo build, which has no API behind it. */
+const STATIC_DEMO = process.env.NEXT_PUBLIC_STATIC_DEMO === "1";
+/** Local and preview builds say what is missing; production stays plain. */
+const DEV_HINTS = process.env.NODE_ENV !== "production";
+const UNREACHABLE_DEV_HINT = "Developer note: the Go API isn't answering. Start it (cd server && go run ./cmd/server) or set IC_API_URL for this web server.";
 
-type PasswordFieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> & {
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/* ---------- small building blocks, shared by every auth form ---------- */
+
+type FieldProps = React.InputHTMLAttributes<HTMLInputElement> & {
   label: string;
-  hint?: string;
+  icon?: string;
+  hint?: React.ReactNode;
+  error?: string;
+  aside?: React.ReactNode;
 };
 
-/** Passwords remain hidden by default, with an explicit, keyboard-accessible
- * reveal control wherever the auth flow asks a person to enter one. */
-function PasswordField({ label, hint, id, ...inputProps }: PasswordFieldProps) {
-  const [visible, setVisible] = useState(false);
-  const generatedID = React.useId();
-  const fieldID = id || generatedID;
-  const hintID = hint ? `${fieldID}-hint` : undefined;
-  const describedBy = [inputProps["aria-describedby"], hintID].filter(Boolean).join(" ") || undefined;
+/** A labelled input with a leading icon, an optional link beside the label
+ * (Forgot password?), and an inline error that replaces the hint. */
+function Field({ label, icon, hint, error, aside, id, children, ...input }: FieldProps & { children?: React.ReactNode }) {
+  const gen = React.useId();
+  const fid = id || gen;
+  const noteId = error || hint ? `${fid}-note` : undefined;
   return (
-    <div className="field password-field">
-      <label htmlFor={fieldID}>{label}</label>
-      <div className="password-control">
-        <input {...inputProps} id={fieldID} aria-describedby={describedBy} type={visible ? "text" : "password"} />
-        <button
-          className="password-toggle"
-          type="button"
-          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-          aria-pressed={visible}
-          onClick={() => setVisible((shown) => !shown)}
-        >
-          <Icon n={visible ? "eyeOff" : "eye"} s={17} />
-        </button>
+    <div className={"ax-field" + (error ? " has-error" : "")}>
+      <div className="ax-label-row">
+        <label htmlFor={fid}>{label}</label>
+        {aside}
       </div>
-      {hint && <p id={hintID} className="password-hint">{hint}</p>}
+      <div className="ax-control">
+        {icon && <span className="ax-lead" aria-hidden="true"><Icon n={icon} s={17} /></span>}
+        <input {...input} id={fid} aria-invalid={error ? true : undefined} aria-describedby={noteId} />
+        {children}
+      </div>
+      {error ? <p id={noteId} className="ax-note is-error">{error}</p> : hint ? <p id={noteId} className="ax-note">{hint}</p> : null}
     </div>
   );
 }
 
+/** 0 to 4, from length and character variety. A nudge, not a policy: the
+ * server's own rules decide what is accepted. */
+function strength(pw: string): number {
+  if (!pw) return 0;
+  let s = 0;
+  if (pw.length >= 8) s++;
+  if (pw.length >= 12) s++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
+  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
+  return Math.max(1, s);
+}
+const STRENGTH_LABEL = ["", "Weak", "Fair", "Good", "Strong"];
+
+type PasswordFieldProps = Omit<FieldProps, "type" | "icon"> & { meter?: boolean };
+
+/** Passwords stay hidden by default, with a keyboard-accessible reveal
+ * control, a Caps Lock warning, and an optional strength meter. */
+function PasswordField({ label, meter, onChange, onKeyUp, hint, ...rest }: PasswordFieldProps) {
+  const [visible, setVisible] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const [value, setValue] = useState("");
+  const score = meter ? strength(value) : 0;
+  const note = caps ? "Caps Lock is on." : hint;
+  return (
+    <Field
+      {...rest}
+      label={label}
+      icon="lock"
+      type={visible ? "text" : "password"}
+      hint={note}
+      onChange={(e) => { setValue(e.target.value); onChange?.(e); }}
+      onKeyUp={(e) => { setCaps(e.getModifierState?.("CapsLock") ?? false); onKeyUp?.(e); }}
+    >
+      <button
+        className="ax-reveal"
+        type="button"
+        aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+        aria-pressed={visible}
+        onClick={() => setVisible((v) => !v)}
+      >
+        <Icon n={visible ? "eyeOff" : "eye"} s={17} />
+      </button>
+      {meter && value && (
+        <div className="ax-meter" data-score={score} aria-live="polite">
+          <span className="ax-meter-bars" aria-hidden="true"><i /><i /><i /><i /></span>
+          <span className="ax-meter-label">{STRENGTH_LABEL[score]}</span>
+        </div>
+      )}
+    </Field>
+  );
+}
+
+/** A banner inside the form. Errors are announced as alerts. */
+function Alert({ tone = "error", title, children, action }: { tone?: "error" | "info" | "success"; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className={"ax-alert tone-" + tone} role={tone === "error" ? "alert" : "status"}>
+      <span className="ax-alert-ic" aria-hidden="true"><Icon n={tone === "success" ? "check" : tone === "info" ? "info" : "info"} s={16} /></span>
+      <div className="ax-alert-body">
+        <b>{title}</b>
+        {children && <div>{children}</div>}
+        {action && <div className="ax-alert-action">{action}</div>}
+      </div>
+    </div>
+  );
+}
+
+function Submit({ busy, busyLabel, children }: { busy: boolean; busyLabel: string; children: React.ReactNode }) {
+  return (
+    <button className="ax-btn ax-btn-primary" type="submit" disabled={busy} aria-busy={busy}>
+      {busy ? <><span className="ax-spin" aria-hidden="true" />{busyLabel}</> : children}
+    </button>
+  );
+}
+
+function Head({ icon, title, sub }: { icon?: string; title: string; sub?: React.ReactNode }) {
+  return (
+    <div className="ax-head">
+      {icon && <span className="ax-badge" aria-hidden="true"><Icon n={icon} s={22} /></span>}
+      <h1>{title}</h1>
+      {sub && <p className="sub">{sub}</p>}
+    </div>
+  );
+}
+
+type Problem = { title: string; body: string; unreachable?: boolean } | null;
+
+/** One failure shape for every form: an inline banner (stays put) plus a
+ * toast (catches the eye), and a developer hint when no API answered. */
+function problemFor(r: { code?: string; message?: string; error?: string }, fallbackTitle: string): NonNullable<Problem> {
+  const body = r.message || r.error || "Please try again.";
+  if (r.code === "unreachable") return { title: "Can't reach I CONFESS", body, unreachable: true };
+  return { title: fallbackTitle, body };
+}
+
+function ProblemBanner({ problem, onRetry }: { problem: Problem; onRetry?: () => void }) {
+  if (!problem) return null;
+  return (
+    <Alert title={problem.title} action={problem.unreachable && onRetry ? <button type="button" className="ax-link" onClick={onRetry}>Try again</button> : undefined}>
+      {problem.body}
+      {problem.unreachable && DEV_HINTS && <p className="ax-dev">{UNREACHABLE_DEV_HINT}</p>}
+    </Alert>
+  );
+}
+
+/* ---------- pages ---------- */
+
 export default function AuthPage({ kind }: { kind: string }) {
-  const router = useRouter(); const toast = useToast(); const st = useApp();
+  const cards: Record<string, React.ReactNode> = {
+    login: <Login />,
+    register: <Onboarding />,
+    forgot: <Forgot />,
+    reset: <Reset />,
+    welcome: <Welcome />,
+    verifyEmail: <VerifyEmail />,
+    verifyPhone: (
+      <>
+        <Head icon="msg" title="Phone verification" sub="Phone numbers aren't verified on the web yet. Your account works without one." />
+        <Link className="ax-btn ax-btn-primary" href="/app/settings">Back to settings</Link>
+      </>
+    ),
+  };
+  return <div className={"ax-card" + (kind === "register" || kind === "welcome" ? " is-wide" : "")}>{cards[kind]}</div>;
+}
+
+function Login() {
+  const router = useRouter(); const toast = useToast();
   const auth = useAuth();
-  const [interests, setInterests] = useState<string[]>(st.user?.interests || []);
   // The query string is read after mount so server and client render the same markup.
   const [search, setSearch] = useState("");
   React.useEffect(() => { setSearch(window.location.search); }, []);
 
-  /**
-   * Sign in against the API, and only the API. An unreachable server is an
-   * outage, said as one: there is no local or demo session to fall back to,
-   * because every screen behind sign-in reads the account from the server.
-   */
-  // Mirrors the signed-in account into the local UI store. `name` is the
-  // display name the server supplied; the email-derived name is a last resort.
+  // `name` is the account's display name when the server supplied one; the
+  // email-derived name is only for the no-API demo session.
   const localSession = (email: string, name?: string) => {
     mutate((s) => { s.user = { name: name?.trim() || email.split("@")[0].replace(/[._]/g, " "), email, plan: "free", interests: s.user?.interests || [] }; });
   };
 
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem>(null);
+  const [errors, setErrors] = useState<{ email?: string; pw?: string }>({});
+  const [last, setLast] = useState<{ email: string; password: string } | null>(null);
   // Second step of sign-in: the password was right and the account has 2FA.
   // The credentials are held in memory only for the code request.
   const [mfaStep, setMfaStep] = useState<{ email: string; password: string; note: string } | null>(null);
+
+  /**
+   * Sign in for real, and fail out loud.
+   *
+   * The form always calls the API. A wrong password is a wrong password, and
+   * the server says so. When no API answers at all, the static demo build
+   * (NEXT_PUBLIC_STATIC_DEMO=1) opens a clearly labelled local session so its
+   * screens stay walkable; every other build says plainly that the server
+   * can't be reached. The button never silently does nothing.
+   */
   const signIn = async (email: string, password: string, code?: string) => {
-    setBusy(true);
+    setBusy(true); setProblem(null); setLast({ email, password });
     const result = await auth.login(email, password, code);
     setBusy(false);
     if (result.ok) {
       setMfaStep(null);
       localSession(email, result.user?.display_name);
       track("account_created", { type: "login" });
-      const next = safeNext(window.location.search);
+      // Admins land in the console unless a ?next= says otherwise.
+      const next = landingFor(window.location.search, safeNext(window.location.search), result.user?.admin_role);
       // An admin with no second factor would be refused by the console, so
       // send them to turn it on first rather than to a wall of 403s.
       if (result.mfaEnrolmentRequired) {
-        toast("Admin access needs two-factor authentication");
+        toast("Admin access needs two-factor authentication", "info");
         router.push(`/app/settings/security?next=${encodeURIComponent(next.startsWith("/admin") ? next : "/admin")}`);
         return;
       }
-      toast("Welcome back");
+      toast("Welcome back", "success");
       router.push(next);
       return;
     }
@@ -95,119 +232,169 @@ export default function AuthPage({ kind }: { kind: string }) {
       setMfaStep({ email, password, note: code ? "That code didn't work. Try the newest one, or a recovery code." : "" });
       return;
     }
-    if (result.status === 0) {
-      setFailure("We couldn't reach I CONFESS. Check your connection and try again.");
+    if (result.code === "unreachable" && STATIC_DEMO) {
+      localSession(email);
+      toast("Demo mode: this account lives on this device only", "info");
+      router.push("/app");
       return;
     }
-    if (mfaStep && code) {
+    if (mfaStep && code && result.code !== "unreachable") {
       setMfaStep({ ...mfaStep, note: result.error || "That code didn't work." });
       return;
     }
-    setFailure(result.error || "That email and password don't match an account.");
+    const p = problemFor(result, "We couldn't sign you in");
+    setProblem(p);
+    toast(p.unreachable ? "Can't reach the I CONFESS server" : p.body, "error");
   };
 
-  const submit = (e: React.FormEvent, fn: (fd: FormData) => void) => {
+  const onLogin = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    if (!form.reportValidity()) return;
-    fn(new FormData(form));
+    const fd = new FormData(e.currentTarget);
+    const email = String(fd.get("email") || "").trim();
+    const pw = String(fd.get("pw") || "");
+    const errs: typeof errors = {};
+    if (!email) errs.email = "Enter your email address.";
+    else if (!EMAIL_RE.test(email)) errs.email = "That doesn't look like an email address.";
+    if (!pw) errs.pw = "Enter your password.";
+    setErrors(errs);
+    if (errs.email || errs.pw) {
+      (e.currentTarget.querySelector(errs.email ? "input[name=email]" : "input[name=pw]") as HTMLInputElement | null)?.focus();
+      return;
+    }
+    void signIn(email, pw);
   };
 
-  if (kind === "welcome") {
+  if (mfaStep) {
     return (
-      <div className="auth-card rv in" style={{ width: "min(560px,100%)" }}>
-        <Logo /><h1>Welcome{st.user ? ", " + st.user.name.split(" ")[0] : ""}.</h1>
-        <p className="sub">Choose the areas of life you want to start with — this shapes your recommendations. You can change this anytime.</p>
-        <div className="chip-row" style={{ marginTop: 20 }}>
-          {CATEGORIES.slice(0, 12).map((c) => (
-            <button className="chip" key={c.slug} aria-pressed={interests.includes(c.slug)} onClick={() => {
-              const on = interests.includes(c.slug);
-              const next = on ? interests.filter((x) => x !== c.slug) : [...interests, c.slug];
-              setInterests(next);
-              mutate((s) => { if (s.user) s.user.interests = next; });
-            }}>{c.name}</button>
-          ))}
-        </div>
-        <Link className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 24 }} href="/app">Enter I CONFESS</Link>
-      </div>
+      <>
+        <Head icon="shield" title="Enter your code" sub="Open your authenticator app and enter the six-digit code for I CONFESS." />
+        <form noValidate onSubmit={(e) => { e.preventDefault(); const c = String(new FormData(e.currentTarget).get("code") || "").replace(/\s/g, ""); if (c) void signIn(mfaStep.email, mfaStep.password, c); }}>
+          <ProblemBanner problem={problem} />
+          <Field label="Code" name="code" icon="lock" required autoFocus inputMode="numeric" autoComplete="one-time-code"
+            className="ax-code" error={mfaStep.note || undefined} hint="Lost your phone? Enter one of your recovery codes instead." />
+          <Submit busy={busy} busyLabel="Checking…">Verify and log in</Submit>
+        </form>
+        <p className="ax-switch"><button className="ax-link" type="button" onClick={() => { setMfaStep(null); setProblem(null); }}>Use a different account</button></p>
+      </>
     );
   }
 
-  const card: Record<string, React.ReactNode> = {
-    login: (
-      <>
-        <Logo /><h1>{mfaStep ? "Enter your code" : "Welcome back"}</h1><p className="sub">{mfaStep ? "Open your authenticator app and enter the six-digit code for I CONFESS." : "Your words are where you left them."}</p>
-        {mfaStep ? (
-          <form onSubmit={(e) => submit(e, (fd) => { void signIn(mfaStep.email, mfaStep.password, String(fd.get("code")).replace(/\s/g, "")); })}>
-            <div className="field">
-              <label htmlFor="login-code">Code</label>
-              <input id="login-code" name="code" required autoFocus inputMode="numeric" autoComplete="one-time-code" aria-describedby="login-code-hint" />
-              <p id="login-code-hint" className="password-hint">Lost your phone? Enter one of your recovery codes instead.</p>
-            </div>
-            {mfaStep.note && <p className="password-hint" role="alert" style={{ color: "var(--danger, #b42318)" }}>{mfaStep.note}</p>}
-            <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 22 }} type="submit" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Checking…</> : "Verify and sign in"}</button>
-            <p className="auth-foot"><button className="textlink" type="button" onClick={() => setMfaStep(null)}>Use a different account</button></p>
-          </form>
-        ) : (
-        <form onSubmit={(e) => submit(e, (fd) => { void signIn(String(fd.get("email")), String(fd.get("pw"))); })}>
-          <div className="field"><label>Email</label><input name="email" type="email" required autoComplete="email" /></div>
-          <PasswordField label="Password" name="pw" required autoComplete="current-password" />
-          <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 22 }} type="submit" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Signing in…</> : "Log In"}</button>
-        </form>
-        )}
-        <Modal open={!!failure} onClose={() => setFailure(null)} title="We couldn't sign you in" icon="lock" tone="danger"
-          actions={<><Link className="btn btn-ghost" href="/forgot-password">Reset password</Link><button className="btn btn-primary" type="button" onClick={() => setFailure(null)}>Try again</button></>}>
-          <p>{failure}</p>
-        </Modal>
-        <p className="auth-foot"><Link href="/forgot-password">Forgot password?</Link></p>
-        <p className="auth-foot">New here? <Link href={"/register" + search}>Create an account</Link></p>
-      </>
-    ),
-    register: <Onboarding />,
-    forgot: (
-      <>
-        <Logo /><h1>Reset password</h1><p className="sub">Enter your email and we'll send a reset link.</p>
-        <form onSubmit={(e) => submit(e, async (fd) => {
-          // The API answers every address the same way, registered or not.
-          const r = await authFetch("/auth/request-password-reset", { email: String(fd.get("email")).trim() });
-          if (!r.ok && r.status !== 0) { toast(r.message, "error"); return; }
-          toast("If that address has an account, a reset link is on its way.");
-          router.push("/login");
-        })}>
-          <div className="field"><label>Email</label><input name="email" type="email" required /></div>
-          <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 20 }} type="submit">Send Reset Link</button>
-        </form>
-        <p className="auth-foot"><Link href="/login">Back to log in</Link></p>
-      </>
-    ),
-    reset: (
-      <>
-        <Logo /><h1>Choose a new password</h1>
-        <form onSubmit={(e) => submit(e, async (fd) => {
-          if (fd.get("p1") !== fd.get("p2")) { toast("Passwords don't match"); return; }
-          const token = new URLSearchParams(window.location.search).get("token") || "";
-          if (!token) { toast("Open this page from the link in your reset email."); return; }
-          const r = await authFetch("/auth/reset-password", { token, password: String(fd.get("p1")) });
-          if (!r.ok) { toast(r.message, "error"); return; }
-          toast("Password updated — sign in with the new one");
-          router.push("/login");
-        })}>
-          <PasswordField label="New password" name="p1" minLength={8} required autoComplete="new-password" hint="At least 8 characters. Avoid common passwords." />
-          <PasswordField label="Repeat password" name="p2" minLength={8} required autoComplete="new-password" />
-          <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 20 }} type="submit">Save Password</button>
-        </form>
-      </>
-    ),
-    verifyEmail: <VerifyEmail />,
-    verifyPhone: (
-      <>
-        <Logo /><h1>Phone verification</h1>
-        <p className="sub">Phone numbers aren't verified on the web yet. Your account works without one.</p>
-        <Link className="btn btn-primary btn-lg" href="/app/settings" style={{ width: "100%", justifyContent: "center", marginTop: 20 }}>Back to settings</Link>
-      </>
-    ),
+  return (
+    <>
+      <Head title="Welcome back" sub="Log in to pick up your daily practice where you left it." />
+      <form noValidate onSubmit={onLogin} aria-busy={busy}>
+        <ProblemBanner problem={problem} onRetry={last ? () => void signIn(last.email, last.password) : undefined} />
+        <Field label="Email" name="email" type="email" icon="mail" autoComplete="email" inputMode="email" placeholder="you@example.com"
+          error={errors.email} onInput={() => errors.email && setErrors((x) => ({ ...x, email: undefined }))} />
+        <PasswordField label="Password" name="pw" autoComplete="current-password" placeholder="Your password"
+          error={errors.pw} onInput={() => errors.pw && setErrors((x) => ({ ...x, pw: undefined }))}
+          aside={<Link className="ax-link ax-small" href="/forgot-password">Forgot password?</Link>} />
+        <Submit busy={busy} busyLabel="Logging in…">Log in</Submit>
+      </form>
+      <p className="ax-switch">New to I CONFESS? <Link className="ax-link" href={"/register" + search}>Create an account</Link></p>
+    </>
+  );
+}
+
+function Forgot() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem>(null);
+  const [error, setError] = useState<string>();
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  const send = async (email: string) => {
+    setBusy(true); setProblem(null);
+    // The API answers every address the same way, registered or not.
+    const r = await authFetch("/auth/request-password-reset", { email });
+    setBusy(false);
+    if (r.ok || (r.code === "unreachable" && STATIC_DEMO)) { setSentTo(email); toast("Reset link sent", "success"); return; }
+    const p = problemFor(r, "We couldn't send the link");
+    setProblem(p);
+    toast(p.unreachable ? "Can't reach the I CONFESS server" : p.body, "error");
   };
-  return <div className="auth-card rv in">{card[kind]}</div>;
+
+  if (sentTo) {
+    return (
+      <>
+        <Head icon="mail" title="Check your email" sub={<>If <b>{sentTo}</b> has an I CONFESS account, a link to choose a new password is on its way. It expires in an hour.</>} />
+        <Link className="ax-btn ax-btn-primary" href="/login">Back to log in</Link>
+        <p className="ax-switch">No email after a few minutes? Check spam, or <button className="ax-link" type="button" disabled={busy} onClick={() => void send(sentTo)}>{busy ? "sending…" : "send it again"}</button>.</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <Head icon="lock" title="Reset your password" sub="Enter the email you signed up with and we'll send you a link to choose a new password." />
+      <form noValidate onSubmit={(e) => {
+        e.preventDefault();
+        const email = String(new FormData(e.currentTarget).get("email") || "").trim();
+        if (!EMAIL_RE.test(email)) { setError(email ? "That doesn't look like an email address." : "Enter your email address."); return; }
+        setError(undefined); void send(email);
+      }}>
+        <ProblemBanner problem={problem} />
+        <Field label="Email" name="email" type="email" icon="mail" autoComplete="email" inputMode="email" placeholder="you@example.com" error={error} autoFocus />
+        <Submit busy={busy} busyLabel="Sending…">Send reset link</Submit>
+      </form>
+      <p className="ax-switch"><Link className="ax-link" href="/login"><Icon n="chevL" s={14} /> Back to log in</Link></p>
+    </>
+  );
+}
+
+function Reset() {
+  const router = useRouter(); const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem>(null);
+  const [errors, setErrors] = useState<{ p1?: string; p2?: string }>({});
+  return (
+    <>
+      <Head icon="lock" title="Choose a new password" sub="Pick something you don't use anywhere else." />
+      <form noValidate onSubmit={async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        const p1 = String(fd.get("p1") || ""); const p2 = String(fd.get("p2") || "");
+        const errs: typeof errors = {};
+        if (p1.length < 8) errs.p1 = "Use at least 8 characters.";
+        if (!errs.p1 && p1 !== p2) errs.p2 = "The passwords don't match.";
+        setErrors(errs);
+        if (errs.p1 || errs.p2) return;
+        const token = new URLSearchParams(window.location.search).get("token") || "";
+        if (!token) { setProblem({ title: "This link is incomplete", body: "Open this page from the link in your reset email." }); return; }
+        setBusy(true); setProblem(null);
+        const r = await authFetch("/auth/reset-password", { token, password: p1 });
+        setBusy(false);
+        if (!r.ok) { const p = problemFor(r, "We couldn't update your password"); setProblem(p); toast(p.body, "error"); return; }
+        toast("Password updated. Log in with the new one.", "success");
+        router.push("/login");
+      }}>
+        <ProblemBanner problem={problem} />
+        <PasswordField label="New password" name="p1" meter autoComplete="new-password" hint="At least 8 characters. Avoid common passwords." error={errors.p1} />
+        <PasswordField label="Repeat password" name="p2" autoComplete="new-password" error={errors.p2} />
+        <Submit busy={busy} busyLabel="Saving…">Save password</Submit>
+      </form>
+    </>
+  );
+}
+
+function Welcome() {
+  const st = useApp();
+  const [interests, setInterests] = useState<string[]>(st.user?.interests || []);
+  return (
+    <>
+      <Head title={`Welcome${st.user ? ", " + st.user.name.split(" ")[0] : ""}.`} sub="Choose the areas of life you want to start with. This shapes your recommendations, and you can change it any time." />
+      <div className="ax-chips">
+        {CATEGORIES.slice(0, 12).map((c) => (
+          <button className="ax-chip" type="button" key={c.slug} aria-pressed={interests.includes(c.slug)} onClick={() => {
+            const on = interests.includes(c.slug);
+            const next = on ? interests.filter((x) => x !== c.slug) : [...interests, c.slug];
+            setInterests(next);
+            mutate((s) => { if (s.user) s.user.interests = next; });
+          }}>{c.name}</button>
+        ))}
+      </div>
+      <Link className="ax-btn ax-btn-primary" href="/app">Enter I CONFESS</Link>
+    </>
+  );
 }
 
 /** Opened from the verification email: `?token=` is consumed once, on mount. */
@@ -224,9 +411,10 @@ function VerifyEmail() {
   }, []);
   return (
     <>
-      <Logo /><h1>{state === "done" ? "Email verified" : state === "failed" ? "We couldn't verify that link" : "Verifying your email…"}</h1>
-      <p className="sub" role="status">{state === "done" ? "Thank you. Your account is confirmed." : msg}</p>
-      {state !== "working" && <Link className="btn btn-primary btn-lg" href={state === "done" ? "/app" : "/login"} style={{ width: "100%", justifyContent: "center", marginTop: 20 }}>{state === "done" ? "Open I CONFESS" : "Go to sign in"}</Link>}
+      <Head icon={state === "done" ? "check" : state === "failed" ? "info" : "mail"}
+        title={state === "done" ? "Email verified" : state === "failed" ? "We couldn't verify that link" : "Verifying your email…"}
+        sub={<span role="status">{state === "done" ? "Thank you. Your account is confirmed." : msg}</span>} />
+      {state !== "working" && <Link className="ax-btn ax-btn-primary" href={state === "done" ? "/app" : "/login"}>{state === "done" ? "Open I CONFESS" : "Go to log in"}</Link>}
     </>
   );
 }
@@ -244,6 +432,7 @@ function Onboarding() {
   const [remind, setRemind] = useState(true);
   const [modal, setModal] = useState<null | "consent" | "error" | "done">(null);
   const [errorText, setErrorText] = useState("");
+  const [problem, setProblem] = useState<Problem>(null);
 
   // Step 1 creates the real account. The API answers an address that is
   // already registered exactly like a fresh one (no membership oracle), with
@@ -253,12 +442,18 @@ function Onboarding() {
     const f = e.target as HTMLFormElement;
     if (!f.reportValidity()) return;
     const password = String(new FormData(f).get("password") || "");
-    setBusy(true);
+    setBusy(true); setProblem(null);
     const r = await authFetch("/auth/register", { email: email.trim(), password, display_name: name.trim(), timezone: deviceTimezone() });
     setBusy(false);
-    // An unreachable API means no account exists; saying otherwise would
-    // leave the visitor thinking they had registered.
-    if (!r.ok) { setErrorText(r.message || "We couldn't create your account."); setModal("error"); return; }
+    // Only the static demo build (no API at all) may walk the setup locally.
+    // Anywhere else an unreachable API means no account exists, so saying
+    // otherwise would leave the visitor thinking they had registered.
+    if (!r.ok && r.code === "unreachable" && STATIC_DEMO) { setStep(2); return; }
+    if (!r.ok) {
+      const p = problemFor(r, "Your account wasn't created");
+      if (p.unreachable) { setProblem(p); toast("Can't reach the I CONFESS server", "error"); return; }
+      setErrorText(p.body); setModal("error"); return;
+    }
     if (!r.token || !r.user) { setStep(1); return; }
     auth.setToken(r.token, r.user);
     track("account_created");
@@ -320,66 +515,68 @@ function Onboarding() {
         actions={<button className="btn btn-primary btn-lg" type="button" onClick={() => router.push(next)} style={{ width: "100%", justifyContent: "center" }}>Open I CONFESS</button>}>
         <p>Your daily practice is ready: {len} minutes at {time}{interests.length ? `, starting with ${interests.slice(0, 3).map((x) => CATEGORIES.find((c) => c.slug === x)?.name).filter(Boolean).join(", ")}` : ""}.</p>
       </Modal>
-      <Logo />
-      <div className="ob-steps" role="list" aria-label="Onboarding progress">
-        {steps.map((t, i) => <i key={t} className={i <= step ? "on" : ""} aria-label={t + (i <= step ? " (done)" : "")} role="listitem" />)}
-      </div>
-      <p className="sub" aria-live="polite">Step {step + 1} of 4 — {steps[step]}</p>
+      <ol className="ax-steps" aria-label="Sign-up progress">
+        {steps.map((t, i) => (
+          <li key={t} className={i < step ? "done" : i === step ? "now" : ""} aria-current={i === step ? "step" : undefined}>
+            <span className="ax-step-dot" aria-hidden="true">{i < step ? <Icon n="check" s={12} /> : i + 1}</span>
+            <span className="ax-step-name">{t}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="ax-sr" aria-live="polite">Step {step + 1} of 4: {steps[step]}</p>
       {step === 0 && (
         <>
-          <h1>Start your experience</h1><p className="sub">Free forever for the core practice. Premium adds depth.</p>
-          <form onSubmit={account}>
-            <div className="field"><label>Name</label><input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" /></div>
-            <div className="field"><label>Email</label><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" /></div>
-            <PasswordField label="Password" name="password" required minLength={8} autoComplete="new-password" hint="At least 8 characters. Avoid common passwords." />
-            <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 16, fontSize: 12.5, color: "var(--n600)" }}><input type="checkbox" required style={{ width: "auto", marginTop: 2 }} /> <span>I consent to product analytics and understand my private content is never reviewed unless I submit it. <button type="button" className="linkish" onClick={() => setModal("consent")}>What this means</button></span></label>
-            <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 20 }} type="submit" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
+          <Head title="Create your account" sub="Free for the core daily practice. Premium adds depth when you want it." />
+          <form onSubmit={account} aria-busy={busy}>
+            <ProblemBanner problem={problem} />
+            <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" icon="user" placeholder="What should we call you?" />
+            <Field label="Email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" inputMode="email" icon="mail" placeholder="you@example.com" />
+            <PasswordField label="Password" name="password" required minLength={8} meter autoComplete="new-password" placeholder="At least 8 characters" hint="At least 8 characters. Avoid common passwords." />
+            <label className="ax-check"><input type="checkbox" required /> <span>I consent to product analytics and understand my private content is never reviewed unless I submit it. <button type="button" className="ax-link" onClick={() => setModal("consent")}>What this means</button></span></label>
+            <Submit busy={busy} busyLabel="Creating account…">Create account</Submit>
           </form>
-          <p className="auth-foot">Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link></p>
+          <p className="ax-switch">Already have an account? <Link className="ax-link" href={`/login?next=${encodeURIComponent(next)}`}>Log in</Link></p>
         </>
       )}
       {step === 1 && (
         <>
-          <h1>Check your email</h1>
-          <p className="sub">We sent a link to <b>{email}</b>. Open it to finish setting up, then sign in. If you already have an account, the email says so.</p>
-          <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-            <button className="btn btn-ghost btn-lg" type="button" onClick={() => setStep(0)} style={{ flex: 1, justifyContent: "center" }}>Back</button>
-            <Link className="btn btn-primary btn-lg" href={`/login?next=${encodeURIComponent(next)}`} style={{ flex: 2, justifyContent: "center" }}>Go to sign in</Link>
+          <Head icon="mail" title="Check your email" sub={<>We sent a link to <b>{email}</b>. Open it to finish setting up, then log in. If you already have an account, the email says so.</>} />
+          <div className="ax-row">
+            <button className="ax-btn ax-btn-ghost" type="button" onClick={() => setStep(0)}>Back</button>
+            <Link className="ax-btn ax-btn-primary" href={`/login?next=${encodeURIComponent(next)}`}>Go to log in</Link>
           </div>
         </>
       )}
       {step === 2 && (
         <>
-          <h1>What are you carrying?</h1>
-          <p className="sub">Pick 3 or more areas — this shapes your recommendations and default practice. You can change this anytime.</p>
-          <div className="chip-row" style={{ marginTop: 18 }}>
+          <Head title="What are you carrying?" sub="Pick 3 or more areas. This shapes your recommendations and default practice, and you can change it any time." />
+          <div className="ax-chips">
             {CATEGORIES.map((c) => (
-              <button className="chip" key={c.slug} aria-pressed={interests.includes(c.slug)} onClick={() => setInterests((p) => p.includes(c.slug) ? p.filter((x) => x !== c.slug) : [...p, c.slug])}>{c.name}</button>
+              <button className="ax-chip" type="button" key={c.slug} aria-pressed={interests.includes(c.slug)} onClick={() => setInterests((p) => p.includes(c.slug) ? p.filter((x) => x !== c.slug) : [...p, c.slug])}>{c.name}</button>
             ))}
           </div>
-          <p className="sub" style={{ marginTop: 14 }}>{interests.length} selected{interests.length < 3 ? " — pick at least 3" : ""}</p>
-          <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
-            <button className="btn btn-ghost btn-lg" type="button" onClick={() => router.push(next)} style={{ flex: 1, justifyContent: "center" }}>Skip</button>
-            <button className="btn btn-primary btn-lg" type="button" disabled={interests.length < 3} onClick={() => setStep(3)} style={{ flex: 2, justifyContent: "center" }}>Continue</button>
+          <p className="ax-count">{interests.length} selected{interests.length < 3 ? ", pick at least 3" : ""}</p>
+          <div className="ax-row">
+            <button className="ax-btn ax-btn-ghost" type="button" onClick={() => router.push(next)}>Skip</button>
+            <button className="ax-btn ax-btn-primary" type="button" disabled={interests.length < 3} onClick={() => setStep(3)}>Continue</button>
           </div>
         </>
       )}
       {step === 3 && (
         <>
-          <h1>Set up your practice</h1><p className="sub">Two minutes now, a habit for later.</p>
-          <div className="field"><label>When do you want to practice?</label>
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
-          <div className="field"><label>Session length</label>
-            <div className="ob-opts">
+          <Head title="Set up your practice" sub="Two minutes now, a habit for later." />
+          <Field label="When do you want to practise?" type="time" icon="clock" value={time} onChange={(e) => setTime(e.target.value)} />
+          <div className="ax-field"><span className="ax-label">Session length</span>
+            <div className="ax-seg" role="group" aria-label="Session length">
               {[["5", "5 min"], ["10", "10 min"], ["15", "15 min"]].map(([v, l]) => (
-                <button key={v} className="ob-opt" aria-pressed={len === v} onClick={() => setLen(v)}>{l}</button>
+                <button key={v} type="button" aria-pressed={len === v} onClick={() => setLen(v)}>{l}</button>
               ))}
             </div></div>
-          <label className="setting-row" style={{ marginTop: 12 }}><span>Daily reminder{remind ? " on" : " off"}</span>
-            <button className="switch" type="button" role="switch" aria-checked={remind} onClick={() => setRemind(!remind)} aria-label="Daily reminder" /></label>
-          <div style={{ display: "flex", gap: 10, marginTop: 22 }}>
-            <button className="btn btn-ghost btn-lg" type="button" onClick={() => setStep(2)} style={{ flex: 1, justifyContent: "center" }}>Back</button>
-            <button className="btn btn-primary btn-lg" type="button" onClick={finish} disabled={busy} style={{ flex: 2, justifyContent: "center" }}>{busy ? "Saving…" : "Finish setup"}</button>
+          <div className="ax-toggle"><span><b>Daily reminder</b><small>A gentle nudge at {time}.</small></span>
+            <button className="ax-switch-btn" type="button" role="switch" aria-checked={remind} onClick={() => setRemind(!remind)} aria-label="Daily reminder" /></div>
+          <div className="ax-row">
+            <button className="ax-btn ax-btn-ghost" type="button" onClick={() => setStep(2)}>Back</button>
+            <button className="ax-btn ax-btn-primary" type="button" onClick={finish} disabled={busy} aria-busy={busy}>{busy ? <><span className="ax-spin" aria-hidden="true" />Saving…</> : "Finish setup"}</button>
           </div>
         </>
       )}
