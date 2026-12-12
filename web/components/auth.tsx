@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "./ui";
 import { useApp, mutate, track } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
-import { authFetch } from "@/lib/auth-client";
+import { authFetch, landingFor } from "@/lib/auth-client";
 import { appApi } from "@/lib/app-api";
 import { useToast } from "@/lib/ui";
 import { CATEGORIES } from "@/lib/data";
@@ -215,7 +215,8 @@ function Login() {
       setMfaStep(null);
       localSession(email, result.user?.display_name);
       track("account_created", { type: "login" });
-      const next = safeNext(window.location.search);
+      // Admins land in the console unless a ?next= says otherwise.
+      const next = landingFor(window.location.search, safeNext(window.location.search), result.user?.admin_role);
       // An admin with no second factor would be refused by the console, so
       // send them to turn it on first rather than to a wall of 403s.
       if (result.mfaEnrolmentRequired) {

@@ -66,7 +66,8 @@ behaviour is unchanged.
 
 ## The older demo accounts
 
-The API's first-boot demo seed (`internal/seed/seed.go`) still creates
-`admin@iconfess.dev` and `demo@iconfess.dev` with passwords written in that
-file. Those passwords are public because the repository is. Prefer the seed
-users above; `seed-users` does not touch those two accounts.
+The API's first-boot demo seed (`internal/seed/seed.go`, development only)
+still creates `admin@iconfess.dev` (super admin) and `demo@iconfess.dev`, but
+since December 2026 their passwords are random per database and printed once in
+the API log. They used to be fixed strings in this public repository. Prefer the
+seed users above; `seed-users` does not touch those two accounts.

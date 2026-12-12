@@ -17,20 +17,11 @@ func (h *Handler) Routes() http.Handler {
 	// the token happens to expire (PRD S3, S54).
 	sv := sessionValidator{h: h}
 	authed := auth.MiddlewareWithSessions(h.cfg.JWTSecret, sv)
-	admin := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv)
-
-	// RBAC-aware role wrappers: super_admin is admitted everywhere by RequireRoleWithSessions.
-	// Content management is content_admin, bible_admin, theological_reviewer, and legacy admin.
-	contentMgr := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleContentAdmin, auth.RoleBibleAdmin, auth.RoleTheologicalRev, "admin")
-	// Audio and voice management
-	voiceMgr := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleVoiceManager)
-	audioMgr := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleAudioProducer, auth.RoleVoiceManager)
-	// Moderation is support_admin, moderator, content_admin
-	moderationMgr := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleSupportAdmin, auth.RoleModerator, auth.RoleContentAdmin, "admin")
-	// User management is support_admin and super_admin (admin wrapper is super_admin only, but we want support to read)
-	supportMgr := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleSupportAdmin, "admin")
-	// Billing/pricing is super_admin only for now, but analytics can read
-	billingMgr := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleContentAdmin, "admin")
+	// Admin routes pass no wrapper of their own: the declared level (the
+	// third argument of h.route) is the policy and is what gets enforced, so
+	// the route table, the OpenAPI spec and the authorization sweep tests all
+	// describe exactly what runs. Handler.route refuses a role-level route
+	// that also passes a wrapper. super_admin is admitted to every role level.
 
 	// Authentication endpoints are the highest-value attack surface, so they
 	// are throttled by client address before any database work happens (S20).
@@ -40,6 +31,7 @@ func (h *Handler) Routes() http.Handler {
 	loginLimit := perIP(ratelimit.LoginPerIP, "login")
 	registerLimit := perIP(ratelimit.Registration, "register")
 	emailLimit := perIP(ratelimit.EmailSend, "email")
+	tokenLimit := perIP(ratelimit.TokenRedeem, "token")
 
 	// Health probes (PRD S85). Liveness and readiness are separate on purpose:
 	// a liveness probe that fails on a database blip makes the orchestrator
@@ -49,7 +41,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /health/ready", "public", "ops", "Readiness with subsystem detail", nil, h.readyz)
 
 	// Machine-readable API description, generated from the route table above.
-	h.route(mux, "GET /metrics", "admin", "admin-ops", "Prometheus metrics", admin, h.promMetrics)
+	h.route(mux, "GET /metrics", "admin", "admin-ops", "Prometheus metrics", nil, h.promMetrics)
 	h.route(mux, "GET /openapi.json", "public", "ops", "OpenAPI JSON specification", nil, h.serveOpenAPI)
 
 	// This binary is the API. The public site, the signed-in app and the admin
@@ -77,10 +69,10 @@ func (h *Handler) Routes() http.Handler {
 	// Public auth
 	h.route(mux, "POST /auth/register", "public", "auth", "Create an account and send a verification email", registerLimit, h.register)
 	h.route(mux, "POST /auth/login", "public", "auth", "Sign in; returns mfa_required when a second factor is enrolled", loginLimit, h.login)
-	h.route(mux, "POST /auth/verify-email", "public", "auth", "Verify an email address with a one-time token", nil, h.verifyEmail)
+	h.route(mux, "POST /auth/verify-email", "public", "auth", "Verify an email address with a one-time token", tokenLimit, h.verifyEmail)
 	h.route(mux, "POST /auth/resend-verification", "public", "auth", "Resend the verification email", emailLimit, h.resendVerification)
 	h.route(mux, "POST /auth/request-password-reset", "public", "auth", "Request a password reset link", emailLimit, h.requestPasswordReset)
-	h.route(mux, "POST /auth/reset-password", "public", "auth", "Set a new password using a reset token", nil, h.resetPassword)
+	h.route(mux, "POST /auth/reset-password", "public", "auth", "Set a new password using a reset token", tokenLimit, h.resetPassword)
 
 	// Public content (read-only, published only)
 	h.route(mux, "GET /collections", "public", "content", "Published collections", nil, h.listCollections)
@@ -213,55 +205,55 @@ func (h *Handler) Routes() http.Handler {
 
 	// Admin routes — now RBAC-aware: content routes admit content_admin, bible_admin, theological_reviewer, etc.
 	// Super admin is admitted everywhere by RequireRoleWithSessions.
-	h.route(mux, "GET /admin/stats", "admin", "admin-ops", "Platform totals", admin, h.adminStats)
+	h.route(mux, "GET /admin/stats", "analytics_admin", "admin-ops", "Platform totals", nil, h.adminStats)
 
-	h.route(mux, "POST /admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "Create a category", contentMgr, h.adminCreateCategory)
-	h.route(mux, "GET /admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "List all categories including drafts", contentMgr, h.adminListCategories)
+	h.route(mux, "POST /admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "Create a category", nil, h.adminCreateCategory)
+	h.route(mux, "GET /admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "List all categories including drafts", nil, h.adminListCategories)
 
-	h.route(mux, "POST /admin/confessions", "content_admin,bible_admin,theological_reviewer", "admin-content", "Create a confession", contentMgr, h.adminCreateConfession)
-	h.route(mux, "GET /admin/confessions", "content_admin,bible_admin,theological_reviewer", "admin-content", "List all confessions including drafts", contentMgr, h.adminListConfessions)
-	h.route(mux, "GET /admin/confessions/{id}", "content_admin,bible_admin,theological_reviewer", "admin-content", "Read a confession with variants", contentMgr, h.adminGetConfession)
-	h.route(mux, "PATCH /admin/confessions/{id}", "content_admin,bible_admin,theological_reviewer", "admin-content", "Update or publish a confession", contentMgr, h.adminUpdateConfessionStatus)
-	h.route(mux, "POST /admin/confessions/{id}/qa", "content_admin", "admin-content", "Run Audio QA checklist (§75) before APPROVED", contentMgr, h.adminQAConfession)
+	h.route(mux, "POST /admin/confessions", "content_admin,bible_admin,theological_reviewer", "admin-content", "Create a confession", nil, h.adminCreateConfession)
+	h.route(mux, "GET /admin/confessions", "content_admin,bible_admin,theological_reviewer", "admin-content", "List all confessions including drafts", nil, h.adminListConfessions)
+	h.route(mux, "GET /admin/confessions/{id}", "content_admin,bible_admin,theological_reviewer", "admin-content", "Read a confession with variants", nil, h.adminGetConfession)
+	h.route(mux, "PATCH /admin/confessions/{id}", "content_admin,bible_admin,theological_reviewer", "admin-content", "Update or publish a confession", nil, h.adminUpdateConfessionStatus)
+	h.route(mux, "POST /admin/confessions/{id}/qa", "content_admin", "admin-content", "Run Audio QA checklist (§75) before APPROVED", nil, h.adminQAConfession)
 
-	h.route(mux, "GET /admin/moderation/queue", "support_admin,moderator,content_admin", "admin-content", "Moderation queue (UGC + editorial pending)", moderationMgr, h.adminListModerationQueue)
-	h.route(mux, "POST /admin/moderation/user-confessions/{id}/review", "support_admin,moderator,content_admin", "admin-content", "Review a user confession (approved|rejected)", moderationMgr, h.adminReviewUserConfession)
-	h.route(mux, "POST /admin/moderation/reports/{id}/decision", "support_admin,moderator,content_admin", "admin-content", "Close an open report (resolved|dismissed)", moderationMgr, h.adminDecideReport)
-	h.route(mux, "POST /admin/moderation/appeals/{id}/decision", "support_admin,moderator", "admin-content", "Decide an appeal (upheld|overturned)", moderationMgr, h.adminDecideAppeal)
+	h.route(mux, "GET /admin/moderation/queue", "support_admin,moderator,content_admin", "admin-content", "Moderation queue (UGC + editorial pending)", nil, h.adminListModerationQueue)
+	h.route(mux, "POST /admin/moderation/user-confessions/{id}/review", "support_admin,moderator,content_admin", "admin-content", "Review a user confession (approved|rejected)", nil, h.adminReviewUserConfession)
+	h.route(mux, "POST /admin/moderation/reports/{id}/decision", "support_admin,moderator,content_admin", "admin-content", "Close an open report (resolved|dismissed)", nil, h.adminDecideReport)
+	h.route(mux, "POST /admin/moderation/appeals/{id}/decision", "support_admin,moderator", "admin-content", "Decide an appeal (upheld|overturned)", nil, h.adminDecideAppeal)
 
-	h.route(mux, "POST /admin/voices", "audio_producer,voice_manager", "admin-voice", "Create a voice", audioMgr, h.adminCreateVoice)
-	h.route(mux, "GET /admin/voices", "audio_producer,voice_manager", "admin-voice", "List voices", audioMgr, h.adminListVoices)
+	h.route(mux, "POST /admin/voices", "audio_producer,voice_manager", "admin-voice", "Create a voice", nil, h.adminCreateVoice)
+	h.route(mux, "GET /admin/voices", "audio_producer,voice_manager", "admin-voice", "List voices", nil, h.adminListVoices)
 
-	h.route(mux, "POST /admin/audio", "audio_producer,voice_manager", "admin-audio", "Attach an audio asset to a confession", audioMgr, h.adminUpsertAudio)
+	h.route(mux, "POST /admin/audio", "audio_producer,voice_manager", "admin-audio", "Attach an audio asset to a confession", nil, h.adminUpsertAudio)
 
-	h.route(mux, "POST /admin/users/role", "admin", "admin-users", "Grant an admin role (legacy)", admin, h.adminSetUserRole)
-	h.route(mux, "DELETE /admin/users/role", "admin", "admin-users", "Revoke an admin role (legacy)", admin, h.adminRemoveUserRole)
-	h.route(mux, "GET /admin/users/admins", "support_admin", "admin-users", "List admin accounts", supportMgr, h.adminListAdmins)
-	h.route(mux, "POST /admin/users/status", "support_admin", "admin-users", "Suspend or restore an account", supportMgr, h.adminSetUserStatus)
-	h.route(mux, "POST /admin/users/subscription", "admin", "admin-users", "Set a subscription plan", admin, h.adminSetSubscription)
+	h.route(mux, "POST /admin/users/role", "admin", "admin-users", "Grant an admin role (legacy)", nil, h.adminSetUserRole)
+	h.route(mux, "DELETE /admin/users/role", "admin", "admin-users", "Revoke an admin role (legacy)", nil, h.adminRemoveUserRole)
+	h.route(mux, "GET /admin/users/admins", "support_admin", "admin-users", "List admin accounts", nil, h.adminListAdmins)
+	h.route(mux, "POST /admin/users/status", "support_admin", "admin-users", "Suspend or restore an account", nil, h.adminSetUserStatus)
+	h.route(mux, "POST /admin/users/subscription", "admin", "admin-users", "Set a subscription plan", nil, h.adminSetSubscription)
 
 	// Enhanced user management — reads allow support_admin, writes super_admin only except status
-	h.route(mux, "GET /admin/users", "support_admin", "admin-users", "List users with roles (super + support)", supportMgr, h.adminListUsers)
-	h.route(mux, "GET /admin/users/{id}", "support_admin", "admin-users", "Get user detail with roles and permissions", supportMgr, h.adminGetUserDetail)
-	h.route(mux, "GET /admin/users/{id}/roles", "support_admin", "admin-users", "Get user roles and permissions", supportMgr, h.adminGetUserRoles)
-	h.route(mux, "POST /admin/users/{id}/roles", "admin", "admin-users", "Assign a role to a user (super only)", admin, h.adminAssignUserRole)
-	h.route(mux, "DELETE /admin/users/{id}/roles", "admin", "admin-users", "Remove a role from a user (super only)", admin, h.adminRemoveUserRoleAssignment)
-	h.route(mux, "GET /admin/users/{id}/sessions", "support_admin", "admin-users", "List user sessions", supportMgr, h.adminListUserSessions)
-	h.route(mux, "POST /admin/users/{id}/sessions/revoke", "support_admin", "admin-users", "Revoke all user sessions", supportMgr, h.adminRevokeUserSessions)
-	h.route(mux, "POST /admin/users/{id}/impersonate", "admin", "admin-users", "Impersonate a user for support (super admin only, audited)", admin, h.adminImpersonateUser)
+	h.route(mux, "GET /admin/users", "support_admin", "admin-users", "List users with roles (super + support)", nil, h.adminListUsers)
+	h.route(mux, "GET /admin/users/{id}", "support_admin", "admin-users", "Get user detail with roles and permissions", nil, h.adminGetUserDetail)
+	h.route(mux, "GET /admin/users/{id}/roles", "support_admin", "admin-users", "Get user roles and permissions", nil, h.adminGetUserRoles)
+	h.route(mux, "POST /admin/users/{id}/roles", "admin", "admin-users", "Assign a role to a user (super only)", nil, h.adminAssignUserRole)
+	h.route(mux, "DELETE /admin/users/{id}/roles", "admin", "admin-users", "Remove a role from a user (super only)", nil, h.adminRemoveUserRoleAssignment)
+	h.route(mux, "GET /admin/users/{id}/sessions", "support_admin", "admin-users", "List user sessions", nil, h.adminListUserSessions)
+	h.route(mux, "POST /admin/users/{id}/sessions/revoke", "support_admin", "admin-users", "Revoke all user sessions", nil, h.adminRevokeUserSessions)
+	h.route(mux, "POST /admin/users/{id}/impersonate", "admin", "admin-users", "Impersonate a user for support (super admin only, audited)", nil, h.adminImpersonateUser)
 
 	// RBAC management - super admin only (admin wrapper admits super_admin only)
-	h.route(mux, "GET /admin/rbac/roles", "admin", "admin-rbac", "List all roles with permissions", admin, h.adminListRoles)
-	h.route(mux, "GET /admin/rbac/roles/{name}", "admin", "admin-rbac", "Get role by name", admin, h.adminGetRole)
-	h.route(mux, "POST /admin/rbac/roles", "admin", "admin-rbac", "Create custom role", admin, h.adminCreateRole)
-	h.route(mux, "PUT /admin/rbac/roles/{name}", "admin", "admin-rbac", "Update custom role", admin, h.adminUpdateRole)
-	h.route(mux, "DELETE /admin/rbac/roles/{name}", "admin", "admin-rbac", "Delete custom role", admin, h.adminDeleteRole)
-	h.route(mux, "GET /admin/rbac/permissions", "admin", "admin-rbac", "List all permissions grouped by category", admin, h.adminListPermissions)
+	h.route(mux, "GET /admin/rbac/roles", "admin", "admin-rbac", "List all roles with permissions", nil, h.adminListRoles)
+	h.route(mux, "GET /admin/rbac/roles/{name}", "admin", "admin-rbac", "Get role by name", nil, h.adminGetRole)
+	h.route(mux, "POST /admin/rbac/roles", "admin", "admin-rbac", "Create custom role", nil, h.adminCreateRole)
+	h.route(mux, "PUT /admin/rbac/roles/{name}", "admin", "admin-rbac", "Update custom role", nil, h.adminUpdateRole)
+	h.route(mux, "DELETE /admin/rbac/roles/{name}", "admin", "admin-rbac", "Delete custom role", nil, h.adminDeleteRole)
+	h.route(mux, "GET /admin/rbac/permissions", "admin", "admin-rbac", "List all permissions grouped by category", nil, h.adminListPermissions)
 
 	// System & security for super admin
-	h.route(mux, "GET /admin/system/health", "admin", "admin-ops", "System health and inventory", admin, h.adminSystemHealth)
-	h.route(mux, "GET /admin/security/overview", "admin", "admin-ops", "Security overview and recent events", admin, h.adminSecurityOverview)
-	h.route(mux, "GET /admin/audit/export", "admin", "admin-ops", "Export audit logs", admin, h.adminAuditExport)
+	h.route(mux, "GET /admin/system/health", "analytics_admin", "admin-ops", "System health and inventory", nil, h.adminSystemHealth)
+	h.route(mux, "GET /admin/security/overview", "analytics_admin", "admin-ops", "Security overview and recent events", nil, h.adminSecurityOverview)
+	h.route(mux, "GET /admin/audit/export", "analytics_admin", "admin-ops", "Export audit logs", nil, h.adminAuditExport)
 
 	// Bible platform (first reader/API slice). Public reads are served only by the
 	// normalized BibleProvider boundary; client apps never call a source provider.
@@ -291,25 +283,25 @@ func (h *Handler) Routes() http.Handler {
 
 	// Bible rights, catalog and operations administration. Discovery metadata is
 	// separated from approved application content; every permission decision is audited.
-	h.route(mux, "GET /admin/bible/overview", "content_admin,bible_admin", "admin-bible", "Bible catalog and operations overview", contentMgr, h.adminBibleOverview)
-	h.route(mux, "GET /admin/bible/health", "content_admin,bible_admin", "admin-bible", "Bible database and provider health", contentMgr, h.adminBibleHealth)
-	h.route(mux, "GET /admin/bible/catalog", "content_admin,bible_admin", "admin-bible", "Discover HelloAO translations for review", contentMgr, h.adminBibleCatalog)
-	h.route(mux, "POST /admin/bible/catalog/sync", "admin", "admin-bible", "Synchronize HelloAO catalog metadata without granting rights", admin, h.adminSyncBibleCatalog)
-	h.route(mux, "POST /admin/bible/translations/{id}/rights", "admin", "admin-bible", "Review independent Bible translation rights", admin, h.adminReviewBibleRights)
-	h.route(mux, "GET /admin/bible/metrics", "admin", "admin-bible", "Sanitized Bible operation metrics without private study payloads", admin, h.adminBibleMetrics)
-	h.route(mux, "GET /admin/bible/plans", "admin", "admin-bible", "List Bible plans across editorial statuses", admin, h.adminListBiblePlans)
-	h.route(mux, "GET /admin/bible/plans/{id}", "admin", "admin-bible", "Load a Bible plan and its unpublished day references", admin, h.adminGetBiblePlan)
-	h.route(mux, "POST /admin/bible/plans", "admin", "admin-bible", "Create a draft Bible reading plan", admin, h.adminCreateBiblePlan)
-	h.route(mux, "PATCH /admin/bible/plans/{id}", "admin", "admin-bible", "Review or publish a Bible reading plan", admin, h.adminUpdateBiblePlan)
-	h.route(mux, "PUT /admin/bible/plans/{id}/days/{day}", "admin", "admin-bible", "Edit an unpublished Bible plan day", admin, h.adminAddBiblePlanDay)
-	h.route(mux, "GET /admin/bible/verse-of-day", "admin", "admin-bible", "List reviewed Bible verses of the day", admin, h.adminListBibleVerseOfDay)
-	h.route(mux, "PUT /admin/bible/verse-of-day/{day}", "admin", "admin-bible", "Review a verse-of-day reference", admin, h.adminSetBibleVerseOfDay)
-	h.route(mux, "GET /admin/bible/cross-references", "admin", "admin-bible", "List proposed and reviewed cross-references", admin, h.adminListBibleCrossReferences)
-	h.route(mux, "POST /admin/bible/cross-references", "admin", "admin-bible", "Propose a cross-reference for review", admin, h.adminCreateBibleCrossReference)
-	h.route(mux, "PATCH /admin/bible/cross-references/{id}", "admin", "admin-bible", "Approve or withdraw a cross-reference", admin, h.adminReviewBibleCrossReference)
-	h.route(mux, "GET /admin/bible/audio", "admin", "admin-bible", "List Bible audio rights-review assets", admin, h.adminBibleAudioList)
-	h.route(mux, "POST /admin/bible/audio", "admin", "admin-bible", "Register a checksum-verified Bible audio manifest", admin, h.adminRegisterBibleAudio)
-	h.route(mux, "POST /admin/bible/audio/{id}/review", "admin", "admin-bible", "Approve or withdraw rights-cleared Bible audio", admin, h.adminReviewBibleAudio)
+	h.route(mux, "GET /admin/bible/overview", "content_admin,bible_admin", "admin-bible", "Bible catalog and operations overview", nil, h.adminBibleOverview)
+	h.route(mux, "GET /admin/bible/health", "content_admin,bible_admin", "admin-bible", "Bible database and provider health", nil, h.adminBibleHealth)
+	h.route(mux, "GET /admin/bible/catalog", "content_admin,bible_admin", "admin-bible", "Discover HelloAO translations for review", nil, h.adminBibleCatalog)
+	h.route(mux, "POST /admin/bible/catalog/sync", "bible_admin", "admin-bible", "Synchronize HelloAO catalog metadata without granting rights", nil, h.adminSyncBibleCatalog)
+	h.route(mux, "POST /admin/bible/translations/{id}/rights", "bible_admin", "admin-bible", "Review independent Bible translation rights", nil, h.adminReviewBibleRights)
+	h.route(mux, "GET /admin/bible/metrics", "bible_admin,content_admin", "admin-bible", "Sanitized Bible operation metrics without private study payloads", nil, h.adminBibleMetrics)
+	h.route(mux, "GET /admin/bible/plans", "bible_admin,content_admin,theological_reviewer", "admin-bible", "List Bible plans across editorial statuses", nil, h.adminListBiblePlans)
+	h.route(mux, "GET /admin/bible/plans/{id}", "bible_admin,content_admin,theological_reviewer", "admin-bible", "Load a Bible plan and its unpublished day references", nil, h.adminGetBiblePlan)
+	h.route(mux, "POST /admin/bible/plans", "bible_admin,content_admin", "admin-bible", "Create a draft Bible reading plan", nil, h.adminCreateBiblePlan)
+	h.route(mux, "PATCH /admin/bible/plans/{id}", "bible_admin", "admin-bible", "Review or publish a Bible reading plan", nil, h.adminUpdateBiblePlan)
+	h.route(mux, "PUT /admin/bible/plans/{id}/days/{day}", "bible_admin,content_admin", "admin-bible", "Edit an unpublished Bible plan day", nil, h.adminAddBiblePlanDay)
+	h.route(mux, "GET /admin/bible/verse-of-day", "bible_admin,content_admin,theological_reviewer", "admin-bible", "List reviewed Bible verses of the day", nil, h.adminListBibleVerseOfDay)
+	h.route(mux, "PUT /admin/bible/verse-of-day/{day}", "bible_admin", "admin-bible", "Review a verse-of-day reference", nil, h.adminSetBibleVerseOfDay)
+	h.route(mux, "GET /admin/bible/cross-references", "bible_admin,content_admin,theological_reviewer", "admin-bible", "List proposed and reviewed cross-references", nil, h.adminListBibleCrossReferences)
+	h.route(mux, "POST /admin/bible/cross-references", "bible_admin,content_admin,theological_reviewer", "admin-bible", "Propose a cross-reference for review", nil, h.adminCreateBibleCrossReference)
+	h.route(mux, "PATCH /admin/bible/cross-references/{id}", "bible_admin,theological_reviewer", "admin-bible", "Approve or withdraw a cross-reference", nil, h.adminReviewBibleCrossReference)
+	h.route(mux, "GET /admin/bible/audio", "bible_admin", "admin-bible", "List Bible audio rights-review assets", nil, h.adminBibleAudioList)
+	h.route(mux, "POST /admin/bible/audio", "bible_admin", "admin-bible", "Register a checksum-verified Bible audio manifest", nil, h.adminRegisterBibleAudio)
+	h.route(mux, "POST /admin/bible/audio/{id}/review", "bible_admin", "admin-bible", "Approve or withdraw rights-cleared Bible audio", nil, h.adminReviewBibleAudio)
 
 	// Private Bible study data is always scoped to the authenticated account.
 	h.route(mux, "GET /v1/me/bible/collections", "user", "bible", "List private Bible collections and canonical references", authed, h.listMyBibleCollections)
@@ -344,53 +336,53 @@ func (h *Handler) Routes() http.Handler {
 
 	// Operational surfaces. Admin-only: failure counts reveal whether an attack
 	// is landing, which is what an attacker most wants to know (S83).
-	h.route(mux, "GET /admin/metrics", "admin", "admin-ops", "Security event counters", admin, h.metricsHandler)
-	h.route(mux, "GET /admin/audit", "admin", "admin-ops", "Recent privileged actions", admin, h.adminAuditTrail)
+	h.route(mux, "GET /admin/metrics", "auditor,analytics_admin", "admin-ops", "Security event counters", nil, h.metricsHandler)
+	h.route(mux, "GET /admin/audit", "auditor,analytics_admin", "admin-ops", "Recent privileged actions", nil, h.adminAuditTrail)
 
 	// Voice rights and synthesis (PRD S13, S14, S61).
 	//
 	// Restricted to the voice manager rather than any admin: a mistake here can
 	// mean synthesizing a person's voice without permission. SUPER_ADMIN is
 	// admitted by RoleBasedMiddleware.
-	h.route(mux, "GET /admin/voices/{id}/rights", "voice_manager", "admin-voice", "Rights record with a live evaluation", voiceMgr, h.adminGetVoiceRights)
-	h.route(mux, "PUT /admin/voices/{id}/rights", "voice_manager", "admin-voice", "Set rights; AI grants require an attestation", voiceMgr, h.adminUpsertVoiceRights)
-	h.route(mux, "POST /admin/voices/{id}/rights/revoke", "voice_manager", "admin-voice", "Revoke every use of a voice", voiceMgr, h.adminRevokeVoiceRights)
+	h.route(mux, "GET /admin/voices/{id}/rights", "voice_manager", "admin-voice", "Rights record with a live evaluation", nil, h.adminGetVoiceRights)
+	h.route(mux, "PUT /admin/voices/{id}/rights", "voice_manager", "admin-voice", "Set rights; AI grants require an attestation", nil, h.adminUpsertVoiceRights)
+	h.route(mux, "POST /admin/voices/{id}/rights/revoke", "voice_manager", "admin-voice", "Revoke every use of a voice", nil, h.adminRevokeVoiceRights)
 
 	// Generation is an audio-team operation but consumes voice rights, so both
 	// roles may run it.
 	// Immediate erasure is SUPER_ADMIN only: RequireRoleWithSessions admits
 	// super admins everywhere, and naming no other role keeps it to them.
-	h.route(mux, "POST /admin/users/{id}/erase", "admin", "admin-users", "Immediate account erasure (super-admin only)", admin, h.adminEraseUser)
+	h.route(mux, "POST /admin/users/{id}/erase", "admin", "admin-users", "Immediate account erasure (super-admin only)", nil, h.adminEraseUser)
 
-	h.route(mux, "POST /admin/audio/generate", "audio_producer,voice_manager", "admin-audio", "Generate audio; refused 451 when voice rights disallow it", audioMgr, h.adminGenerateAudio)
+	h.route(mux, "POST /admin/audio/generate", "audio_producer,voice_manager", "admin-audio", "Generate audio; refused 451 when voice rights disallow it", nil, h.adminGenerateAudio)
 
 	// Generation requests and their outcomes. These are what make a generation
 	// observable: until now a render was a synchronous call with no record, so
 	// there was nothing to poll and nothing to retry.
-	h.route(mux, "GET /admin/queue", "admin", "admin-queue", "Background queue: counts by status and the job types this server runs", admin, h.adminQueueStats)
-	h.route(mux, "POST /admin/queue/requeue", "admin", "admin-queue", "Release dead-lettered jobs back into the queue", admin, h.adminQueueRequeue)
-	h.route(mux, "GET /admin/audio/jobs", "audio_producer,voice_manager", "admin-audio", "List generation requests, newest first", audioMgr, h.adminListAudioJobs)
-	h.route(mux, "GET /admin/audio/jobs/{id}", "audio_producer,voice_manager", "admin-audio", "One generation request with its outcome", audioMgr, h.adminGetAudioJob)
+	h.route(mux, "GET /admin/queue", "analytics_admin", "admin-queue", "Background queue: counts by status and the job types this server runs", nil, h.adminQueueStats)
+	h.route(mux, "POST /admin/queue/requeue", "admin", "admin-queue", "Release dead-lettered jobs back into the queue", nil, h.adminQueueRequeue)
+	h.route(mux, "GET /admin/audio/jobs", "audio_producer,voice_manager", "admin-audio", "List generation requests, newest first", nil, h.adminListAudioJobs)
+	h.route(mux, "GET /admin/audio/jobs/{id}", "audio_producer,voice_manager", "admin-audio", "One generation request with its outcome", nil, h.adminGetAudioJob)
 
 	// Asset QA. Generated audio enters 'processing'; nothing could previously
 	// move it out, because the codebase had no UPDATE audio_assets at all.
 	// Approving is what makes a render servable, and rejecting records who
 	// decided and why.
-	h.route(mux, "POST /admin/audio/{id}/qa/approve", "audio_producer,voice_manager", "admin-audio", "Approve a render for listeners", audioMgr, h.adminApproveAudio)
-	h.route(mux, "POST /admin/audio/{id}/qa/reject", "audio_producer,voice_manager", "admin-audio", "Reject a render; a note is required", audioMgr, h.adminRejectAudio)
-	h.route(mux, "POST /admin/audio/{id}/publish", "audio_producer,voice_manager", "admin-audio", "Surface an approved render in discovery", audioMgr, h.adminPublishAudio)
-	h.route(mux, "POST /admin/audio/{id}/archive", "audio_producer,voice_manager", "admin-audio", "Withdraw a render, including from existing sessions", audioMgr, h.adminArchiveAudio)
+	h.route(mux, "POST /admin/audio/{id}/qa/approve", "audio_producer,voice_manager", "admin-audio", "Approve a render for listeners", nil, h.adminApproveAudio)
+	h.route(mux, "POST /admin/audio/{id}/qa/reject", "audio_producer,voice_manager", "admin-audio", "Reject a render; a note is required", nil, h.adminRejectAudio)
+	h.route(mux, "POST /admin/audio/{id}/publish", "audio_producer,voice_manager", "admin-audio", "Surface an approved render in discovery", nil, h.adminPublishAudio)
+	h.route(mux, "POST /admin/audio/{id}/archive", "audio_producer,voice_manager", "admin-audio", "Withdraw a render, including from existing sessions", nil, h.adminArchiveAudio)
 
 	// Audio generation service endpoints (Phase 1).
 	// These provide the new async generation pipeline with job management.
-	h.route(mux, "POST /admin/audio/generate/job", "audio_producer,voice_manager", "admin-audio", "Queue a new audio generation job", audioMgr, h.adminCreateAudioGeneration)
-	h.route(mux, "GET /admin/audio/generate/job/{id}", "audio_producer,voice_manager", "admin-audio", "Get status of a generation job", audioMgr, h.adminGetAudioGeneration)
-	h.route(mux, "GET /admin/audio/generate/jobs", "audio_producer,voice_manager", "admin-audio", "List all generation jobs", audioMgr, h.adminListAudioGenerations)
-	h.route(mux, "POST /admin/audio/generate/job/{id}/retry", "audio_producer,voice_manager", "admin-audio", "Retry a failed generation job", audioMgr, h.adminRetryAudioGeneration)
-	h.route(mux, "POST /admin/audio/generate/job/{id}/cancel", "audio_producer,voice_manager", "admin-audio", "Cancel a pending generation job", audioMgr, h.adminCancelAudioGeneration)
-	h.route(mux, "GET /admin/audio/generate/stats", "audio_producer,voice_manager", "admin-audio", "Get generation statistics", audioMgr, h.adminGetAudioGenerationStats)
-	h.route(mux, "POST /admin/audio/generate/batch", "audio_producer,voice_manager", "admin-audio", "Queue generation for each confession; already-rendered items are reused; 422 when the batch would exceed the GPU budget; 503 when no durable queue is configured", audioMgr, h.adminTriggerBatchGeneration)
-	h.route(mux, "GET /admin/audio/providers", "audio_producer,voice_manager", "admin-audio", "List available TTS providers", audioMgr, h.adminGetAudioGenerationProviders)
+	h.route(mux, "POST /admin/audio/generate/job", "audio_producer,voice_manager", "admin-audio", "Queue a new audio generation job", nil, h.adminCreateAudioGeneration)
+	h.route(mux, "GET /admin/audio/generate/job/{id}", "audio_producer,voice_manager", "admin-audio", "Get status of a generation job", nil, h.adminGetAudioGeneration)
+	h.route(mux, "GET /admin/audio/generate/jobs", "audio_producer,voice_manager", "admin-audio", "List all generation jobs", nil, h.adminListAudioGenerations)
+	h.route(mux, "POST /admin/audio/generate/job/{id}/retry", "audio_producer,voice_manager", "admin-audio", "Retry a failed generation job", nil, h.adminRetryAudioGeneration)
+	h.route(mux, "POST /admin/audio/generate/job/{id}/cancel", "audio_producer,voice_manager", "admin-audio", "Cancel a pending generation job", nil, h.adminCancelAudioGeneration)
+	h.route(mux, "GET /admin/audio/generate/stats", "audio_producer,voice_manager", "admin-audio", "Get generation statistics", nil, h.adminGetAudioGenerationStats)
+	h.route(mux, "POST /admin/audio/generate/batch", "audio_producer,voice_manager", "admin-audio", "Queue generation for each confession; already-rendered items are reused; 422 when the batch would exceed the GPU budget; 503 when no durable queue is configured", nil, h.adminTriggerBatchGeneration)
+	h.route(mux, "GET /admin/audio/providers", "audio_producer,voice_manager", "admin-audio", "List available TTS providers", nil, h.adminGetAudioGenerationProviders)
 
 	// ─────────────────────────────────────────────────────────────────
 	// Routes that existed only under /v1/. The comment below promises every
@@ -457,26 +449,25 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "POST /ai/parse", "user", "ai", "AI NLU → categories/duration (never invents theology)", authed, h.aiParse)
 	h.route(mux, "POST /analytics/batch", "user", "analytics", "Batch analytics events (no PII)", authed, h.analyticsBatch)
 	h.route(mux, "GET /search", "public", "content", "Search confessions, categories, voices, Scripture", registerLimit, h.searchAll)
-	h.route(mux, "GET /admin/plans", "content_admin", "admin-content", "List pricing plans (admin-editable)", billingMgr, h.adminListPlans)
+	h.route(mux, "GET /admin/plans", "analytics_admin", "admin-content", "List pricing plans (admin-editable)", nil, h.adminListPlans)
 	// Subscription engine: web checkout (Paystack), manage, and the admin
 	// subscribers console. Both prefixes are registered from one list so they
 	// cannot drift.
 	// Subscriber reads: support answers "why am I not premium?", analytics
 	// reports on revenue; both match the console's nav roles.
-	subsReader := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleSupportAdmin, auth.RoleAnalyticsAdmin, "admin")
 	for _, p := range []string{"", "/v1"} {
 		h.route(mux, "POST "+p+"/subscriptions/checkout", "user", "subscription", "Start a web (Paystack) subscription checkout", authed, h.startCheckout)
 		h.route(mux, "POST "+p+"/subscriptions/checkout/{reference}/confirm", "user", "subscription", "Confirm a web checkout with Paystack; idempotent", authed, h.confirmCheckout)
 		h.route(mux, "GET "+p+"/subscription/manage", "user", "subscription", "Where to manage billing (store page or Paystack link)", authed, h.manageSubscription)
 		h.route(mux, "POST "+p+"/subscriptions/webhooks/paystack", "public", "subscription",
 			"Paystack webhook (HMAC-SHA512 signed; idempotent and ordered)", nil, h.paystackWebhook)
-		h.route(mux, "GET "+p+"/admin/subscriptions", "support_admin", "admin-billing", "List subscribers with filters", subsReader, h.adminListSubscribers)
-		h.route(mux, "GET "+p+"/admin/subscriptions/summary", "support_admin", "admin-billing", "Subscriber counts, revenue estimate and payment setup", subsReader, h.adminSubscriptionSummary)
-		h.route(mux, "GET "+p+"/admin/subscriptions/webhooks", "support_admin", "admin-billing", "Recent store and Paystack notifications", subsReader, h.adminSubscriptionWebhooks)
-		h.route(mux, "GET "+p+"/admin/subscriptions/{userID}", "support_admin", "admin-billing", "One subscriber: record, notifications, checkouts", subsReader, h.adminGetSubscriber)
-		h.route(mux, "POST "+p+"/admin/subscriptions/{userID}/grant", "admin", "admin-billing", "Complimentary premium grant (audited)", admin, h.adminGrantSubscription)
-		h.route(mux, "POST "+p+"/admin/subscriptions/{userID}/revoke", "admin", "admin-billing", "Revoke a complimentary grant (audited)", admin, h.adminRevokeSubscription)
-		h.route(mux, "DELETE "+p+"/admin/plans/{id}", "admin", "admin-content", "Archive a pricing plan", admin, h.adminArchivePlan)
+		h.route(mux, "GET "+p+"/admin/subscriptions", "support_admin,analytics_admin", "admin-billing", "List subscribers with filters", nil, h.adminListSubscribers)
+		h.route(mux, "GET "+p+"/admin/subscriptions/summary", "support_admin,analytics_admin", "admin-billing", "Subscriber counts, revenue estimate and payment setup", nil, h.adminSubscriptionSummary)
+		h.route(mux, "GET "+p+"/admin/subscriptions/webhooks", "support_admin,analytics_admin", "admin-billing", "Recent store and Paystack notifications", nil, h.adminSubscriptionWebhooks)
+		h.route(mux, "GET "+p+"/admin/subscriptions/{userID}", "support_admin,analytics_admin", "admin-billing", "One subscriber: record, notifications, checkouts", nil, h.adminGetSubscriber)
+		h.route(mux, "POST "+p+"/admin/subscriptions/{userID}/grant", "admin", "admin-billing", "Complimentary premium grant (audited)", nil, h.adminGrantSubscription)
+		h.route(mux, "POST "+p+"/admin/subscriptions/{userID}/revoke", "admin", "admin-billing", "Revoke a complimentary grant (audited)", nil, h.adminRevokeSubscription)
+		h.route(mux, "DELETE "+p+"/admin/plans/{id}", "admin", "admin-content", "Archive a pricing plan", nil, h.adminArchivePlan)
 	}
 
 	h.route(mux, "PUT /admin/plans", "admin", "admin-content", "Create or update a pricing plan", admin, h.adminUpsertPlan)
@@ -509,10 +500,10 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "POST /v1/contact", "public", "site", "Send a message to support", perIP(ratelimit.PublicForm, "contact"), h.contactMessage)
 	h.route(mux, "POST /v1/auth/register", "public", "auth", "Create an account and send a verification email", registerLimit, h.register)
 	h.route(mux, "POST /v1/auth/login", "public", "auth", "Sign in; returns mfa_required when a second factor is enrolled", loginLimit, h.login)
-	h.route(mux, "POST /v1/auth/verify-email", "public", "auth", "Verify an email address with a one-time token", nil, h.verifyEmail)
+	h.route(mux, "POST /v1/auth/verify-email", "public", "auth", "Verify an email address with a one-time token", tokenLimit, h.verifyEmail)
 	h.route(mux, "POST /v1/auth/resend-verification", "public", "auth", "Resend the verification email", emailLimit, h.resendVerification)
 	h.route(mux, "POST /v1/auth/request-password-reset", "public", "auth", "Request a password reset link", emailLimit, h.requestPasswordReset)
-	h.route(mux, "POST /v1/auth/reset-password", "public", "auth", "Set a new password using a reset token", nil, h.resetPassword)
+	h.route(mux, "POST /v1/auth/reset-password", "public", "auth", "Set a new password using a reset token", tokenLimit, h.resetPassword)
 	h.route(mux, "POST /v1/auth/social/{provider}", "public", "auth", "Exchange a provider identity token for a session", loginLimit, h.socialSignIn)
 	// Public content (v1) — 39 categories, backend-controlled taxonomy
 	h.route(mux, "GET /v1/collections", "public", "content", "Published collections", nil, h.listCollections)
@@ -525,7 +516,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /v1/healthz", "public", "ops", "Liveness", nil, h.livez)
 	h.route(mux, "GET /v1/health/live", "public", "ops", "Liveness", nil, h.livez)
 	h.route(mux, "GET /v1/health/ready", "public", "ops", "Readiness with subsystem detail", nil, h.readyz)
-	h.route(mux, "GET /v1/metrics", "admin", "admin-ops", "Prometheus metrics", admin, h.promMetrics)
+	h.route(mux, "GET /v1/metrics", "admin", "admin-ops", "Prometheus metrics", nil, h.promMetrics)
 	h.route(mux, "GET /v1/openapi.json", "public", "ops", "OpenAPI JSON specification", nil, h.serveOpenAPI)
 	// Authenticated user (v1) — all with server-side session validation
 	h.route(mux, "GET /v1/me", "user", "profile", "Account summary", authed, h.me)
@@ -673,77 +664,77 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "POST /v1/analytics/batch", "user", "analytics", "Batch analytics events (no PII)", authed, h.analyticsBatch)
 	h.route(mux, "GET /v1/search", "public", "content", "Search confessions, categories, voices, Scripture", registerLimit, h.searchAll)
 	// Admin (v1) — mirrors main admin routes with same RBAC wrappers
-	h.route(mux, "GET /v1/admin/stats", "admin", "admin-ops", "Platform totals", admin, h.adminStats)
-	h.route(mux, "POST /v1/admin/users/{id}/erase", "admin", "admin-users", "Immediate account erasure (super-admin only)", admin, h.adminEraseUser)
-	h.route(mux, "POST /v1/admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "Create a category", contentMgr, h.adminCreateCategory)
-	h.route(mux, "GET /v1/admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "List all categories including drafts", contentMgr, h.adminListCategories)
-	h.route(mux, "POST /v1/admin/confessions", "content_admin,bible_admin,theological_reviewer", "admin-content", "Create a confession", contentMgr, h.adminCreateConfession)
-	h.route(mux, "GET /v1/admin/confessions", "content_admin,bible_admin,theological_reviewer", "admin-content", "List all confessions including drafts", contentMgr, h.adminListConfessions)
-	h.route(mux, "GET /v1/admin/confessions/{id}", "content_admin,bible_admin,theological_reviewer", "admin-content", "Read a confession with variants", contentMgr, h.adminGetConfession)
-	h.route(mux, "PATCH /v1/admin/confessions/{id}", "content_admin,bible_admin,theological_reviewer", "admin-content", "Update or publish a confession", contentMgr, h.adminUpdateConfessionStatus)
-	h.route(mux, "POST /v1/admin/confessions/{id}/qa", "content_admin", "admin-content", "Run Audio QA checklist (§75) before APPROVED", contentMgr, h.adminQAConfession)
-	h.route(mux, "GET /v1/admin/moderation/queue", "support_admin,moderator,content_admin", "admin-content", "Moderation queue (UGC + editorial pending)", moderationMgr, h.adminListModerationQueue)
-	h.route(mux, "POST /v1/admin/moderation/user-confessions/{id}/review", "support_admin,moderator,content_admin", "admin-content", "Review a user confession (approved|rejected)", moderationMgr, h.adminReviewUserConfession)
-	h.route(mux, "POST /v1/admin/moderation/reports/{id}/decision", "support_admin,moderator,content_admin", "admin-content", "Close an open report (resolved|dismissed)", moderationMgr, h.adminDecideReport)
-	h.route(mux, "POST /v1/admin/moderation/appeals/{id}/decision", "support_admin,moderator", "admin-content", "Decide an appeal (upheld|overturned)", moderationMgr, h.adminDecideAppeal)
-	h.route(mux, "POST /v1/admin/voices", "audio_producer,voice_manager", "admin-voice", "Create a voice", audioMgr, h.adminCreateVoice)
-	h.route(mux, "GET /v1/admin/voices", "audio_producer,voice_manager", "admin-voice", "List voices", audioMgr, h.adminListVoices)
-	h.route(mux, "POST /v1/admin/audio", "audio_producer,voice_manager", "admin-audio", "Attach an audio asset to a confession", audioMgr, h.adminUpsertAudio)
-	h.route(mux, "POST /v1/admin/users/role", "admin", "admin-users", "Grant an admin role", admin, h.adminSetUserRole)
-	h.route(mux, "DELETE /v1/admin/users/role", "admin", "admin-users", "Revoke an admin role", admin, h.adminRemoveUserRole)
-	h.route(mux, "GET /v1/admin/users/admins", "admin", "admin-users", "List admin accounts", admin, h.adminListAdmins)
-	h.route(mux, "POST /v1/admin/users/status", "admin", "admin-users", "Suspend or restore an account", admin, h.adminSetUserStatus)
+	h.route(mux, "GET /v1/admin/stats", "analytics_admin", "admin-ops", "Platform totals", nil, h.adminStats)
+	h.route(mux, "POST /v1/admin/users/{id}/erase", "admin", "admin-users", "Immediate account erasure (super-admin only)", nil, h.adminEraseUser)
+	h.route(mux, "POST /v1/admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "Create a category", nil, h.adminCreateCategory)
+	h.route(mux, "GET /v1/admin/categories", "content_admin,bible_admin,theological_reviewer", "admin-content", "List all categories including drafts", nil, h.adminListCategories)
+	h.route(mux, "POST /v1/admin/confessions", "content_admin,bible_admin,theological_reviewer", "admin-content", "Create a confession", nil, h.adminCreateConfession)
+	h.route(mux, "GET /v1/admin/confessions", "content_admin,bible_admin,theological_reviewer", "admin-content", "List all confessions including drafts", nil, h.adminListConfessions)
+	h.route(mux, "GET /v1/admin/confessions/{id}", "content_admin,bible_admin,theological_reviewer", "admin-content", "Read a confession with variants", nil, h.adminGetConfession)
+	h.route(mux, "PATCH /v1/admin/confessions/{id}", "content_admin,bible_admin,theological_reviewer", "admin-content", "Update or publish a confession", nil, h.adminUpdateConfessionStatus)
+	h.route(mux, "POST /v1/admin/confessions/{id}/qa", "content_admin", "admin-content", "Run Audio QA checklist (§75) before APPROVED", nil, h.adminQAConfession)
+	h.route(mux, "GET /v1/admin/moderation/queue", "support_admin,moderator,content_admin", "admin-content", "Moderation queue (UGC + editorial pending)", nil, h.adminListModerationQueue)
+	h.route(mux, "POST /v1/admin/moderation/user-confessions/{id}/review", "support_admin,moderator,content_admin", "admin-content", "Review a user confession (approved|rejected)", nil, h.adminReviewUserConfession)
+	h.route(mux, "POST /v1/admin/moderation/reports/{id}/decision", "support_admin,moderator,content_admin", "admin-content", "Close an open report (resolved|dismissed)", nil, h.adminDecideReport)
+	h.route(mux, "POST /v1/admin/moderation/appeals/{id}/decision", "support_admin,moderator", "admin-content", "Decide an appeal (upheld|overturned)", nil, h.adminDecideAppeal)
+	h.route(mux, "POST /v1/admin/voices", "audio_producer,voice_manager", "admin-voice", "Create a voice", nil, h.adminCreateVoice)
+	h.route(mux, "GET /v1/admin/voices", "audio_producer,voice_manager", "admin-voice", "List voices", nil, h.adminListVoices)
+	h.route(mux, "POST /v1/admin/audio", "audio_producer,voice_manager", "admin-audio", "Attach an audio asset to a confession", nil, h.adminUpsertAudio)
+	h.route(mux, "POST /v1/admin/users/role", "admin", "admin-users", "Grant an admin role", nil, h.adminSetUserRole)
+	h.route(mux, "DELETE /v1/admin/users/role", "admin", "admin-users", "Revoke an admin role", nil, h.adminRemoveUserRole)
+	h.route(mux, "GET /v1/admin/users/admins", "support_admin", "admin-users", "List admin accounts", nil, h.adminListAdmins)
+	h.route(mux, "POST /v1/admin/users/status", "support_admin", "admin-users", "Suspend or restore an account", nil, h.adminSetUserStatus)
 	h.route(mux, "GET /subscriptions/plans", "public", "subscription", "List plans", nil, h.listPlans)
-	h.route(mux, "POST /v1/admin/users/subscription", "admin", "admin-users", "Set a subscription plan", admin, h.adminSetSubscription)
-	h.route(mux, "GET /v1/admin/plans", "content_admin", "admin-content", "List pricing plans (admin-editable)", billingMgr, h.adminListPlans)
-	h.route(mux, "PUT /v1/admin/plans", "admin", "admin-content", "Create or update a pricing plan", admin, h.adminUpsertPlan)
-	h.route(mux, "GET /v1/admin/metrics", "admin", "admin-ops", "Security event counters", admin, h.metricsHandler)
-	h.route(mux, "GET /v1/admin/audit", "admin", "admin-ops", "Recent privileged actions", admin, h.adminAuditTrail)
-	h.route(mux, "GET /v1/admin/voices/{id}/rights", "voice_manager", "admin-voice", "Rights record with a live evaluation", voiceMgr, h.adminGetVoiceRights)
-	h.route(mux, "PUT /v1/admin/voices/{id}/rights", "voice_manager", "admin-voice", "Set rights; AI grants require an attestation", voiceMgr, h.adminUpsertVoiceRights)
-	h.route(mux, "POST /v1/admin/voices/{id}/rights/revoke", "voice_manager", "admin-voice", "Revoke every use of a voice", voiceMgr, h.adminRevokeVoiceRights)
-	h.route(mux, "POST /v1/admin/audio/generate", "audio_producer,voice_manager", "admin-audio", "Generate audio; refused 451 when voice rights disallow it", audioMgr, h.adminGenerateAudio)
-	h.route(mux, "GET /v1/admin/queue", "admin", "admin-queue", "Background queue: counts by status and the job types this server runs", admin, h.adminQueueStats)
-	h.route(mux, "POST /v1/admin/queue/requeue", "admin", "admin-queue", "Release dead-lettered jobs back into the queue", admin, h.adminQueueRequeue)
-	h.route(mux, "GET /v1/admin/audio/jobs", "audio_producer,voice_manager", "admin-audio", "List generation requests, newest first", audioMgr, h.adminListAudioJobs)
-	h.route(mux, "GET /v1/admin/audio/jobs/{id}", "audio_producer,voice_manager", "admin-audio", "One generation request with its outcome", audioMgr, h.adminGetAudioJob)
-	h.route(mux, "POST /v1/admin/audio/{id}/qa/approve", "audio_producer,voice_manager", "admin-audio", "Approve a render for listeners", audioMgr, h.adminApproveAudio)
-	h.route(mux, "POST /v1/admin/audio/{id}/qa/reject", "audio_producer,voice_manager", "admin-audio", "Reject a render; a note is required", audioMgr, h.adminRejectAudio)
-	h.route(mux, "POST /v1/admin/audio/{id}/publish", "audio_producer,voice_manager", "admin-audio", "Surface an approved render in discovery", audioMgr, h.adminPublishAudio)
-	h.route(mux, "POST /v1/admin/audio/{id}/archive", "audio_producer,voice_manager", "admin-audio", "Withdraw a render, including from existing sessions", audioMgr, h.adminArchiveAudio)
+	h.route(mux, "POST /v1/admin/users/subscription", "admin", "admin-users", "Set a subscription plan", nil, h.adminSetSubscription)
+	h.route(mux, "GET /v1/admin/plans", "analytics_admin", "admin-content", "List pricing plans (admin-editable)", nil, h.adminListPlans)
+	h.route(mux, "PUT /v1/admin/plans", "admin", "admin-content", "Create or update a pricing plan", nil, h.adminUpsertPlan)
+	h.route(mux, "GET /v1/admin/metrics", "auditor,analytics_admin", "admin-ops", "Security event counters", nil, h.metricsHandler)
+	h.route(mux, "GET /v1/admin/audit", "auditor,analytics_admin", "admin-ops", "Recent privileged actions", nil, h.adminAuditTrail)
+	h.route(mux, "GET /v1/admin/voices/{id}/rights", "voice_manager", "admin-voice", "Rights record with a live evaluation", nil, h.adminGetVoiceRights)
+	h.route(mux, "PUT /v1/admin/voices/{id}/rights", "voice_manager", "admin-voice", "Set rights; AI grants require an attestation", nil, h.adminUpsertVoiceRights)
+	h.route(mux, "POST /v1/admin/voices/{id}/rights/revoke", "voice_manager", "admin-voice", "Revoke every use of a voice", nil, h.adminRevokeVoiceRights)
+	h.route(mux, "POST /v1/admin/audio/generate", "audio_producer,voice_manager", "admin-audio", "Generate audio; refused 451 when voice rights disallow it", nil, h.adminGenerateAudio)
+	h.route(mux, "GET /v1/admin/queue", "analytics_admin", "admin-queue", "Background queue: counts by status and the job types this server runs", nil, h.adminQueueStats)
+	h.route(mux, "POST /v1/admin/queue/requeue", "admin", "admin-queue", "Release dead-lettered jobs back into the queue", nil, h.adminQueueRequeue)
+	h.route(mux, "GET /v1/admin/audio/jobs", "audio_producer,voice_manager", "admin-audio", "List generation requests, newest first", nil, h.adminListAudioJobs)
+	h.route(mux, "GET /v1/admin/audio/jobs/{id}", "audio_producer,voice_manager", "admin-audio", "One generation request with its outcome", nil, h.adminGetAudioJob)
+	h.route(mux, "POST /v1/admin/audio/{id}/qa/approve", "audio_producer,voice_manager", "admin-audio", "Approve a render for listeners", nil, h.adminApproveAudio)
+	h.route(mux, "POST /v1/admin/audio/{id}/qa/reject", "audio_producer,voice_manager", "admin-audio", "Reject a render; a note is required", nil, h.adminRejectAudio)
+	h.route(mux, "POST /v1/admin/audio/{id}/publish", "audio_producer,voice_manager", "admin-audio", "Surface an approved render in discovery", nil, h.adminPublishAudio)
+	h.route(mux, "POST /v1/admin/audio/{id}/archive", "audio_producer,voice_manager", "admin-audio", "Withdraw a render, including from existing sessions", nil, h.adminArchiveAudio)
 
 	// Audio generation service endpoints (Phase 1) - v1 prefix.
-	h.route(mux, "POST /v1/admin/audio/generate/job", "audio_producer,voice_manager", "admin-audio", "Queue a new audio generation job", audioMgr, h.adminCreateAudioGeneration)
-	h.route(mux, "GET /v1/admin/audio/generate/job/{id}", "audio_producer,voice_manager", "admin-audio", "Get status of a generation job", audioMgr, h.adminGetAudioGeneration)
-	h.route(mux, "GET /v1/admin/audio/generate/jobs", "audio_producer,voice_manager", "admin-audio", "List all generation jobs", audioMgr, h.adminListAudioGenerations)
-	h.route(mux, "POST /v1/admin/audio/generate/job/{id}/retry", "audio_producer,voice_manager", "admin-audio", "Retry a failed generation job", audioMgr, h.adminRetryAudioGeneration)
-	h.route(mux, "POST /v1/admin/audio/generate/job/{id}/cancel", "audio_producer,voice_manager", "admin-audio", "Cancel a pending generation job", audioMgr, h.adminCancelAudioGeneration)
-	h.route(mux, "GET /v1/admin/audio/generate/stats", "audio_producer,voice_manager", "admin-audio", "Get generation statistics", audioMgr, h.adminGetAudioGenerationStats)
-	h.route(mux, "POST /v1/admin/audio/generate/batch", "audio_producer,voice_manager", "admin-audio", "Queue generation for each confession; already-rendered items are reused; 422 when the batch would exceed the GPU budget; 503 when no durable queue is configured", audioMgr, h.adminTriggerBatchGeneration)
-	h.route(mux, "GET /v1/admin/audio/providers", "audio_producer,voice_manager", "admin-audio", "List available TTS providers", audioMgr, h.adminGetAudioGenerationProviders)
+	h.route(mux, "POST /v1/admin/audio/generate/job", "audio_producer,voice_manager", "admin-audio", "Queue a new audio generation job", nil, h.adminCreateAudioGeneration)
+	h.route(mux, "GET /v1/admin/audio/generate/job/{id}", "audio_producer,voice_manager", "admin-audio", "Get status of a generation job", nil, h.adminGetAudioGeneration)
+	h.route(mux, "GET /v1/admin/audio/generate/jobs", "audio_producer,voice_manager", "admin-audio", "List all generation jobs", nil, h.adminListAudioGenerations)
+	h.route(mux, "POST /v1/admin/audio/generate/job/{id}/retry", "audio_producer,voice_manager", "admin-audio", "Retry a failed generation job", nil, h.adminRetryAudioGeneration)
+	h.route(mux, "POST /v1/admin/audio/generate/job/{id}/cancel", "audio_producer,voice_manager", "admin-audio", "Cancel a pending generation job", nil, h.adminCancelAudioGeneration)
+	h.route(mux, "GET /v1/admin/audio/generate/stats", "audio_producer,voice_manager", "admin-audio", "Get generation statistics", nil, h.adminGetAudioGenerationStats)
+	h.route(mux, "POST /v1/admin/audio/generate/batch", "audio_producer,voice_manager", "admin-audio", "Queue generation for each confession; already-rendered items are reused; 422 when the batch would exceed the GPU budget; 503 when no durable queue is configured", nil, h.adminTriggerBatchGeneration)
+	h.route(mux, "GET /v1/admin/audio/providers", "audio_producer,voice_manager", "admin-audio", "List available TTS providers", nil, h.adminGetAudioGenerationProviders)
 
 	// RBAC & enhanced user management (v1)
-	h.route(mux, "GET /v1/admin/users", "support_admin", "admin-users", "List users with roles (super + support)", supportMgr, h.adminListUsers)
-	h.route(mux, "GET /v1/admin/users/{id}", "support_admin", "admin-users", "Get user detail with roles", supportMgr, h.adminGetUserDetail)
-	h.route(mux, "GET /v1/admin/users/{id}/roles", "support_admin", "admin-users", "Get user roles and permissions", supportMgr, h.adminGetUserRoles)
-	h.route(mux, "POST /v1/admin/users/{id}/roles", "admin", "admin-users", "Assign a role to a user", admin, h.adminAssignUserRole)
-	h.route(mux, "DELETE /v1/admin/users/{id}/roles", "admin", "admin-users", "Remove a role from a user", admin, h.adminRemoveUserRoleAssignment)
-	h.route(mux, "GET /v1/admin/users/{id}/sessions", "support_admin", "admin-users", "List user sessions", supportMgr, h.adminListUserSessions)
-	h.route(mux, "POST /v1/admin/users/{id}/sessions/revoke", "support_admin", "admin-users", "Revoke all user sessions", supportMgr, h.adminRevokeUserSessions)
-	h.route(mux, "POST /v1/admin/users/{id}/impersonate", "admin", "admin-users", "Impersonate a user for support (super admin only, audited)", admin, h.adminImpersonateUser)
-	h.route(mux, "GET /v1/admin/rbac/roles", "admin", "admin-rbac", "List all roles with permissions", admin, h.adminListRoles)
-	h.route(mux, "GET /v1/admin/rbac/roles/{name}", "admin", "admin-rbac", "Get role by name", admin, h.adminGetRole)
-	h.route(mux, "POST /v1/admin/rbac/roles", "admin", "admin-rbac", "Create custom role", admin, h.adminCreateRole)
-	h.route(mux, "PUT /v1/admin/rbac/roles/{name}", "admin", "admin-rbac", "Update custom role", admin, h.adminUpdateRole)
-	h.route(mux, "DELETE /v1/admin/rbac/roles/{name}", "admin", "admin-rbac", "Delete custom role", admin, h.adminDeleteRole)
-	h.route(mux, "GET /v1/admin/rbac/permissions", "admin", "admin-rbac", "List all permissions grouped by category", admin, h.adminListPermissions)
-	h.route(mux, "GET /v1/admin/system/health", "admin", "admin-ops", "System health and inventory", admin, h.adminSystemHealth)
-	h.route(mux, "GET /v1/admin/security/overview", "admin", "admin-ops", "Security overview and recent events", admin, h.adminSecurityOverview)
-	h.route(mux, "GET /v1/admin/audit/export", "admin", "admin-ops", "Export audit logs", admin, h.adminAuditExport)
+	h.route(mux, "GET /v1/admin/users", "support_admin", "admin-users", "List users with roles (super + support)", nil, h.adminListUsers)
+	h.route(mux, "GET /v1/admin/users/{id}", "support_admin", "admin-users", "Get user detail with roles", nil, h.adminGetUserDetail)
+	h.route(mux, "GET /v1/admin/users/{id}/roles", "support_admin", "admin-users", "Get user roles and permissions", nil, h.adminGetUserRoles)
+	h.route(mux, "POST /v1/admin/users/{id}/roles", "admin", "admin-users", "Assign a role to a user", nil, h.adminAssignUserRole)
+	h.route(mux, "DELETE /v1/admin/users/{id}/roles", "admin", "admin-users", "Remove a role from a user", nil, h.adminRemoveUserRoleAssignment)
+	h.route(mux, "GET /v1/admin/users/{id}/sessions", "support_admin", "admin-users", "List user sessions", nil, h.adminListUserSessions)
+	h.route(mux, "POST /v1/admin/users/{id}/sessions/revoke", "support_admin", "admin-users", "Revoke all user sessions", nil, h.adminRevokeUserSessions)
+	h.route(mux, "POST /v1/admin/users/{id}/impersonate", "admin", "admin-users", "Impersonate a user for support (super admin only, audited)", nil, h.adminImpersonateUser)
+	h.route(mux, "GET /v1/admin/rbac/roles", "admin", "admin-rbac", "List all roles with permissions", nil, h.adminListRoles)
+	h.route(mux, "GET /v1/admin/rbac/roles/{name}", "admin", "admin-rbac", "Get role by name", nil, h.adminGetRole)
+	h.route(mux, "POST /v1/admin/rbac/roles", "admin", "admin-rbac", "Create custom role", nil, h.adminCreateRole)
+	h.route(mux, "PUT /v1/admin/rbac/roles/{name}", "admin", "admin-rbac", "Update custom role", nil, h.adminUpdateRole)
+	h.route(mux, "DELETE /v1/admin/rbac/roles/{name}", "admin", "admin-rbac", "Delete custom role", nil, h.adminDeleteRole)
+	h.route(mux, "GET /v1/admin/rbac/permissions", "admin", "admin-rbac", "List all permissions grouped by category", nil, h.adminListPermissions)
+	h.route(mux, "GET /v1/admin/system/health", "analytics_admin", "admin-ops", "System health and inventory", nil, h.adminSystemHealth)
+	h.route(mux, "GET /v1/admin/security/overview", "analytics_admin", "admin-ops", "Security overview and recent events", nil, h.adminSecurityOverview)
+	h.route(mux, "GET /v1/admin/audit/export", "analytics_admin", "admin-ops", "Export audit logs", nil, h.adminAuditExport)
 
 	// Licensed minister voice platform (bare and /v1).
-	h.registerVoicePlatformRoutes(mux, authed, voiceMgr, audioMgr)
-	h.registerVoiceIntakeRoutes(mux, authed, voiceMgr, audioMgr)
+	h.registerVoicePlatformRoutes(mux, authed)
+	h.registerVoiceIntakeRoutes(mux, authed)
 	h.registerVoiceOpsRoutes(mux)
 	h.registerVoiceFeederRoutes(mux)
 	h.registerAdminConsoleRoutes(mux)

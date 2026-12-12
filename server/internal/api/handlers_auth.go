@@ -241,10 +241,18 @@ func (h *Handler) issueToken(w http.ResponseWriter, r *http.Request, u *models.U
 		"user":         u,
 		"mfa_verified": mfaVerified,
 	}
-	// Tell the client up front that this admin's session will be refused by
-	// every admin route, so it can send them to enrolment instead of a 403.
-	if role != "" && !mfaVerified {
-		out["mfa_enrolment_required"] = true
+	if role != "" {
+		// The client uses this to land admins in the console rather than the
+		// listener app. It is a routing hint only: every admin route re-reads
+		// the role from the session server-side, so a forged value opens
+		// nothing.
+		out["admin_role"] = role
+		// Tell the client up front that this admin's session will be refused
+		// by every admin route, so it can send them to enrolment instead of a
+		// 403.
+		if !mfaVerified {
+			out["mfa_enrolment_required"] = true
+		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
@@ -296,7 +304,13 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	plan, _ := h.users.Subscription(r.Context(), u.ID)
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"user": u, "plan": plan})
+	out := map[string]any{"user": u, "plan": plan}
+	// Same routing hint as sign-in, so a client restoring a stored session
+	// learns about a role granted or revoked since it signed in.
+	if role, err := h.users.AdminRole(r.Context(), u.ID); err == nil && role != "" {
+		out["admin_role"] = role
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 // changePassword updates the user's password.

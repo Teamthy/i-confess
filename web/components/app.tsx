@@ -45,6 +45,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [rail, setRail] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const router = useRouter();
+  // Admin accounts get a way into the console from the listener app. The
+  // role is a hint from the API; the console re-checks it on every request.
+  const adminRole = useAuth().user?.admin_role;
   useEffect(() => { setDrawer(false); }, [path]);
   useEffect(() => {
     try { setRail(localStorage.getItem("ic-rail") === "1"); } catch { }
@@ -81,6 +84,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Icon n="compass" s={16} /> <span className="side-label">Explore</span> <em className="side-badge">New</em>
           </Link>
           <button className="side-item" onClick={openSearch}><Icon n="search" s={16} /> <span className="side-label">Search</span></button>
+          {adminRole && (
+            <Link className="side-item" href="/admin">
+              <Icon n="shield" s={16} /> <span className="side-label">Admin console</span>
+            </Link>
+          )}
         </nav>
 
         <div className="side-scroll">
@@ -782,7 +790,7 @@ function CommunityDetail({ slug }: { slug: string }) {
 function Profile() {
   const auth = useAuth();
   const st = useApp(); const u = st.user!; const router = useRouter(); const toast = useToast();
-  const rows: [string, string, string][] = [["/app/settings/account", "user", "Account"], ["/app/subscription", "card", "Subscription"], ["/app/history", "clock", "Listening history"], ["/app/settings", "gear", "Settings"], ["/privacy", "shield", "Privacy policy"]];
+  const rows: [string, string, string][] = [...(auth.user?.admin_role ? [["/admin", "shield", "Admin console"] as [string, string, string]] : []), ["/app/settings/account", "user", "Account"], ["/app/subscription", "card", "Subscription"], ["/app/history", "clock", "Listening history"], ["/app/settings", "gear", "Settings"], ["/privacy", "shield", "Privacy policy"]];
   return (
     <div className="wf-profile">
       <div className="wf-prof-top">

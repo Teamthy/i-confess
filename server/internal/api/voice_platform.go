@@ -1032,7 +1032,7 @@ func (h *Handler) adminUpsertPronunciation(w http.ResponseWriter, r *http.Reques
 
 // registerVoicePlatformRoutes adds every voice-platform route under both the
 // bare and /v1 prefixes (TestRouteParityBetweenPrefixes).
-func (h *Handler) registerVoicePlatformRoutes(mux *http.ServeMux, authed, voiceMgr, audioMgr func(http.Handler) http.Handler) {
+func (h *Handler) registerVoicePlatformRoutes(mux *http.ServeMux, authed func(http.Handler) http.Handler) {
 	const vm = "voice_manager"
 	const am = "audio_producer,voice_manager"
 	for _, pfx := range []string{"", "/v1"} {
@@ -1046,23 +1046,23 @@ func (h *Handler) registerVoicePlatformRoutes(mux *http.ServeMux, authed, voiceM
 		h.route(mux, "GET "+pfx+"/audio/jobs/{id}", "user", "voice", "Generation job status and signed audio", authed, h.getAudioJob)
 		h.route(mux, "POST "+pfx+"/audio/jobs/{id}/cancel", "user", "voice", "Cancel a generation job", authed, h.cancelAudioJob)
 
-		h.route(mux, "POST "+pfx+"/admin/minister-voices", vm, "admin-voice", "Register a minister voice (PENDING, authorizes nothing)", voiceMgr, h.adminRegisterMinisterVoice)
-		h.route(mux, "GET "+pfx+"/admin/voices/{id}/grant", vm, "admin-voice", "Granular rights grant with live evaluation", voiceMgr, h.adminGetVoiceGrant)
-		h.route(mux, "PUT "+pfx+"/admin/voices/{id}/grant", vm, "admin-voice", "Replace granular rights terms (attested)", voiceMgr, h.adminUpdateVoiceGrant)
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/rights-documents", vm, "admin-voice", "File a signed rights document", voiceMgr, h.adminAddRightsDocument)
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/review", vm, "admin-voice", "Move rights to UNDER_REVIEW", voiceMgr, h.adminTransitionVoice(voicegov.StatusUnderReview))
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/approve", vm, "admin-voice", "Approve voice rights", voiceMgr, h.adminTransitionVoice(voicegov.StatusApproved))
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/restrict", vm, "admin-voice", "Restrict voice rights", voiceMgr, h.adminTransitionVoice(voicegov.StatusRestricted))
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/suspend", vm, "admin-voice", "Suspend voice rights", voiceMgr, h.adminTransitionVoice(voicegov.StatusSuspended))
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/revoke", vm, "admin-voice", "Revoke voice rights (terminal)", voiceMgr, h.adminTransitionVoice(voicegov.StatusRevoked))
+		h.route(mux, "POST "+pfx+"/admin/minister-voices", vm, "admin-voice", "Register a minister voice (PENDING, authorizes nothing)", nil, h.adminRegisterMinisterVoice)
+		h.route(mux, "GET "+pfx+"/admin/voices/{id}/grant", vm, "admin-voice", "Granular rights grant with live evaluation", nil, h.adminGetVoiceGrant)
+		h.route(mux, "PUT "+pfx+"/admin/voices/{id}/grant", vm, "admin-voice", "Replace granular rights terms (attested)", nil, h.adminUpdateVoiceGrant)
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/rights-documents", vm, "admin-voice", "File a signed rights document", nil, h.adminAddRightsDocument)
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/review", vm, "admin-voice", "Move rights to UNDER_REVIEW", nil, h.adminTransitionVoice(voicegov.StatusUnderReview))
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/approve", vm, "admin-voice", "Approve voice rights", nil, h.adminTransitionVoice(voicegov.StatusApproved))
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/restrict", vm, "admin-voice", "Restrict voice rights", nil, h.adminTransitionVoice(voicegov.StatusRestricted))
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/suspend", vm, "admin-voice", "Suspend voice rights", nil, h.adminTransitionVoice(voicegov.StatusSuspended))
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/revoke", vm, "admin-voice", "Revoke voice rights (terminal)", nil, h.adminTransitionVoice(voicegov.StatusRevoked))
 		h.route(mux, "GET "+pfx+"/admin/voices/{id}/audit", lvlVoiceAudit, "admin-voice", "Voice rights audit log", nil, h.adminVoiceAudit)
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/references", am, "admin-voice", "Add a reference clip", audioMgr, h.adminAddVoiceReference)
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/references", am, "admin-voice", "Add a reference clip", nil, h.adminAddVoiceReference)
 		h.route(mux, "GET "+pfx+"/admin/voices/{id}/models", lvlVoiceRead, "admin-voice", "List model versions", nil, h.adminListVoiceModels)
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/models", am, "admin-voice", "Register an immutable model version", audioMgr, h.adminRegisterVoiceModel)
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/evaluate", am, "admin-voice", "Record metrics, compute ICF_VOICE_SCORE, run the gate", audioMgr, h.adminEvaluateVoiceModel)
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/models/{modelId}/promote", vm, "admin-voice", "Promote an approved model to production", voiceMgr, h.adminPromoteVoiceModel)
-		h.route(mux, "POST "+pfx+"/admin/voices/{id}/rollback", vm, "admin-voice", "Roll back to the previous production model", voiceMgr, h.adminRollbackVoiceModel)
-		h.route(mux, "PUT "+pfx+"/admin/pronunciations", am, "admin-voice", "Create or update a pronunciation entry", audioMgr, h.adminUpsertPronunciation)
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/models", am, "admin-voice", "Register an immutable model version", nil, h.adminRegisterVoiceModel)
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/evaluate", am, "admin-voice", "Record metrics, compute ICF_VOICE_SCORE, run the gate", nil, h.adminEvaluateVoiceModel)
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/models/{modelId}/promote", vm, "admin-voice", "Promote an approved model to production", nil, h.adminPromoteVoiceModel)
+		h.route(mux, "POST "+pfx+"/admin/voices/{id}/rollback", vm, "admin-voice", "Roll back to the previous production model", nil, h.adminRollbackVoiceModel)
+		h.route(mux, "PUT "+pfx+"/admin/pronunciations", am, "admin-voice", "Create or update a pronunciation entry", nil, h.adminUpsertPronunciation)
 	}
 }
 
