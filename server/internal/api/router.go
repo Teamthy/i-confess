@@ -461,16 +461,19 @@ func (h *Handler) Routes() http.Handler {
 	// Subscription engine: web checkout (Paystack), manage, and the admin
 	// subscribers console. Both prefixes are registered from one list so they
 	// cannot drift.
+	// Subscriber reads: support answers "why am I not premium?", analytics
+	// reports on revenue; both match the console's nav roles.
+	subsReader := auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, auth.RoleSupportAdmin, auth.RoleAnalyticsAdmin, "admin")
 	for _, p := range []string{"", "/v1"} {
 		h.route(mux, "POST "+p+"/subscriptions/checkout", "user", "subscription", "Start a web (Paystack) subscription checkout", authed, h.startCheckout)
 		h.route(mux, "POST "+p+"/subscriptions/checkout/{reference}/confirm", "user", "subscription", "Confirm a web checkout with Paystack; idempotent", authed, h.confirmCheckout)
 		h.route(mux, "GET "+p+"/subscription/manage", "user", "subscription", "Where to manage billing (store page or Paystack link)", authed, h.manageSubscription)
 		h.route(mux, "POST "+p+"/subscriptions/webhooks/paystack", "public", "subscription",
 			"Paystack webhook (HMAC-SHA512 signed; idempotent and ordered)", nil, h.paystackWebhook)
-		h.route(mux, "GET "+p+"/admin/subscriptions", "support_admin", "admin-billing", "List subscribers with filters", supportMgr, h.adminListSubscribers)
-		h.route(mux, "GET "+p+"/admin/subscriptions/summary", "support_admin", "admin-billing", "Subscriber counts, revenue estimate and payment setup", supportMgr, h.adminSubscriptionSummary)
-		h.route(mux, "GET "+p+"/admin/subscriptions/webhooks", "support_admin", "admin-billing", "Recent store and Paystack notifications", supportMgr, h.adminSubscriptionWebhooks)
-		h.route(mux, "GET "+p+"/admin/subscriptions/{userID}", "support_admin", "admin-billing", "One subscriber: record, notifications, checkouts", supportMgr, h.adminGetSubscriber)
+		h.route(mux, "GET "+p+"/admin/subscriptions", "support_admin", "admin-billing", "List subscribers with filters", subsReader, h.adminListSubscribers)
+		h.route(mux, "GET "+p+"/admin/subscriptions/summary", "support_admin", "admin-billing", "Subscriber counts, revenue estimate and payment setup", subsReader, h.adminSubscriptionSummary)
+		h.route(mux, "GET "+p+"/admin/subscriptions/webhooks", "support_admin", "admin-billing", "Recent store and Paystack notifications", subsReader, h.adminSubscriptionWebhooks)
+		h.route(mux, "GET "+p+"/admin/subscriptions/{userID}", "support_admin", "admin-billing", "One subscriber: record, notifications, checkouts", subsReader, h.adminGetSubscriber)
 		h.route(mux, "POST "+p+"/admin/subscriptions/{userID}/grant", "admin", "admin-billing", "Complimentary premium grant (audited)", admin, h.adminGrantSubscription)
 		h.route(mux, "POST "+p+"/admin/subscriptions/{userID}/revoke", "admin", "admin-billing", "Revoke a complimentary grant (audited)", admin, h.adminRevokeSubscription)
 		h.route(mux, "DELETE "+p+"/admin/plans/{id}", "admin", "admin-content", "Archive a pricing plan", admin, h.adminArchivePlan)
@@ -723,9 +726,13 @@ func (h *Handler) Routes() http.Handler {
 	h.registerVoicePlatformRoutes(mux, authed, voiceMgr, audioMgr)
 	h.registerVoiceIntakeRoutes(mux, authed, voiceMgr, audioMgr)
 	h.registerVoiceOpsRoutes(mux)
+	h.registerAdminConsoleRoutes(mux)
 
 	if h.latency == nil {
 		h.latency = NewRequestLatency()
 	}
-	return RequestIDMiddleware(tracing.Middleware(SecurityHeadersMiddleware(logRequests(mux, h.latency), h.isProd, h.corsOrigins)))
+	if h.recentErrors == nil {
+		h.recentErrors = newErrorRing(50)
+	}
+	return RequestIDMiddleware(tracing.Middleware(SecurityHeadersMiddleware(logRequests(mux, h.latency, h.recentErrors), h.isProd, h.corsOrigins)))
 }

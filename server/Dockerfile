@@ -4,7 +4,13 @@ WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/iconfess-server ./cmd/server \
+# Build identity shown in the admin DevOps console (internal/api/admin_console.go).
+ARG GIT_SHA=""
+ARG BUILD_TIME=""
+ARG RELEASE_VERSION=""
+RUN CGO_ENABLED=1 GOOS=linux go build -trimpath \
+      -ldflags="-s -w -X github.com/Teamthy/i-confess/internal/api.buildCommit=${GIT_SHA} -X github.com/Teamthy/i-confess/internal/api.buildTime=${BUILD_TIME} -X github.com/Teamthy/i-confess/internal/api.buildVersion=${RELEASE_VERSION}" \
+      -o /out/iconfess-server ./cmd/server \
  && CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/iconfess-bible-import ./cmd/bible-import
 
 FROM alpine:3.20

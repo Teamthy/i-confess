@@ -1,12 +1,6 @@
-import { AdminGate } from "@/components/admin";
-import { SubscribersConsole } from "@/components/billing-admin";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Subscribers" };
-
+// Folded into /admin/pricing when the console was reorganised; kept so old links work.
 export default function Page() {
-  return (
-    <AdminGate>
-      <SubscribersConsole />
-    </AdminGate>
-  );
+  redirect("/admin/pricing");
 }

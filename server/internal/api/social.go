@@ -104,9 +104,9 @@ func (h *Handler) socialSignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// No second factor is enrolled, so the federated session is MFA-verified
-	// by default (there is no factor to satisfy).
-	h.issueToken(w, r, u, true)
+	// No second factor is enrolled, so none was satisfied. That only matters
+	// for admin routes (see issueToken).
+	h.issueToken(w, r, u, false)
 }
 
 // errLinkRequiresProof signals that automatic linking was refused.

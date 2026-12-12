@@ -166,7 +166,24 @@ type Handler struct {
 	corsOrigins map[string]bool
 	// rbac owns custom roles and user-role assignments for the super admin console.
 	rbac *store.RBACStore
+	// adminMFARequired: admin routes need a session that satisfied an
+	// enrolled second factor (ADMIN_MFA_REQUIRED; on outside dev/test).
+	adminMFARequired bool
+	// recentErrors keeps the last server errors for the DevOps console.
+	recentErrors *errorRing
+	// startedAt is when this process built its handler, for uptime.
+	startedAt time.Time
+	// redisConfigured is reported by the DevOps console.
+	redisConfigured bool
 }
+
+// SetAdminMFARequired turns on the rule that admin roles need an enrolled,
+// satisfied second factor.
+func (h *Handler) SetAdminMFARequired(v bool) { h.adminMFARequired = v }
+
+// SetRedisConfigured records that Redis backs rate limits and the cache bus,
+// for the DevOps console.
+func (h *Handler) SetRedisConfigured(v bool) { h.redisConfigured = v }
 
 // SetLimiter installs a rate limiter. Production passes a Redis-backed
 // enforcer so limits hold across replicas; without it each instance would allow
@@ -261,6 +278,8 @@ func NewHandler(cfg Config, db *db.DB) *Handler {
 		routes:       &routeRecorder{},
 		authMW:       make(map[string]func(http.Handler) http.Handler),
 		rbac:         store.NewRBACStore(db),
+		recentErrors: newErrorRing(50),
+		startedAt:    time.Now(),
 	}
 }
 

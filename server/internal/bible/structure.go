@@ -318,6 +318,10 @@ type RegistryEntry struct {
 	OmittedBooks    []string `json:"omitted_books,omitempty"`
 	OmittedChapters []string `json:"omitted_chapters,omitempty"`
 	Attribution     string   `json:"attribution"`
+	AttributionText string   `json:"attribution_text,omitempty"`
+	Copyright       string   `json:"copyright,omitempty"`
+	Source          string   `json:"source"`
+	SourceURL       string   `json:"source_url"`
 	SourceFile      string   `json:"source_file"`
 	SHA256          string   `json:"sha256"`
 	Bytes           int64    `json:"bytes"`
@@ -328,16 +332,16 @@ type RegistryEntry struct {
 }
 
 // RegistryDocument is the whole reviewed registry as one JSON document — the
-// shape scripts/gen-bible-registry.py writes to web/lib/versions.json and the
-// shape TestWebRegistryJSONIsCurrent decodes it into.
+// shape `make bible-registry` writes to web/lib/versions.json and the shape
+// TestWebRegistryJSONIsCurrent decodes it into.
 type RegistryDocument struct {
 	VersionCount  int             `json:"version_count"`
 	LanguageCount int             `json:"language_count"`
 	Versions      []RegistryEntry `json:"versions"`
 }
 
-// PublishedRegistry projects Versions into provenance-only entries: twelve
-// versions, seven languages, sorted by sort order, carrying no scripture
+// PublishedRegistry projects Versions into provenance-only entries: twenty
+// versions, thirteen languages, sorted by sort order, carrying no scripture
 // text. The web app renders this as its "reviewed registry" so a reader can
 // see every edition the platform has reviewed, imported here or not.
 func PublishedRegistry() RegistryDocument {
@@ -357,6 +361,10 @@ func PublishedRegistry() RegistryDocument {
 			OmittedBooks:    v.OmittedBooks,
 			OmittedChapters: v.OmittedChapters,
 			Attribution:     v.Attribution,
+			AttributionText: v.AttributionText,
+			Copyright:       v.Copyright,
+			Source:          v.Source,
+			SourceURL:       v.BlobURL(),
 			SourceFile:      v.SourceFile,
 			SHA256:          v.SHA256,
 			Bytes:           v.Bytes,
@@ -375,10 +383,7 @@ func PublishedRegistry() RegistryDocument {
 }
 
 // RegistryJSON renders the published registry the way the checked-in
-// web/lib/versions.json holds it: indented and newline-terminated. The Go
-// test compares that file by decoded content rather than bytes, so a second
-// generator (scripts/gen-bible-registry.py, which parses registry.go) may
-// format it differently as long as the content agrees.
+// web/lib/versions.json holds it: indented and newline-terminated.
 func RegistryJSON() ([]byte, error) {
 	document, err := json.MarshalIndent(PublishedRegistry(), "", "  ")
 	if err != nil {

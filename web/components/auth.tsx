@@ -76,23 +76,43 @@ export default function AuthPage({ kind }: { kind: string }) {
 
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const signIn = async (email: string, password: string) => {
+  // Second step of sign-in: the password was right and the account has 2FA.
+  // The credentials are held in memory only for the code request.
+  const [mfaStep, setMfaStep] = useState<{ email: string; password: string; note: string } | null>(null);
+  const signIn = async (email: string, password: string, code?: string) => {
     setBusy(true);
-    const result = await auth.login(email, password);
+    const result = await auth.login(email, password, code);
     setBusy(false);
     if (result.ok) {
+      setMfaStep(null);
       localSession(email, result.user?.display_name);
       track("account_created", { type: "login" });
+      const next = safeNext(window.location.search);
+      // An admin with no second factor would be refused by the console, so
+      // send them to turn it on first rather than to a wall of 403s.
+      if (result.mfaEnrolmentRequired) {
+        toast("Admin access needs two-factor authentication");
+        router.push(`/app/settings/security?next=${encodeURIComponent(next.startsWith("/admin") ? next : "/admin")}`);
+        return;
+      }
       toast("Welcome back");
-      router.push(safeNext(window.location.search));
+      router.push(next);
       return;
     }
-    if (result.mfaRequired) { toast(result.error || "Enter the code from your authenticator app."); return; }
-    // status 0 is "no API reachable", which is the demo deployment.
-    if (result.error && /couldn't reach the service/i.test(result.error)) {
+    if (result.mfaRequired) {
+      setMfaStep({ email, password, note: code ? "That code didn't work. Try the newest one, or a recovery code." : "" });
+      return;
+    }
+    // Only "no API reachable" (status 0) is the demo deployment. A 5xx from a
+    // real API is an outage, not permission to open a local session.
+    if (result.status === 0) {
       localSession(email);
       toast("Demo mode: this account lives on this device only");
       router.push("/app");
+      return;
+    }
+    if (mfaStep && code) {
+      setMfaStep({ ...mfaStep, note: result.error || "That code didn't work." });
       return;
     }
     setFailure(result.error || "That email and password don't match an account.");
@@ -128,12 +148,25 @@ export default function AuthPage({ kind }: { kind: string }) {
   const card: Record<string, React.ReactNode> = {
     login: (
       <>
-        <Logo /><h1>Welcome back</h1><p className="sub">Your words are where you left them.</p>
+        <Logo /><h1>{mfaStep ? "Enter your code" : "Welcome back"}</h1><p className="sub">{mfaStep ? "Open your authenticator app and enter the six-digit code for I CONFESS." : "Your words are where you left them."}</p>
+        {mfaStep ? (
+          <form onSubmit={(e) => submit(e, (fd) => { void signIn(mfaStep.email, mfaStep.password, String(fd.get("code")).replace(/\s/g, "")); })}>
+            <div className="field">
+              <label htmlFor="login-code">Code</label>
+              <input id="login-code" name="code" required autoFocus inputMode="numeric" autoComplete="one-time-code" aria-describedby="login-code-hint" />
+              <p id="login-code-hint" className="password-hint">Lost your phone? Enter one of your recovery codes instead.</p>
+            </div>
+            {mfaStep.note && <p className="password-hint" role="alert" style={{ color: "var(--danger, #b42318)" }}>{mfaStep.note}</p>}
+            <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 22 }} type="submit" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Checking…</> : "Verify and sign in"}</button>
+            <p className="auth-foot"><button className="textlink" type="button" onClick={() => setMfaStep(null)}>Use a different account</button></p>
+          </form>
+        ) : (
         <form onSubmit={(e) => submit(e, (fd) => { void signIn(String(fd.get("email")), String(fd.get("pw"))); })}>
           <div className="field"><label>Email</label><input name="email" type="email" required autoComplete="email" /></div>
           <PasswordField label="Password" name="pw" required autoComplete="current-password" />
           <button className="btn btn-primary btn-lg" style={{ width: "100%", justifyContent: "center", marginTop: 22 }} type="submit" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Signing in…</> : "Log In"}</button>
         </form>
+        )}
         <Modal open={!!failure} onClose={() => setFailure(null)} title="We couldn't sign you in" icon="lock" tone="danger"
           actions={<><Link className="btn btn-ghost" href="/forgot-password">Reset password</Link><button className="btn btn-primary" type="button" onClick={() => setFailure(null)}>Try again</button></>}>
           <p>{failure}</p>

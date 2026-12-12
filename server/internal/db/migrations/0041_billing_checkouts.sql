@@ -1,4 +1,4 @@
--- 0040: web checkouts (Paystack).
+-- 0041: web checkouts (Paystack).
 --
 -- The App Store and Google Play hand the app a receipt the server verifies.
 -- A web checkout is the other way round: the server starts the payment

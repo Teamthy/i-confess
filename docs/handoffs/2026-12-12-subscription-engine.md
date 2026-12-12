@@ -17,7 +17,7 @@ existed; this change adds what was missing.
   new timestamped `Paystack-Signature` and legacy `x-paystack-signature`). Webhook
   events go through the existing `store_notifications` ledger (idempotent, ordered).
   Mapping table in `docs/BILLING.md`.
-- **Checkouts table** `0040_billing_checkouts.sql` (owner binding, idempotency,
+- **Checkouts table** `0041_billing_checkouts.sql` (owner binding, idempotency,
   funnel); deletion policy retains it as a financial record. Table count tests
   bumped to 125 / FK 161.
 - **Admin API** (`server/internal/api/admin_subscriptions.go`, `store/billing.go`):
@@ -30,7 +30,7 @@ existed; this change adds what was missing.
   `web_checkout`. `/subscription` now returns provider, plan_id, ends_at, auto_renew.
 - **Boot**: refuses a Paystack test key in production or a live key in other
   non-dev environments.
-- **Web**: `/admin/billing` is now the Subscribers console (`components/billing-admin.tsx`);
+- **Web**: the Subscribers console (`components/billing-admin.tsx`) fills the console's reserved `/admin/subscriptions` slot (readable by support and analytics admins);
   `/admin/pricing` uses the existing `AdminPricing` editor (edit, archive,
   features, all intervals). The old `BillingConsole` sent `price_cents`, which
   the API always rejected; removed. App subscription page reads plans from the
@@ -62,7 +62,7 @@ existed; this change adds what was missing.
   `server/.env.example`, point the Paystack webhook at `/v1/subscriptions/webhooks/paystack`.
 - Flutterwave not added; `internal/paystack` is self-contained so a second web rail
   can follow the same checkout table and ledger.
-- Migration number 0040 may collide with other open PRs adding migrations; renumber on merge.
+- Migration renumbered to 0041 because PR #131 (voice feeder) uses 0040. Table-count tests (db/conn_test.go, db/retention_test.go) count the live schema, so whichever of #131/#132 merges second must add the other's tables to those counts.
 - Admin nav labels changed in `web/app/admin/layout.tsx`; the parallel admin console
   work may touch the same file.
 

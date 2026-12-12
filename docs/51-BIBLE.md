@@ -1,6 +1,9 @@
 # Ledger 51 — The Bible: importer, registry and verification
 
 **Date:** 2026-09-25
+**Update 2026-12-12:** the shipped version list is now in `docs/68-BIBLE-TWENTY-TRANSLATIONS.md`
+(twenty versions, thirteen languages, incl. Yoruba, Igbo and Hausa). Sections 4 onward still describe
+the verification rules.
 **Branch:** `arena/01a0d8ae-i-confess`
 **Depends on:** `docs/01-DOMAIN-MODEL.md` (`scripture_references`), `docs/07-DATABASE-FOUNDATION.md`
 (migrations), PHASE 07 §7.1 (the store layer), `docs/40-THEOLOGICAL-REVIEW.md` (the corpus that

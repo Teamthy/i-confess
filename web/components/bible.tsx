@@ -196,6 +196,19 @@ export function CatalogNotice({ catalog }: { catalog: Catalog }) {
   );
 }
 
+/** Translations under language headings, keeping the API's order for both the
+    groups and the versions in them (English first, then Yorùbá, Igbo, Hausa). */
+export function groupByLanguage(translations: Translation[]): [string, Translation[]][] {
+  const groups = new Map<string, Translation[]>();
+  for (const t of translations) {
+    const key = t.language_name || t.language_code || "Other";
+    const list = groups.get(key);
+    if (list) list.push(t);
+    else groups.set(key, [t]);
+  }
+  return [...groups.entries()];
+}
+
 export function TranslationSelect({
   catalog,
   id = "bible-translation",
@@ -220,10 +233,14 @@ export function TranslationSelect({
         onChange={(e) => catalog.setTranslation(e.target.value)}
       >
         {(catalog.translations || []).length === 0 && <option value="">{emptyLabel}</option>}
-        {(catalog.translations || []).map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.abbreviation || t.id} · {t.language_name || t.language_code || "—"}
-          </option>
+        {groupByLanguage(catalog.translations || []).map(([language, items]) => (
+          <optgroup key={language} label={language}>
+            {items.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.abbreviation || t.id} · {t.name}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
     </>

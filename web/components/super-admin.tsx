@@ -16,19 +16,18 @@ export function SuperAdminOverview() {
   const perms = useAdminResource<{ permissions?: any[]; count?: number }>("/admin/rbac/permissions");
 
   const roleList = Array.isArray(roles.data?.roles) ? roles.data!.roles : [];
-  const superAdmins = roleList.filter((r: any) => r.name === "super_admin").length ? "System" : "—";
 
   return (
     <>
-      <h1 className="adm-title">Super Admin Console</h1>
+      <h1 className="adm-title">Overview</h1>
       <p className="adm-lede">
-        Full platform control: RBAC, user management, system health, audit, and security. Every privileged action is
-        logged with actor, role, and IP. Super admin is the ultimate authority — it bypasses all permission checks.
+        Platform totals, roles, people and service health. Every privileged action is audited, and the API re-checks
+        your role on every request.
       </p>
 
       <div className="adm-stats">
         {[
-          ["Total users", health.data?.inventory?.total_users ?? stats.data?.categories ?? "—"],
+          ["Total users", health.data?.inventory?.total_users ?? "—"],
           ["Admin accounts", health.data?.inventory?.admin_users ?? "—"],
           ["Roles defined", roles.data?.roles?.length ?? "—"],
           ["Permissions", perms.data?.count ?? "—"],
@@ -44,7 +43,7 @@ export function SuperAdminOverview() {
 
       <div className="adm-super-grid">
         <section className="adm-super-card">
-          <h3>🛡️ RBAC — Role hierarchy</h3>
+          <h3>RBAC — Role hierarchy</h3>
           <p className="small" style={{ marginBottom: 12 }}>
             Roles are sorted by privilege level. Super admin (100) can assign any role. Others can only assign lower
             levels. System roles are code-defined and immutable; custom roles are DB-stored.
@@ -76,7 +75,7 @@ export function SuperAdminOverview() {
         </section>
 
         <section className="adm-super-card">
-          <h3>📊 System & Security</h3>
+          <h3>System & Security</h3>
           {health.error ? (
             <p className="small">{health.error}</p>
           ) : (
@@ -108,7 +107,7 @@ export function SuperAdminOverview() {
             </ul>
           )}
           <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-            <Link className="btn btn-ghost btn-sm" href="/admin/system">
+            <Link className="btn btn-ghost btn-sm" href="/admin/ops">
               System health
             </Link>
             <Link className="btn btn-ghost btn-sm" href="/admin/security">
@@ -385,7 +384,7 @@ export function RBACConsole() {
                         const has = (r.permissions || []).includes("*") || (r.permissions || []).includes(p.name);
                         return (
                           <td key={r.name + p.name}>
-                            <span className={"adm-check " + (has ? "on" : "")}>{has ? "✓" : ""}</span>
+                            <span className={"adm-check " + (has ? "on" : "")}>{has ? "" : ""}</span>
                           </td>
                         );
                       })}
@@ -556,7 +555,7 @@ export function SuperAdminUsers() {
                     {(detail.roles || []).map((r: any) => (
                       <span key={r.name} className="adm-chip on">
                         {r.display_name || r.name}
-                        <button onClick={() => removeRole(r.name)} disabled={busy === r.name} style={{ border: 0, background: "transparent", cursor: "pointer", marginLeft: 4 }}>✕</button>
+                        <button onClick={() => removeRole(r.name)} disabled={busy === r.name} style={{ border: 0, background: "transparent", cursor: "pointer", marginLeft: 4 }}></button>
                       </span>
                     ))}
                     {(detail.roles || []).length === 0 && <span className="small">No admin role</span>}
@@ -880,10 +879,12 @@ export function ModerationConsole() {
 /* Audio + voices */
 export function AudioConsole() {
   const voices = useAdminResource<any>("/admin/voices");
-  const audios = useAdminResource<any>("/admin/audio?limit=20");
+  // There is no GET /admin/audio; generation requests are the record of
+  // what was rendered, with their outcome.
+  const audios = useAdminResource<any[]>("/admin/audio/jobs");
   return (
     <>
-      <h1 className="adm-title">Audio & Voices</h1>
+      <h1 className="adm-title">Audio renders</h1>
       <p className="adm-lede">Voice rights are sensitive — voice managers and audio producers only. Super admin bypasses. Generation is 451 when rights disallow.</p>
       <div className="adm-grid">
         <section className="adm-card">
@@ -900,13 +901,15 @@ export function AudioConsole() {
           </div>
         </section>
         <section className="adm-card">
-          <h3>Recent audio</h3>
+          <h3>Recent generation requests</h3>
+          {audios.error && <div className="adm-note error">{audios.error}</div>}
+          {!audios.loading && !audios.error && (audios.data || []).length === 0 && <p className="small">Nothing has been rendered yet.</p>}
           <div className="adm-table-wrap">
             <table className="adm-table">
-              <thead><tr><th>Confession</th><th>Voice</th><th>Duration</th></tr></thead>
+              <thead><tr><th>Confession</th><th>Voice</th><th>Status</th><th>Attempts</th></tr></thead>
               <tbody>
-                {(audios.data?.audio || audios.data || []).slice(0, 20).map((a: any, i: number) => (
-                  <tr key={a.id || i}><td className="adm-kbd">{a.confession_id?.slice(0, 8)}</td><td>{a.voice_id?.slice(0, 8)}</td><td>{a.duration_ms ? `${Math.round(a.duration_ms / 1000)}s` : "—"}</td></tr>
+                {(audios.data || []).slice(0, 20).map((a: any, i: number) => (
+                  <tr key={a.id || i}><td className="adm-kbd">{a.confession_id?.slice(0, 8)}</td><td className="adm-kbd">{a.voice_id?.slice(0, 8)}</td><td><span className={"adm-pill " + (a.status === "failed" ? "red" : a.status === "succeeded" ? "green" : "")}>{a.status}</span></td><td>{a.attempt_count}/{a.max_attempts}</td></tr>
                 ))}
               </tbody>
             </table>

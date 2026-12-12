@@ -23,7 +23,7 @@ LINT    := golangci-lint
 
 .PHONY: help build test race vet lint lint-fix fmt fmt-check tidy verify clean \
 	design design-check design-contrast routes mobile-check dart-symbols \
-	bible-structure bible-corpus bible-load r2-staging-check
+	bible-structure bible-registry bible-corpus bible-load r2-staging-check
 
 PY ?= python3
 DESIGN := design
@@ -89,16 +89,21 @@ design-contrast: ## Report WCAG contrast for every text pairing
 bible-structure: ## Regenerate web/lib/canon.json from the Go canon
 	cd $(SERVER) && $(GO) run ./cmd/bible-structure ../web/lib/canon.json
 
+bible-registry: ## Regenerate web/lib/versions.json from the Go translation registry
+	cd $(SERVER) && $(GO) run ./cmd/bible-registry ../web/lib/versions.json
+
 bible-corpus: ## Fetch the public-domain Bible corpus the dev fixture serves (writes /tmp, never committed)
 	$(PY) scripts/dev-bible-corpus.py
 
 # The Bible reader shows nothing until at least one translation is loaded: the
 # repository ships the registry (which edition, licence, checksum), never the
 # text. Run this once per environment, against that environment's database.
-# Needs outbound HTTPS to GitHub; refuses any file whose checksum differs.
+# Needs outbound HTTPS to api.github.com or raw.githubusercontent.com (open-bibles)
+# and ebible.org (Yoruba, Igbo, Hausa, Kiswahili, French); refuses any file whose
+# checksum differs. Empty BIBLE_ONLY loads all twenty registered versions.
 BIBLE_SOURCES ?= /tmp/iconfess-bible
-BIBLE_ONLY    ?= kjv,web
-bible-load: ## Fetch, verify and load the public-domain Bible text (needs BIBLE_DSN)
+BIBLE_ONLY    ?=
+bible-load: ## Fetch, verify and load the Bible translations (needs BIBLE_DSN)
 	@test -n "$(BIBLE_DSN)" || { echo "bible-load: set BIBLE_DSN to the target database (migration role)"; exit 1; }
 	cd $(SERVER) && $(GO) run ./cmd/bible-import fetch  -sources $(BIBLE_SOURCES) -only $(BIBLE_ONLY)
 	cd $(SERVER) && $(GO) run ./cmd/bible-import verify -sources $(BIBLE_SOURCES) -only $(BIBLE_ONLY)

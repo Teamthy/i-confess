@@ -3,13 +3,14 @@ kind: Job
 metadata:
   # The Bible reader is empty until an environment has loaded its translations:
   # the repository ships the registry (edition, licence, checksum), never the
-  # text. This Job fetches the registered public-domain sources, verifies every
+  # text. This Job fetches the registered public-domain and openly licensed sources, verifies every
   # file against its registry checksum and loads them. Re-running it is safe:
   # an edition already loaded with the same digest is skipped, and a changed
   # source is refused rather than overwriting cited verses.
   #
-  # Needs outbound HTTPS to api.github.com (the seven1m/open-bibles sources)
-  # and the migration role, which owns the Bible tables.
+  # Needs outbound HTTPS to api.github.com and raw.githubusercontent.com (the
+  # seven1m/open-bibles sources), ebible.org (Yoruba, Igbo, Hausa, Kiswahili,
+  # French), and the migration role, which owns the Bible tables.
   generateName: iconfess-bible-load-
   labels:
     app: iconfess-bible-load

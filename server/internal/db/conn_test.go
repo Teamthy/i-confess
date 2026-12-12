@@ -117,7 +117,7 @@ func TestPostgresSchemaLoads(t *testing.T) {
 	// 119 since migration 0032 dropped voice_licenses, the never-read orphan
 	// that made a third rights model look possible (VE-002); 124 after
 	// 0034-0039 (trial_day_sessions, newsletter_subscriptions,
-	// contact_messages, journal_entries, memory_verses); 125 with 0040
+	// contact_messages, journal_entries, memory_verses); 125 with 0041
 	// billing_checkouts. Checked against a
 	// real PostgreSQL on 2026-12-10: the 129/165 that briefly replaced this
 	// was counted by hand and never run.

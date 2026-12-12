@@ -30,6 +30,9 @@ export type AuthResult =
       /** Server machine code (pending, …) so forms branch on facts, not prose. */
       code?: string;
       message?: string;
+      /** An admin signed in without a second factor: admin routes will refuse
+       * this session until they enrol and sign in again with a code. */
+      mfaEnrolmentRequired?: boolean;
     }
   | { ok: false; status: number; code?: string; message: string };
 
@@ -98,5 +101,6 @@ export async function authFetch(
     user: data.user as AuthUser | undefined,
     code: data.pending === true ? "pending" : undefined,
     message: typeof data.message === "string" ? data.message : undefined,
+    mfaEnrolmentRequired: data.mfa_enrolment_required === true,
   };
 }

@@ -18,6 +18,7 @@ import { appApi, useApiData, newIdempotencyKey } from "@/lib/app-api";
 import { addJournal, deleteJournal, addMemoryVerse, reviewMemoryVerse, libraryIndex } from "@/lib/account-sync";
 import { TrialCard } from "./trial";
 import { CheckoutReturn, ManageBilling, PlanPicker } from "./billing";
+import { SecuritySettings } from "./security-settings";
 
 const SIDE_LIBRARY: [string, string, string][] = [
   ["/app", "home", "Home"],
@@ -288,12 +289,13 @@ export function AppPage({ kind, slug, token }: { kind: string; slug?: string; to
 
 const SETTINGS_NAV: [string, string, string, string][] = [
   ["/app/settings/account", "user", "Account", "Name, email, password"],
+  ["/app/settings/security", "shield", "Security", "Two-factor authentication"],
   ["/app/settings/privacy", "lock", "Privacy", "Defaults and your data"],
   ["/app/settings/notifications", "bell", "Notifications", "Nudges, reminders, quiet hours"],
   ["/app/settings/playback", "wave", "Voice & sound", "Voices, soundscapes, sleep timer"],
   ["/app/settings/accessibility", "eye", "Accessibility", "Text, display, motion"],
 ];
-const SETTINGS_KIND: Record<string, string> = { "/app/settings/account": "settingsAccount", "/app/settings/privacy": "settingsPrivacy", "/app/settings/notifications": "settingsNotifications", "/app/settings/playback": "settingsPlayback", "/app/settings/accessibility": "settingsAccess" };
+const SETTINGS_KIND: Record<string, string> = { "/app/settings/account": "settingsAccount", "/app/settings/security": "settingsSecurity", "/app/settings/privacy": "settingsPrivacy", "/app/settings/notifications": "settingsNotifications", "/app/settings/playback": "settingsPlayback", "/app/settings/accessibility": "settingsAccess" };
 
 function SettingsNav() {
   const path = usePathname();
@@ -345,6 +347,7 @@ function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token
       <div className="wf-field"><span>Name</span><b>{st.user!.name}</b></div>
       <div className="wf-field"><span>Email</span><b>{st.user!.email}</b></div>
       <Link className="wf-field" href="/reset-password"><span>Password</span><b>••••••••</b><Icon n="chevR" s={16} /></Link>
+      <Link className="wf-field" href="/app/settings/security"><span>Two-factor authentication</span><b>Manage</b><Icon n="chevR" s={16} /></Link>
       <div className="wf-gap" />
       <Link className="wf-line" href="/app/settings/notifications">Notifications<Icon n="chevR" s={16} /></Link>
       <Link className="wf-line" href="/app/subscription">Subscription<Icon n="chevR" s={16} /></Link>
@@ -352,6 +355,7 @@ function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token
       <Link className="wf-line" href="/privacy">Legal documents<Icon n="chevR" s={16} /></Link>
       <Link className="wf-textlink" href="/app/settings/privacy">Delete account</Link>
     </div></>;
+    case "settingsSecurity": return <><Head title="Security" /><SecuritySettings /></>;
     case "settingsPrivacy": return <><Head title="Privacy" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Private by default" sub="New confessions start private" path="privacy.privateByDefault" /><Switch title="Show streak" sub="Let your streak be visible in your profile" path="privacy.showStreak" /><Switch title="Pause history" sub="Practise without recording anything. Streaks and charts pause too." path="privacy.pauseHistory" /><div className="setting-row"><div><b>Your data</b><span>Export or delete everything</span></div><ExportBtn /></div><Switch title="Monthly auto-export" sub="A human-readable backup of your journal and confessions, emailed to you on the 1st." path="notifications.autoExport" /><div className="field" style={{ marginTop: 12 }}><label>Export email</label><input type="email" defaultValue={st.settings.notifications.autoExportEmail} placeholder="you@example.com" onBlur={(e) => mutate((x) => { x.settings.notifications.autoExportEmail = e.target.value; })} /></div></div></>;
     case "settingsNotifications": return <AppPage kind="notifications" />;
     case "settingsPlayback": return <SoundSettings />;

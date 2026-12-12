@@ -258,7 +258,7 @@ plans that have a Paystack plan code. The apps keep using the App Store and
 Google Play. Code: `server/internal/paystack` (client, signatures, event
 mapping), `server/internal/api/billing_web.go` (routes),
 `server/internal/store/billing.go` (checkouts, admin queries), migration
-`0040_billing_checkouts.sql`.
+`0041_billing_checkouts.sql`.
 
 Flow:
 
@@ -315,11 +315,11 @@ with a test key in production or a live key in any other non-dev environment.
 
 ## Admin: subscribers
 
-`/admin/billing` in the web console (API `GET /admin/subscriptions`,
+`/admin/subscriptions` in the web console (API `GET /admin/subscriptions`,
 `/summary`, `/webhooks`, `/{userID}`): counts by provider, Paystack MRR
 estimate, ending soon, web checkout funnel, payment rail setup, every account
 with its effective status, and per account the checkouts and provider
-notifications. Support and super admins can read it. Super admins can grant
+notifications. Support, analytics and super admins can read it. Super admins can grant
 complimentary premium (`POST /admin/subscriptions/{userID}/grant {days, reason}`)
 and revoke a grant; both need a reason and are audited, and neither is allowed
 over a paid store or Paystack subscription. `/admin/pricing` edits the plan

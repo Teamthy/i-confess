@@ -150,6 +150,18 @@ preferences and data export.
 Startup logs now state plainly which subsystems are unconfigured rather than
 failing obscurely later.
 
+### Admin two-factor and build identity (2026-12-12)
+
+- `ADMIN_MFA_REQUIRED` (default `true` everywhere except `ENV=development|test`):
+  a session is MFA-verified only if it satisfied an enrolled second factor, so
+  every admin role must turn on 2FA (web: Settings > Security) and sign in with
+  a code before admin routes answer. When `false`, an account with nothing
+  enrolled is treated as verified (the old behaviour, kept for dev and tests).
+  Unparseable values keep the default.
+- `GIT_SHA`, `BUILD_TIME`, `RELEASE_VERSION`: build args in `server/Dockerfile`
+  (stamped with `-ldflags -X`) and read from the environment as a fallback. The
+  admin console's Service status page shows them. `publish.yml` passes them.
+
 ### Client address and browser origins (2026-12-10)
 
 - `TRUSTED_PROXY_HOPS` (default `1`, ingress-nginx): how many proxies in front
