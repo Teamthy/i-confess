@@ -43,9 +43,11 @@ public, so no password may be committed.
   - With `ADMIN_MFA_REQUIRED=true` and `-with-2fa`: password alone returns
     `mfa_required`; password + TOTP code → `/admin/me` granted, session verified.
   - `ENV=production` and `ENV=staging`: refused, exit 1.
-- **Not run:** `golangci-lint` (the installed binary is built with Go 1.25 and
-  refuses the 1.26 module; CI runs it). Full `make test` not run; only the seed
-  package and vet. Web and mobile were not driven in a browser or device.
+- `golangci-lint` v2.13.2 (CI's version, run via `go run ...@v2.13.2` because the
+  preinstalled binary is built with Go 1.25): 0 issues after the errcheck and
+  prealloc fixes CI caught on the first push. CI's full test suite passed on
+  that first push.
+- **Not run:** web and mobile were not driven in a browser or device.
 
 ## Open items
 

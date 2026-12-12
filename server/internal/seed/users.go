@@ -91,11 +91,6 @@ type accountPlan struct {
 // seedAccountPlans is the fixed list of accounts: two listeners and one admin
 // per system role (the legacy broad "admin" role is left out on purpose).
 func seedAccountPlans() []accountPlan {
-	plans := []accountPlan{
-		{email: "free@" + SeedEmailDomain, name: "Free Listener", kind: "listener", plan: "free", tz: "Africa/Lagos", favourites: 4, streak: 3},
-		{email: "premium@" + SeedEmailDomain, name: "Premium Listener", kind: "listener", plan: "premium", tz: "Africa/Lagos", favourites: 8, streak: 12},
-	}
-
 	roles := make([]string, 0, len(auth.SystemRoles))
 	for name := range auth.SystemRoles {
 		if name == "admin" {
@@ -111,6 +106,11 @@ func seedAccountPlans() []accountPlan {
 		}
 		return roles[i] < roles[j]
 	})
+	plans := make([]accountPlan, 0, 2+len(roles))
+	plans = append(plans,
+		accountPlan{email: "free@" + SeedEmailDomain, name: "Free Listener", kind: "listener", plan: "free", tz: "Africa/Lagos", favourites: 4, streak: 3},
+		accountPlan{email: "premium@" + SeedEmailDomain, name: "Premium Listener", kind: "listener", plan: "premium", tz: "Africa/Lagos", favourites: 8, streak: 12},
+	)
 	for _, r := range roles {
 		def := auth.SystemRoles[r]
 		plans = append(plans, accountPlan{

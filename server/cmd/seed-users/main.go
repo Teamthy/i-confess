@@ -67,13 +67,17 @@ func main() {
 		fail(err)
 	}
 
-	printCredentials(os.Stdout, accounts, *withMFA, cfg.AdminMFARequired)
+	if err := printCredentials(os.Stdout, accounts, *withMFA, cfg.AdminMFARequired); err != nil {
+		fail(err)
+	}
 	if *outPath != "" {
 		f, err := os.OpenFile(*outPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 		if err != nil {
 			fail(err)
 		}
-		printCredentials(f, accounts, *withMFA, cfg.AdminMFARequired)
+		if err := printCredentials(f, accounts, *withMFA, cfg.AdminMFARequired); err != nil {
+			fail(err)
+		}
 		if err := f.Close(); err != nil {
 			fail(err)
 		}
@@ -81,19 +85,28 @@ func main() {
 	}
 }
 
-func printCredentials(w io.Writer, accounts []seed.SeedAccount, withMFA, mfaRequired bool) {
+// printCredentials renders into a buffer and writes once, so a failed write
+// (a full disk with -out) is reported instead of leaving a partial file.
+func printCredentials(out io.Writer, accounts []seed.SeedAccount, withMFA, mfaRequired bool) error {
+	w := &strings.Builder{}
 	fmt.Fprintln(w, "I CONFESS seed logins (development only)")
 	fmt.Fprintln(w)
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "EMAIL\tPASSWORD\tACCOUNT\tFAVS\tSTREAK")
+	rows := &strings.Builder{}
+	fmt.Fprintln(rows, "EMAIL\tPASSWORD\tACCOUNT\tFAVS\tSTREAK")
 	for _, a := range accounts {
 		kind := a.Plan + " listener"
 		if a.Role != "" {
 			kind = "admin: " + a.Role
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%dd\n", a.Email, a.Password, kind, a.Favourites, a.StreakDays)
+		fmt.Fprintf(rows, "%s\t%s\t%s\t%d\t%dd\n", a.Email, a.Password, kind, a.Favourites, a.StreakDays)
 	}
-	_ = tw.Flush()
+	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	if _, err := io.WriteString(tw, rows.String()); err != nil {
+		return err
+	}
+	if err := tw.Flush(); err != nil {
+		return err
+	}
 	fmt.Fprintln(w)
 
 	switch {
@@ -117,6 +130,8 @@ func printCredentials(w io.Writer, accounts []seed.SeedAccount, withMFA, mfaRequ
 	}
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Running this again resets every account above to new passwords.")
+	_, err := io.WriteString(out, w.String())
+	return err
 }
 
 func fail(err error) {
