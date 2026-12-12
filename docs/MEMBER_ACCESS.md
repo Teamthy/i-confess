@@ -32,7 +32,7 @@ mobile.
 - User data routes were already `user` level.
 - Scripture text, Bible audio, plans, topics, search, verse of the day and
   cross-references are `user` level. Only `/bible/structure`, `/bible/languages`
-  and `/bible/translations[/{id}]` (catalogue and licensing metadata) stay
+  and `/bible/translations[/{id}]` and `/bible/registry` (catalogue and licensing metadata) stay
   public. `TestScriptureReadsNeedASession` pins this.
 - The public catalogue (`/categories`, `/confessions`, `/voices`, `/search`,
   `/community/feed`) stays public because the public pages are rendered from

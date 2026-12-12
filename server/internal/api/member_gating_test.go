@@ -23,6 +23,7 @@ func TestScriptureReadsNeedASession(t *testing.T) {
 	public := map[string]bool{
 		"/bible/structure": true, "/bible/languages": true,
 		"/bible/translations": true, "/bible/translations/{id}": true,
+		"/bible/registry": true, // translation catalogue, same class as /bible/translations
 	}
 	checked := 0
 	for _, r := range h.RouteTable() {
