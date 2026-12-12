@@ -684,7 +684,7 @@ class QrCodeView extends StatelessWidget {
         key: const ValueKey('two-factor-qr'),
         width: size,
         height: size,
-        color: Colors.white,
+        color: IConfess.colorNeutral0,
         child: CustomPaint(painter: _QrPainter(modules)),
       ),
     );
@@ -700,7 +700,7 @@ class _QrPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cell = size.width / modules.size;
     final paint = Paint()
-      ..color = Colors.black
+      ..color = IConfess.colorNeutral950
       ..isAntiAlias = false;
     final path = Path();
     for (final (x, y) in modules.dark) {
