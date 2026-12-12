@@ -9,6 +9,7 @@ import '../../core/di/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/screen.dart';
+import '../../core/widgets/person_card.dart';
 import 'minister_voice_repository.dart';
 
 final ministerVoiceRepositoryProvider = Provider<MinisterVoiceRepository>(
@@ -42,21 +43,21 @@ class MinisterVoicesScreen extends ConsumerWidget {
             if (lib.voices.isEmpty)
               Text('No minister voices are available right now.',
                   style: IConfess.body.copyWith(color: surfaces.textSecondary)),
-            for (final v in lib.voices)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.record_voice_over_rounded),
-                title: Text(v.displayName),
-                subtitle: Text(
-                  [v.locale.isNotEmpty ? v.locale : v.language, if (v.accent.isNotEmpty) v.accent, 'AI voice']
-                      .join(' • '),
-                  style: IConfess.caption.copyWith(color: surfaces.textSecondary),
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => MinisterVoiceComposer(voice: v)),
-                ),
+            for (final v in lib.voices) ...[
+              PersonCard(
+                name: v.displayName,
+                bio: v.description,
+                photoUrl: v.photoUrl,
+                badge: 'Minister voice',
+                badgeIcon: Icons.auto_awesome_rounded,
+                meta: [v.locale.isNotEmpty ? v.locale : v.language, if (v.accent.isNotEmpty) v.accent, 'AI voice']
+                    .join(' · '),
+                actionLabel: 'Use voice',
+                onAction: () => _open(context, v),
+                onTap: () => _open(context, v),
               ),
+              const SizedBox(height: IConfess.space4),
+            ],
           ],
         ),
       ),
@@ -229,6 +230,10 @@ class _ComposerState extends ConsumerState<MinisterVoiceComposer> {
     );
   }
 }
+
+void _open(BuildContext context, MinisterVoice v) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => MinisterVoiceComposer(voice: v)),
+    );
 
 String _jobMessage(VoiceGeneration g) => switch (g.errorClass) {
       'rights' => "This voice isn't available for this use right now.",

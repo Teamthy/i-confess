@@ -1,4 +1,5 @@
 import React from "react";
+import { PersonCard } from "./person-card";
 import Link from "next/link";
 import { Icon, IconTile, SessionTile, ArticleCard, SectionHead, EmptyState, Logo, Mark, CatIcon } from "./ui";
 import { PlayChip, PlayBtn, PlaySessionBtn, FavBtn, ShareBtn, VoicePreviewBtn, ConfTile, ConfessionFilter, ConfDetailTabs, FaqList, NewsletterForm, ContactForm, RailScroll, SearchBtn, HeroCtas, AuthLink, ReviewLog, RadioBtn, SnippetBtn, Annotations, SnippetAuto } from "./islands";
@@ -125,15 +126,9 @@ export function Home() {
           <Link className="btn btn-primary" href="/voices">Explore the voice library</Link>
         </div>
         <div className="trust-cards">
-          <Link className="trust-card tc-voice" href="/voices/grace">
-            <img className="tc-photo" src="/assets/voice-grace.jpg" alt="Portrait of Grace, I CONFESS narration voice" loading="lazy" />
-            <div className="tc-body">
-              <span className="tc-badge"><Icon n="check" s={12} /> Licensed voice</span>
-              <h3>Grace</h3>
-              <p>Warm and calm. Recorded with her consent and licensed in writing.</p>
-              <span className="tc-link">Hear Grace <Icon n="arrow" s={14} /></span>
-            </div>
-          </Link>
+          <PersonCard variant="full" href="/voices/grace" name="Grace" photo="/assets/voice-grace.jpg" badge="Licensed voice"
+            bio="Warm and calm. Recorded with her consent and licensed in writing." meta="English"
+            action={{ label: "Hear Grace", icon: "arrow" }} />
           <Link className="trust-card tc-policy" href="/voices">
             <span className="tc-ic" aria-hidden="true"><Icon n="shield" s={22} /></span>
             <div className="tc-body">

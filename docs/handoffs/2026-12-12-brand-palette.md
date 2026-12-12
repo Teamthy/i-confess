@@ -110,3 +110,17 @@ The owner sent the official palette as two images: five primary swatches and fou
   - Hero stats now sit in 3 columns, Bible stats in a 2x2 grid, and the hero buttons are full width on phones.
 - **Header:** one menu button on phones. The grid shortcut became an "Open the app" button inside the menu. The menu links are smaller, so the whole menu fits on a 320 px screen.
 - **Overflow audit:** a script lists any element wider than the viewport. It came back clean for 31 public and Bible pages at 320, 390 and 768 px, and for 37 signed-in app pages at 320 and 390 px. Admin pages were not audited, because they need an MFA-verified admin session. Screens are in `ui-redesign/round12-mobile/`.
+
+## Person cards (minister / narration voices)
+
+- **Owner reference:** a tall portrait card. The photo fades into a dark base, which holds the name, a one-line bio, a meta row with an icon and a white "Follow +" pill. The brand navy replaces the reference's charcoal.
+- **Web:** `components/person-card.tsx` provides `PersonCard`, with styles in `refine.css` under "Person card".
+  - Variants: `full` (photo fills the card) and `inset` (photo inside a navy card). Both use a white pill.
+  - Photo lookup goes `photo_url` from the API (an optional field on `Voice`), then the shipped portrait (`VOICE_PHOTOS`, only Grace so far), then a navy monogram portrait.
+  - Used by the voice library (public `/voices` and `/app/voices`) and the Grace card on the home page.
+  - The pill is "Use voice", not "Follow", because the app has no follow feature. The sample play control is a round button on the photo.
+- **Mobile:** `core/widgets/person_card.dart` provides `PersonCard`, with the same design and white values from tokens (the design check forbids `Colors.white`).
+  - The Minister voices list uses it.
+  - `MinisterVoice.photoUrl` reads `photoUrl` or `photo_url` when the server sends one; otherwise the card shows a monogram.
+- **No server change.** Portraits for real minister voices need a cleared photo field on the server, which is a follow-up.
+- **Checks:** tsc, eslint (0 errors), design check, flutter analyze (no new issues) and flutter test (261 pass). Screens are in `ui-redesign/round13-person-cards/`.
