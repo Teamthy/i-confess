@@ -46,6 +46,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with AuthFormState 
   /// the sign-in is simply incomplete, and the wording has to reflect that.
   bool _awaitingCode = false;
 
+  /// The code step takes either an authenticator code or a recovery code. They
+  /// get different keyboards: digits for the first, letters for the second, so
+  /// the person who has lost their authenticator is not handed a number pad.
+  bool _useRecoveryCode = false;
+
+  /// "Trust this device": the next sign-ins on this phone skip the code until
+  /// the trust runs out (7 days by default, set on the server).
+  bool _trustDevice = false;
+
   @override
   void dispose() {
     _email.dispose();
@@ -82,6 +91,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with AuthFormState 
             email: _email.text.trim(),
             password: _password.text,
             code: _awaitingCode ? _code.text.trim() : null,
+            trustDevice: _awaitingCode && _trustDevice,
           ),
     );
     if (outcome == null || !mounted) return;
@@ -100,7 +110,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with AuthFormState 
         // password were right, and a banner that reads like a failed sign-in
         // sends someone back to change a password that was never wrong.
         if (_awaitingCode && error is ApiError && error.needsSecondFactor) {
-          setState(() => _codeError = 'That code isn’t valid. Enter the next one.');
+          setState(() => _codeError = _useRecoveryCode
+              ? 'That recovery code isn’t valid or was already used.'
+              : 'That code isn’t valid. Enter the next one.');
           _code.clear();
           _codeFocus.requestFocus();
           failureFeedback();
@@ -118,7 +130,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with AuthFormState 
         onBack: () => context.go(AppRoutes.welcome),
         heading: _awaitingCode ? 'One more step' : 'Welcome back',
         subheading: _awaitingCode
-            ? 'Enter the six-digit code from your authenticator app, or one of your recovery codes.'
+            ? (_useRecoveryCode
+                ? 'Enter one of the recovery codes you saved when you set up two-factor sign-in. Each works once.'
+                : 'Enter the six-digit code from your authenticator app.')
             : 'Sign in to pick up your sessions, your saved confessions and your history.',
         body: [
           if (error != null)
@@ -166,25 +180,58 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with AuthFormState 
             ),
           ] else ...[
             AuthTextField(
-              label: 'Authentication code',
+              // The label is part of the field's key, so switching modes builds
+              // a fresh field with the right keyboard.
+              label: _useRecoveryCode ? 'Recovery code' : 'Authentication code',
               controller: _code,
               focusNode: _codeFocus,
               onSubmitted: _submit,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              // Text rather than number: recovery codes are of the form
-              // ABCD-EFGH-JKMN, and a numeric keypad would lock out the exact
-              // person who has lost their authenticator.
-              keyboardType: TextInputType.text,
-              textCapitalization: TextCapitalization.characters,
+              autofillHints: _useRecoveryCode ? null : const [AutofillHints.oneTimeCode],
+              keyboardType: _useRecoveryCode ? TextInputType.text : TextInputType.number,
+              textCapitalization:
+                  _useRecoveryCode ? TextCapitalization.characters : TextCapitalization.none,
               errorText: submitted ? _codeError : null,
               enabled: !busy,
               onChanged: (_) => _clearFieldError(() => _codeError = null),
+            ),
+            // Its own Material: the auth scaffold paints a background, which
+            // would hide the tile's ink.
+            Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                key: const ValueKey('trust-device'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _trustDevice,
+                onChanged: busy ? null : (v) => setState(() => _trustDevice = v ?? false),
+                title: const Text('Trust this device for 7 days'),
+                subtitle: const Text('Skip the code on this phone. Leave it off on a shared phone.'),
+              ),
+            ),
+            TextButton(
+              key: const ValueKey('toggle-recovery'),
+              onPressed: busy
+                  ? null
+                  : () {
+                      setState(() {
+                        _useRecoveryCode = !_useRecoveryCode;
+                        _code.clear();
+                        _codeError = null;
+                      });
+                      _codeFocus.requestFocus();
+                    },
+              child: Text(_useRecoveryCode
+                  ? 'Use my authenticator app instead'
+                  : 'Lost your authenticator? Use a recovery code'),
             ),
             TextButton(
               onPressed: busy
                   ? null
                   : () => setState(() {
                         _awaitingCode = false;
+                        _useRecoveryCode = false;
+                        _trustDevice = false;
+                        _code.clear();
                         _codeError = null;
                       }),
               child: const Text('Use a different account'),
@@ -216,11 +263,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with AuthFormState 
         ),
         SheetPoint(
           lead: 'Lost your authenticator.',
-          text: 'Enter one of your recovery codes where the six-digit code goes.',
+          text: 'After your password, choose "Use a recovery code" and enter one you saved.',
         ),
         SheetPoint(
           lead: 'New here.',
-          text: 'Create an account. Browsing works without one.',
+          text: 'Create an account to start your daily sessions.',
         ),
       ],
       actions: [

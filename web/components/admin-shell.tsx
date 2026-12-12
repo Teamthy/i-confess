@@ -19,6 +19,9 @@ export type AdminMe = {
   roles: string[];
   super_admin: boolean;
   permissions: string[];
+  /** What custom roles alone grant; opens the sections listed for them. */
+  custom_permissions?: string[];
+  custom_role?: boolean;
   mfa: { enrolled: boolean; pending: boolean; session_verified: boolean; required: boolean };
   access: "granted" | "no_role" | "mfa_enrol" | "mfa_signin";
   reason: string;
@@ -61,7 +64,10 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const path = usePathname() || "/admin";
   const { me } = useAdminMe();
   const active = sectionFor(path)?.href;
-  const role = me?.access === "granted" ? me.role : null;
+  // An account whose only admin access is a custom role has no built-in role
+  // name; "custom" stands in so the rail filters instead of showing all.
+  const role = me?.access === "granted" ? me.role || "custom" : null;
+  const customPerms = me?.custom_permissions || [];
   // Groups fold so the rail stays short: the group holding the current page is
   // always open, the rest remember what the admin last chose.
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -91,7 +97,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
         {ADMIN_NAV.map((group) => {
           // Before access is known, show everything greyed rather than an
           // empty rail; once known, show only what this role can open.
-          const items = role ? group.sections.filter((s) => canOpen(s, role)) : group.sections;
+          const items = role ? group.sections.filter((s) => canOpen(s, role, customPerms)) : group.sections;
           if (!items.length) return null;
           const holdsActive = items.some((s) => s.href === active);
           const open = holdsActive || items.length === 1 || !!openGroups[group.label];
@@ -146,10 +152,10 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
         <span className="adm-topbar-title">{section?.label || "Admin console"}</span>
       </div>
       <div className="adm-topbar-right">
-        {me && me.role && (
+        {me && (me.role || me.custom_role) && (
           <>
             <span className="adm-who-email">{me.email}</span>
-            <span className={"adm-role" + (me.super_admin ? " super" : "")}>{ROLE_LABELS[me.role] || me.role}</span>
+            <span className={"adm-role" + (me.super_admin ? " super" : "")}>{me.role ? ROLE_LABELS[me.role] || me.role : ROLE_LABELS.custom}</span>
             <span className={"adm-mfa" + (me.mfa.session_verified ? " ok" : "")} title={me.mfa.session_verified ? "This sign-in passed two-factor" : "This sign-in did not use two-factor"}>
               <Icon n="shield" s={13} /> {me.mfa.session_verified ? "2FA" : "No 2FA"}
             </span>

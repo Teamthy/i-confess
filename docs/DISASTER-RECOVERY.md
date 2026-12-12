@@ -1,5 +1,16 @@
 # iCONFESS Disaster Recovery (DR) & Business Continuity Plan
 
+> **Live setup gap (12 December 2026).** The plan below assumes AWS RDS and S3. The running
+> service uses Supabase (database) and Render (API) instead, and neither has a tested backup or
+> restore yet. Until this document is rewritten for them:
+>
+> - **Database:** Supabase's free tier has no point-in-time recovery. Either upgrade the project,
+>   or schedule `pg_dump --schema=iconfess --no-owner` from a trusted machine to encrypted
+>   off-site storage, and restore it into a scratch project once to prove it works.
+> - **API:** stateless; redeploy from `main` with the Blueprint (`render.yaml`). Secrets are in
+>   the Render dashboard only, so keep a copy in the owner's password manager.
+> - **Media:** none worth restoring until R2 replaces local storage.
+
 **Document Version:** 1.0  
 **Effective Date:** 2026-09-20  
 **Classification:** Operational Security & Resilience  

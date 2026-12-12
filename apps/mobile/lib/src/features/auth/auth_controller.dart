@@ -6,6 +6,7 @@ import 'package:iconfess_api/iconfess_api.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/di/providers.dart';
+import 'trusted_device_store.dart';
 
 /// Where the listener is, as far as access is concerned.
 enum AuthStatus {
@@ -107,11 +108,26 @@ class AuthController extends Notifier<AuthState> {
     required String email,
     required String password,
     String? code,
+    bool trustDevice = false,
   }) async {
-    final outcome = await ref
-        .read(authRepositoryProvider)
-        .signIn(email: email, password: password, code: code);
+    final devices = ref.read(trustedDeviceStoreProvider);
+    final deviceToken = await devices.read(email);
+    final outcome = await ref.read(authRepositoryProvider).signIn(
+          email: email,
+          password: password,
+          code: code,
+          trustDevice: trustDevice,
+          deviceToken: deviceToken,
+        );
+    if (outcome is MfaRequired && outcome.deviceTokenRejected) {
+      // Trust expired or was withdrawn (forgotten from settings, password
+      // changed, two-factor reset): stop sending a token that no longer works.
+      await devices.forget(email);
+    }
     if (outcome is SignedIn) {
+      if (outcome.deviceToken case final token? when token.isNotEmpty) {
+        await devices.save(email, token, outcome.deviceTrustedUntil);
+      }
       await _bindBibleOfflineOwner(outcome.userId);
       state = AuthState.signedIn(userId: outcome.userId);
       if (outcome.userId case final id?) attachUser(id);

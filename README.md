@@ -70,7 +70,20 @@ loaded into the target database once:
 make bible-load BIBLE_DSN='host=127.0.0.1 port=5432 user=iconfess password=iconfess-dev-password dbname=iconfess sslmode=disable'
 ```
 
-In staging and production, run the **Deploy** workflow with operation `load-bible` ([how](docs/DEPLOYMENT.md#loading-the-bible-text)).
+On the hosted API (Render + Supabase), set `BIBLE_LOAD_ON_BOOT=all` once and let the server load
+the texts in the background ([how](docs/RENDER.md)). The AWS/Kubernetes path in
+[DEPLOYMENT.md](docs/DEPLOYMENT.md#loading-the-bible-text) uses the Deploy workflow's `load-bible` operation instead.
+
+## Where it runs today
+
+| Piece | Host | Runbook |
+|---|---|---|
+| Go API | Render, `iconfess-api` (staging preview mode, free plan) | [RENDER.md](docs/RENDER.md) |
+| Database | Supabase project "I CONFESS", schema `iconfess` | [SUPABASE.md](docs/SUPABASE.md) |
+| Redis | Upstash (free) | [RENDER.md](docs/RENDER.md) |
+| Website and web app | Vercel project `iconfessmain` | [web/README.md](web/README.md) |
+
+What still stands between this and a public launch is in [Open work](docs/OPEN-WORK-RECONCILIATION.md).
 
 ## Quality gates
 
@@ -89,7 +102,7 @@ In staging and production, run the **Deploy** workflow with operation `load-bibl
 
 - [Product source of truth](docs/00-PRODUCT-SOURCE-OF-TRUTH.md) and [system architecture](docs/02-SYSTEM-ARCHITECTURE.md)
 - [Open work](docs/OPEN-WORK-RECONCILIATION.md) — what is outstanding and what needs an owner decision
-- [Deployment](docs/DEPLOYMENT.md) and [database role separation](docs/MIGRATION-ROLE-SEPARATION.md)
+- [Render](docs/RENDER.md) and [Supabase](docs/SUPABASE.md) for the live setup; [Deployment](docs/DEPLOYMENT.md) and [database role separation](docs/MIGRATION-ROLE-SEPARATION.md) for the AWS/Kubernetes path
 - [Latest session handoff](docs/handoffs) — where the last piece of work stopped
 
 Phase reports in [`docs/archive`](docs/archive) are a historical record, not release approval.
@@ -100,4 +113,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Work lands through pull requests on a fe
 
 ## License
 
-[MIT](LICENSE). The product's [privacy policy](docs/legal/PRIVACY.md) and [terms](docs/legal/TERMS.md) live in `docs/legal`.
+[MIT](LICENSE). The product's [privacy policy](server/internal/legal/privacy.md) and [terms](server/internal/legal/terms.md) live in `server/internal/legal` (served to the website by the API). Both are drafts awaiting legal review.

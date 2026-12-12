@@ -66,11 +66,68 @@ func (h *Handler) routeAuth(level string) func(http.Handler) http.Handler {
 		// Anything that is not "public" or "user" is a role list. "admin"
 		// deliberately names no additional role, which admits super admins
 		// only; RequireRoleWithSessions always admits RoleSuperAdmin.
-		mw = auth.RequireRoleWithSessions(h.cfg.JWTSecret, sv, rolesFor(key)...)
+		mw = auth.RequireLevel(h.cfg.JWTSecret, sv, levelRule(key))
 	}
 
 	h.authMW[key] = mw
 	return mw
+}
+
+// levelPermissions is the custom-role half of the rulebook: for each role
+// level, the permission that admits a custom role there (any one of the list;
+// read for GET/HEAD, write for everything else).
+//
+// Built-in roles are still admitted by the names in the level, exactly as
+// before. A custom role a super admin defines in the console is admitted where
+// its permissions match this table, so "Moderation decisions" ticked on a
+// custom role really does open the moderation queue, and nothing else.
+//
+// Rules the tests hold this table to (TestCustomRoleRulebook):
+//   - every role level in the route table has an entry, so a new level cannot
+//     ship without saying what a custom role needs (startup refuses it too);
+//   - every built-in role a level names holds its read permission, so a custom
+//     role with the same permissions as a built-in role can open at least the
+//     pages that role reads;
+//   - "admin" (super admin only) admits no custom role, ever.
+var levelPermissions = map[string]struct{ read, write []auth.Permission }{
+	"analytics_admin":         {anyOf(auth.PermSystemHealth), anyOf(auth.PermSystemHealth)},
+	"auditor,analytics_admin": {anyOf(auth.PermSystemMetrics), anyOf(auth.PermSystemMetrics)},
+
+	"audio_producer,voice_manager":                                   {anyOf(auth.PermAudioWrite), anyOf(auth.PermAudioWrite)},
+	"audio_producer,voice_manager,content_admin":                     {anyOf(auth.PermAudioRead), anyOf(auth.PermAudioWrite)},
+	"audio_producer,voice_manager,ml_engineer,auditor":               {anyOf(auth.PermVoiceRead), anyOf(auth.PermVoiceWrite)},
+	"audio_producer,voice_manager,ml_engineer,auditor,content_admin": {anyOf(auth.PermAudioRead), anyOf(auth.PermAudioRead)},
+	"auditor,voice_manager":                                          {anyOf(auth.PermVoiceRightsRead), anyOf(auth.PermVoiceRightsManage)},
+	"voice_manager":                                                  {anyOf(auth.PermVoiceRightsManage), anyOf(auth.PermVoiceRightsManage)},
+	"ml_engineer,voice_manager":                                      {anyOf(auth.PermVoiceTrain), anyOf(auth.PermVoiceTrain)},
+
+	"bible_admin":                                    {anyOf(auth.PermBiblePublish), anyOf(auth.PermBiblePublish)},
+	"bible_admin,content_admin":                      {anyOf(auth.PermBibleWrite), anyOf(auth.PermBibleWrite)},
+	"content_admin,bible_admin":                      {anyOf(auth.PermBibleWrite), anyOf(auth.PermBibleWrite)},
+	"bible_admin,content_admin,theological_reviewer": {anyOf(auth.PermBibleRead), anyOf(auth.PermBibleWrite)},
+	"bible_admin,theological_reviewer":               {anyOf(auth.PermBibleReview), anyOf(auth.PermBibleReview)},
+	"content_admin":                                  {anyOf(auth.PermContentPublish), anyOf(auth.PermContentPublish)},
+	"content_admin,bible_admin,theological_reviewer": {anyOf(auth.PermContentRead), anyOf(auth.PermContentWrite, auth.PermContentReview)},
+
+	"support_admin":                               {anyOf(auth.PermUserRead), anyOf(auth.PermUserWrite)},
+	"support_admin,analytics_admin":               {anyOf(auth.PermBillingRead, auth.PermUserRead), anyOf(auth.PermBillingWrite)},
+	"support_admin,analytics_admin,content_admin": {anyOf(auth.PermUserRead, auth.PermContentWrite), anyOf(auth.PermUserWrite)},
+	"support_admin,moderator":                     {anyOf(auth.PermModerationDecide), anyOf(auth.PermModerationDecide)},
+	"support_admin,moderator,content_admin":       {anyOf(auth.PermModerationRead), anyOf(auth.PermModerationDecide)},
+}
+
+func anyOf(perms ...auth.Permission) []auth.Permission { return perms }
+
+// levelRule is the full rulebook entry for a declared level.
+func levelRule(level string) auth.LevelRule {
+	rule := auth.LevelRule{Roles: rolesFor(level)}
+	if level == AuthAdmin {
+		return rule
+	}
+	if perms, ok := levelPermissions[level]; ok {
+		rule.Read, rule.Write = perms.read, perms.write
+	}
+	return rule
 }
 
 // rolesFor expands a declared level into the roles admitted besides

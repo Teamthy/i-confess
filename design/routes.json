@@ -2381,6 +2381,13 @@
   },
   {
     "method": "GET",
+    "path": "/site/legal/{kind}",
+    "auth": "public",
+    "summary": "The privacy policy or terms of service, as Markdown",
+    "tag": "content"
+  },
+  {
+    "method": "GET",
     "path": "/subscription",
     "auth": "user",
     "summary": "Current plan and entitlements",
@@ -4911,6 +4918,13 @@
     "path": "/v1/site/catalogue",
     "auth": "public",
     "summary": "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions",
+    "tag": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/site/legal/{kind}",
+    "auth": "public",
+    "summary": "The privacy policy or terms of service, as Markdown",
     "tag": "content"
   },
   {

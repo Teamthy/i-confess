@@ -69,3 +69,18 @@ flutter test
 `make mobile-check` from the repository root runs both, and `make verify`
 includes it. It reports `SKIPPED` if Flutter is not on `PATH` rather than passing
 silently.
+
+## Which API the app talks to
+
+A build with no `--dart-define` uses the live Render service,
+`https://iconfess-api-nm8k.onrender.com` (`defaultApiBaseUrl` in
+`lib/src/core/di/providers.dart`). Point a build elsewhere with:
+
+```
+flutter run --dart-define=ICONFESS_API_URL=http://10.0.2.2:8080   # Android emulator → local API
+flutter build appbundle --dart-define=ICONFESS_API_URL=https://<production domain>
+```
+
+Push notifications also need the Firebase files (`android/app/google-services.json`,
+`ios/Runner/GoogleService-Info.plist`), which are not in the repository, and a
+release build needs the upload key described in `android/app/build.gradle.kts`.

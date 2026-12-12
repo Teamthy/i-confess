@@ -58,3 +58,4 @@ node_modules/
 .next/
 tsconfig.tsbuildinfo
 voice-bench-out/
+dump.rdb

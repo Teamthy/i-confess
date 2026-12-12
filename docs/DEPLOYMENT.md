@@ -1,5 +1,9 @@
 # Deployment — I CONFESS
 
+> **Not the live setup.** As of 12 December 2026 the API runs on Render and the database on
+> Supabase ([RENDER.md](RENDER.md), [SUPABASE.md](SUPABASE.md)). This document describes the
+> AWS/Kubernetes path, which is kept for when the service moves there.
+
 ## Production release path
 
 Pull requests must pass backend/PostgreSQL/race, Flutter/Dart, design, container,

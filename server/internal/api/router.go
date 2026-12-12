@@ -89,6 +89,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /confessions/{id}", "public", "content", "One confession", nil, h.getConfession)
 	h.route(mux, "GET /voices", "public", "content", "Available voices (cached SWR 5m)", nil, h.cachedListVoices)
 	h.route(mux, "GET /site/catalogue", "public", "content", "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions", nil, h.siteCatalogueHandler)
+	h.route(mux, "GET /site/legal/{kind}", "public", "content", "The privacy policy or terms of service, as Markdown", nil, h.siteLegal)
 	h.route(mux, "GET /sessions/options", "public", "sessions", "Session builder duration presets, strategies and limits", nil, h.sessionOptions)
 
 	// Authenticated user routes
@@ -528,6 +529,7 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /v1/confessions/{id}", "public", "content", "One confession", nil, h.getConfession)
 	h.route(mux, "GET /v1/voices", "public", "content", "Available voices (cached SWR 5m)", nil, h.cachedListVoices)
 	h.route(mux, "GET /v1/site/catalogue", "public", "content", "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions", nil, h.siteCatalogueHandler)
+	h.route(mux, "GET /v1/site/legal/{kind}", "public", "content", "The privacy policy or terms of service, as Markdown", nil, h.siteLegal)
 	h.route(mux, "GET /v1/sessions/options", "public", "sessions", "Session builder duration presets, strategies and limits", nil, h.sessionOptions)
 	// Health versioned
 	h.route(mux, "GET /v1/healthz", "public", "ops", "Liveness", nil, h.livez)

@@ -20,6 +20,7 @@ import { AppHomePage, ExplorePage, SearchAppPage, CategoriesAppPage, SessionsApp
 import { CheckoutReturn, ManageBilling, PlanPicker } from "./billing";
 import { SecuritySettings } from "./security-settings";
 import { ConsistencyPage } from "./consistency";
+import { DeleteAccount } from "./delete-account";
 
 type SideLink = [href: string, icon: string, label: string];
 /** The sidebar, grouped: a few top-level sections that open to show their pages. */
@@ -338,10 +339,10 @@ function AppPageBody({ kind, slug, token }: { kind: string; slug?: string; token
       <Link className="wf-line" href="/app/subscription">Subscription<Icon n="chevR" s={16} /></Link>
       <Link className="wf-line" href="/app/settings/privacy">Privacy and data<Icon n="chevR" s={16} /></Link>
       <Link className="wf-line" href="/privacy">Legal documents<Icon n="chevR" s={16} /></Link>
-      <Link className="wf-textlink" href="/app/settings/privacy">Delete account</Link>
+      <Link className="wf-textlink" href="/app/settings/privacy#delete-account">Delete account</Link>
     </div></>;
     case "settingsSecurity": return <><Head title="Security" /><SecuritySettings /></>;
-    case "settingsPrivacy": return <><Head title="Privacy" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Private by default" sub="New confessions start private" path="privacy.privateByDefault" /><Switch title="Show streak" sub="Let your streak be visible in your profile" path="privacy.showStreak" /><Switch title="Pause history" sub="Practise without recording anything. Streaks and charts pause too." path="privacy.pauseHistory" /><div className="setting-row"><div><b>Your data</b><span>Export or delete everything</span></div><ExportBtn /></div><Switch title="Monthly auto-export" sub="A human-readable backup of your journal and confessions, emailed to you on the 1st." path="notifications.autoExport" /><div className="field" style={{ marginTop: 12 }}><label>Export email</label><input type="email" defaultValue={st.settings.notifications.autoExportEmail} placeholder="you@example.com" onBlur={(e) => mutate((x) => { x.settings.notifications.autoExportEmail = e.target.value; })} /></div></div></>;
+    case "settingsPrivacy": return <><Head title="Privacy" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Private by default" sub="New confessions start private" path="privacy.privateByDefault" /><Switch title="Show streak" sub="Let your streak be visible in your profile" path="privacy.showStreak" /><Switch title="Pause history" sub="Practise without recording anything. Streaks and charts pause too." path="privacy.pauseHistory" /><div className="setting-row"><div><b>Your data</b><span>Download everything your account holds</span></div><ExportBtn /></div></div><DeleteAccount /></>;
     case "settingsNotifications": return <AppPage kind="notifications" />;
     case "settingsPlayback": return <SoundSettings />;
     case "settingsAccess": return <><Head title="Accessibility" /><div className="form-card" style={{ maxWidth: 560 }}><Switch title="Item text" sub="Show available text in the player; not synchronized to audio" path="accessibility.captions" /><Switch title="Large text" sub="Increase reading sizes" path="accessibility.largeText" /><DataSaverSwitch /><div className="setting-row"><div><b>Reduced motion</b><span>Respects your device preference automatically</span></div><span className="tag private">Auto</span></div></div></>;

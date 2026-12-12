@@ -177,10 +177,14 @@ func (h *Handler) adminMe(w http.ResponseWriter, r *http.Request) {
 		perms = mergeSorted(perms, extra)
 	}
 
+	// Custom roles open the console too: they are admitted route by route
+	// from the permissions they grant (levelPermissions in route_auth.go).
+	custom := sessionValidator{h: h}.CustomPermissions(ctx, c.Sub)
+
 	access := "granted"
 	reason := ""
 	switch {
-	case role == "":
+	case role == "" && len(custom) == 0:
 		access, reason = "no_role", "This account does not hold an admin role."
 	case !state.MFAVerified && !enrolled:
 		access, reason = "mfa_enrol", "Admin roles need two-factor authentication. Set it up now: it takes a minute, and you go straight to the console afterwards."
@@ -194,7 +198,12 @@ func (h *Handler) adminMe(w http.ResponseWriter, r *http.Request) {
 		"role":        role,
 		"roles":       roles,
 		"super_admin": role == auth.RoleSuperAdmin,
-		"permissions": perms,
+		"custom_role": role == "" && len(custom) > 0,
+		// What custom roles alone grant: the console uses it to show the
+		// sections a custom role opens (a built-in role's own permissions do
+		// not open other roles' pages; the level names decide those).
+		"custom_permissions": permissionStrings(custom),
+		"permissions":        perms,
 		"mfa": map[string]any{
 			"enrolled":         enrolled,
 			"pending":          pending,
@@ -204,6 +213,28 @@ func (h *Handler) adminMe(w http.ResponseWriter, r *http.Request) {
 		"access": access,
 		"reason": reason,
 	})
+}
+
+// consoleRole is the admin routing hint for sign-in and /me: the built-in
+// role, or "custom" for an account whose only admin access comes from custom
+// roles. A hint only; every admin route decides for itself.
+func (h *Handler) consoleRole(ctx context.Context, userID string) string {
+	if role, err := h.users.AdminRole(ctx, userID); err == nil && role != "" {
+		return role
+	}
+	if len(sessionValidator{h: h}.CustomPermissions(ctx, userID)) > 0 {
+		return "custom"
+	}
+	return ""
+}
+
+func permissionStrings(perms []auth.Permission) []string {
+	out := make([]string, 0, len(perms))
+	for _, p := range perms {
+		out = append(out, string(p))
+	}
+	sort.Strings(out)
+	return out
 }
 
 func mergeSorted(a, b []string) []string {

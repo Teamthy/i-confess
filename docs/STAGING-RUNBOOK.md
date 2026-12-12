@@ -1,5 +1,9 @@
 # Staging Runbook — iCONFESS
 
+> **Not the live setup.** As of 12 December 2026 the API runs on Render and the database on
+> Supabase ([RENDER.md](RENDER.md), [SUPABASE.md](SUPABASE.md)). This document describes the
+> AWS/Kubernetes path, which is kept for when the service moves there.
+
 Operating procedures for the `iconfess-staging` environment. Staging mirrors
 production as closely as possible and is the gate before any change reaches
 `iconfess-prod`.
