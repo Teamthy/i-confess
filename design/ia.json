@@ -799,6 +799,21 @@
       "endpoint": "GET /voice-sessions/{id}",
       "category": "api-only",
       "reason": "The multi-section minister voice session API has no first-party screen; it is covered by backend tests and awaits session-builder integration."
+    },
+    {
+      "endpoint": "GET /site/catalogue",
+      "category": "web-admin",
+      "reason": "The website's content catalogue (categories, library, voices, plans, journal, FAQ, rails, ready sessions), read by the web root layout (web/lib/catalogue-server.ts). The mobile app reads the same content through its per-resource endpoints."
+    },
+    {
+      "endpoint": "GET /bible/registry",
+      "category": "web-admin",
+      "reason": "The reviewed Bible translation registry shown on the web translations page (web/components/bible-pages.tsx, via /v1/bible/registry). Mobile lists only importable translations from /bible/translations."
+    },
+    {
+      "endpoint": "GET /sessions/options",
+      "category": "api-only",
+      "reason": "Session builder presets, strategies and limits from the engine. The mobile builder still compiles the same ladder (test-locked to the Go source) and is to switch to this endpoint; open product gap."
     }
   ]
 }
