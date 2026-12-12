@@ -4,9 +4,10 @@
 
 - **iconfess-api**: the Go API built from `server/Dockerfile`, as
   `ENV=staging` with `STAGING_PREVIEW=true`.
-- **iconfess-redis**: a free Render Key Value (Redis-compatible) instance on
-  Render's private network, wired to `REDIS_URL` (its `connectionString`; the server derives the address from it). No external Redis account
-  and no `REDIS_TLS` are needed while it is inside Render.
+- No Redis on Render: a workspace gets only one free Key Value and this one's
+  is used by another app. Redis is a free **Upstash** database, passed in as
+  `REDIS_URL` (`rediss://default:<password>@<host>:6379`); the server takes the
+  address, password and TLS from it.
 
 The database is the Supabase project (see [SUPABASE.md](SUPABASE.md)). The web
 site on Vercel reaches the API through its same-origin `/api` proxy, so the
@@ -34,11 +35,13 @@ generated audio disappears on redeploy.
 
 1. Render dashboard → **New** → **Blueprint** → pick the `i-confess` repo →
    branch `main`. Render reads `render.yaml`.
-2. It asks for the two `sync: false` values:
+2. It asks for the three `sync: false` values:
    - `DATABASE_URL`: the Supabase **session pooler** string for `iconfess_app`
      (port 5432, `?sslmode=require`). Copy the host from Supabase → Connect →
      Session pooler. Never port 6543.
    - `PUBLIC_BASE_URL`: the web site's https address on Vercel.
+   - `REDIS_URL`: the Upstash database's `rediss://` URL (Upstash console,
+     the database, Connect). Pick a European region.
 3. Apply. The first build takes a few minutes. The API migrates the schema at
    boot (`DB_SCHEMA_MODE=migrate`) and adds the canonical content
    (`seed.EnsureContent`, idempotent).
@@ -55,8 +58,8 @@ generated audio disappears on redeploy.
   about a minute. The web form waits 15 s and then says the server can't be
   reached, so the first try after a sleep can fail. Upgrade the service to a
   paid instance to remove the sleep.
-- Free Key Value has no persistence. Losing it only resets rate-limit counters
-  and cache signals.
+- Upstash's free plan caps daily commands. Losing Redis data only resets
+  rate-limit counters and cache signals.
 
 ## Moving to the full setup
 

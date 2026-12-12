@@ -63,6 +63,24 @@ const AuthCtx = createContext<AuthState>({
 const TOKEN_KEY = "ic_token";
 const USER_KEY = "ic_user";
 
+/**
+ * A presence flag, not a credential: web/middleware.ts reads it to send a
+ * signed-out visitor to /login before any member page renders. It holds no
+ * token, so forging it opens nothing; every member API call still needs the
+ * bearer token, and a stale flag is cleared on the first 401.
+ */
+export const SESSION_COOKIE = "ic_signed_in";
+function setSessionCookie(on: boolean) {
+  try {
+    const secure = typeof location !== "undefined" && location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = on
+      ? `${SESSION_COOKIE}=1; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax${secure}`
+      : `${SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  } catch {
+    // no document (server render) or cookies blocked
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setTokenState] = useState<string | null>(null);
@@ -76,11 +94,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (stored && storedUser) {
         setTokenState(stored);
         setUser(JSON.parse(storedUser) as AuthUser);
+        setSessionCookie(true);
+      } else {
+        setSessionCookie(false);
       }
     } catch {
       // corrupted storage — clear it
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
+      setSessionCookie(false);
     }
     setLoading(false);
   }, []);
@@ -99,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (res.status === 401) {
           setTokenState(null);
           setUser(null);
+          setSessionCookie(false);
           try {
             localStorage.removeItem(TOKEN_KEY);
             localStorage.removeItem(USER_KEY);
@@ -130,6 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setToken = useCallback((t: string, u: AuthUser) => {
     setTokenState(t);
     setUser(u);
+    setSessionCookie(true);
     try {
       localStorage.setItem(TOKEN_KEY, t);
       localStorage.setItem(USER_KEY, JSON.stringify(u));
@@ -152,6 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setTokenState(null);
     setUser(null);
+    setSessionCookie(false);
     try {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);

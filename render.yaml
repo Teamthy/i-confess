@@ -1,7 +1,7 @@
 # Render Blueprint: the I CONFESS Go API as a login-and-browse PREVIEW.
 #
 # What this runs: the Go API (server/Dockerfile) as ENV=staging with
-# STAGING_PREVIEW=true, a Render Key Value instance for rate limits and cache
+# STAGING_PREVIEW=true, Redis (Upstash, free) for rate limits and cache
 # invalidation, and the Supabase database. Audio storage and email are not set
 # up yet, so media is local and ephemeral and email uses the log sender
 # (verification and reset links appear in this service's private logs).
@@ -50,13 +50,11 @@ services:
       # /verify-email and /reset-password pages. Must be https.
       - key: PUBLIC_BASE_URL
         sync: false
-      # Render Key Value only exposes connectionString (redis://host:port);
-      # the server reads REDIS_URL when REDIS_ADDR is unset.
+      # Upstash free Redis (rediss://default:<password>@<host>:6379). The
+      # workspace's one free Render Key Value is used by another app, so Redis
+      # lives outside Render; the server reads host, password and TLS from it.
       - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: iconfess-redis
-          property: connectionString
+        sync: false
       - key: STORAGE_PROVIDER
         value: local
       - key: MEDIA_DIR
@@ -69,9 +67,3 @@ services:
       - key: TRUSTED_PROXY_HOPS
         value: "1"
 
-  - type: keyvalue
-    name: iconfess-redis
-    region: frankfurt
-    plan: free
-    maxmemoryPolicy: allkeys-lru
-    ipAllowList: [] # private network only

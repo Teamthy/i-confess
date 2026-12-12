@@ -7,9 +7,9 @@ const apiOrigin = process.env.IC_API_URL || "http://127.0.0.1:8080";
 
 const nextConfig = {
   reactStrictMode: true,
-  // The dev server's floating "N" badge sat over the account row in the app
-  // sidebar (and in every preview screenshot). Build errors still show in the
-  // dev overlay; only the idle badge is hidden. Production never had it.
+  // The round "N" badge Next shows in the corner during `next dev` is not part
+  // of the product and confused reviewers of the dev build; production never
+  // shows it either way.
   devIndicators: false,
   // ESLint is newly introduced; pre-existing issues in the codebase are
   // reported by `npm run lint` but do not block the build. Follow-up work

@@ -262,7 +262,9 @@ export function AppPage({ kind, slug, token }: { kind: string; slug?: string; to
   }, [auth.user, st.user?.email, st.user?.name]);
   const needsAuth = !["player", "shared"].includes(kind);
   useEffect(() => { }, [kind, slug]);
-  if (needsAuth && !st.user) return <NeedAuth />;
+  // The member gate in the layout already requires a session; this covers
+  // the static demo build, which has no API and keeps a device-local user.
+  if (needsAuth && !st.user) return auth.token ? null : <NeedAuth />;
   const page = <AppPageBody kind={kind} slug={slug} token={token} />;
   // Settings sub-pages share one frame: a section nav beside the content, so
   // a single short form never floats alone in a wide window.
