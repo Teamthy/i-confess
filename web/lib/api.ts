@@ -6,7 +6,7 @@
  * error result instead of throwing, so pages can render their real error
  * state rather than a crash boundary.
  *
- * GET /categories serves each category's tagline (migration 0042); the site's
+ * GET /categories serves each category's tagline (migration 0043); the site's
  * content as a whole comes from GET /site/catalogue (lib/catalogue-server.ts).
  */
 
