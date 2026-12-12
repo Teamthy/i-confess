@@ -102,6 +102,10 @@ type Config struct {
 
 	// RedisPassword authenticates with Redis when required.
 	RedisPassword string
+	// RedisTLS dials Redis over TLS. Managed Redis (Upstash, Redis Cloud
+	// with TLS, ElastiCache in-transit encryption) needs it; an in-cluster
+	// Redis does not.
+	RedisTLS bool
 
 	// --- Social sign-in (PRD S36, S37) ---
 	// GoogleClientID is the audience social tokens must be issued for. Empty

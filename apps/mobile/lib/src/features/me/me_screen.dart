@@ -20,6 +20,9 @@ class MeScreen extends ConsumerWidget {
 
     return AppScaffold(
       title: 'Me',
+      // The body is its own ListView. Inside AppScaffold's default scroll view
+      // it gets unbounded height and fails layout as soon as the profile loads.
+      scrollable: false,
       body: bootstrapAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Failed: $e')),

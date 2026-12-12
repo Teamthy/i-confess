@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import "./globals.css";
+import "./refine.css";
 import { UiProvider } from "@/lib/ui";
 import { AuthProvider } from "@/lib/auth-context";
 import { PlayerProvider } from "@/lib/player";
@@ -25,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Montserrat:wght@600&display=swap" rel="stylesheet" />
         {/* Apply a saved dark-theme choice before first paint, on every
             surface (the app shell and admin have no site header to do it). */}
         <script dangerouslySetInnerHTML={{ __html: 'try{var t=localStorage.getItem("ic-theme");if(t==="dark"||t==="contrast")document.documentElement.setAttribute("data-theme","dark")}catch(e){}' }} />

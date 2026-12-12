@@ -3,6 +3,7 @@ package cache
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -56,6 +57,9 @@ type RedisBus struct {
 	// logger at warn level, so a lost subscription is visible in the service
 	// log rather than silent.
 	Logf func(format string, args ...any)
+	// TLS, when set, wraps every connection in TLS. Managed Redis services
+	// usually refuse plaintext.
+	TLS *tls.Config
 
 	// dial connects to Redis. It is a field so tests can put a stand-in
 	// server in front of the bus and drop the connection on demand.
@@ -77,7 +81,7 @@ type RedisBus struct {
 // not stop the server from booting, and the first publish or subscribe reports
 // the problem where it can be acted on.
 func NewRedisBus(addr, password string) *RedisBus {
-	return &RedisBus{
+	b := &RedisBus{
 		addr:     addr,
 		password: password,
 		Channel:  DefaultInvalidationChannel,
@@ -86,11 +90,16 @@ func NewRedisBus(addr, password string) *RedisBus {
 		Logf: func(format string, args ...any) {
 			log.Warn(fmt.Sprintf(format, args...))
 		},
-		dial: func(ctx context.Context, addr string, timeout time.Duration) (net.Conn, error) {
-			var d net.Dialer
-			return d.DialContext(ctx, "tcp", addr)
-		},
 	}
+	b.dial = func(ctx context.Context, addr string, timeout time.Duration) (net.Conn, error) {
+		if b.TLS != nil {
+			d := tls.Dialer{Config: b.TLS}
+			return d.DialContext(ctx, "tcp", addr)
+		}
+		var d net.Dialer
+		return d.DialContext(ctx, "tcp", addr)
+	}
+	return b
 }
 
 func (b *RedisBus) channel() string {

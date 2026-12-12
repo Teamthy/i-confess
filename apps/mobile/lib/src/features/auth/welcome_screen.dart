@@ -86,7 +86,6 @@ class WelcomeScreen extends ConsumerWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 color: theme.scaffoldBackgroundColor,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: SafeArea(
                 top: false,

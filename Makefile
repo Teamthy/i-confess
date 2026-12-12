@@ -109,14 +109,11 @@ bible-load: ## Fetch, verify and load the Bible translations (needs BIBLE_DSN)
 	cd $(SERVER) && $(GO) run ./cmd/bible-import verify -sources $(BIBLE_SOURCES) -only $(BIBLE_ONLY)
 	cd $(SERVER) && $(GO) run ./cmd/bible-import load   -sources $(BIBLE_SOURCES) -only $(BIBLE_ONLY) -dsn "$(BIBLE_DSN)"
 
-# Development and test only: the command refuses any other ENV. Passwords are
-# generated per run (or taken from SEED_PASSWORD) and printed, never committed.
-# Uses the API's own DATABASE_URL / JWT_SECRET, so run it with the same values.
-# ARGS=-with-2fa also enrols an authenticator for every seeded admin;
-# ARGS="-out .seed-logins.txt" saves the table to a git-ignored file.
-SEED_ENV ?= development
-seed-users: ## Create or reset dev logins: free, premium and one per admin role
-	cd $(SERVER) && ENV="$(or $(ENV),$(SEED_ENV))" $(GO) run ./cmd/seed-users $(ARGS)
+# For databases the migration job cannot reach but where SQL can be run (a
+# managed SQL editor or HTTPS query API). See docs/SUPABASE.md.
+MIGRATE_SQL_OUT ?= /tmp/iconfess-migrations
+migrate-sql: ## Write each migration as a standalone, ledger-recording SQL script
+	cd $(SERVER) && $(GO) run ./cmd/migrate-sql -out $(MIGRATE_SQL_OUT) $(if $(AFTER),-after $(AFTER)) $(if $(SEARCH_PATH),-search-path $(SEARCH_PATH)) $(if $(ROLE),-role $(ROLE))
 
 routes: ## Re-export the live route table to design/routes.json
 	cd $(SERVER) && EXPORT_ROUTES=1 EXPORT_ROUTES_PATH=$(CURDIR)/$(DESIGN)/routes.json \

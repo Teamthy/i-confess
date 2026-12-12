@@ -33,6 +33,15 @@ var migrationFS embed.FS
 
 const ledgerTable = "schema_migrations"
 
+// ledgerDDL creates the ledger. Shared with MigrationScript so a database
+// migrated by either path has the same ledger.
+const ledgerDDL = `CREATE TABLE IF NOT EXISTS ` + ledgerTable + ` (
+		version    TEXT PRIMARY KEY,
+		filename   TEXT NOT NULL,
+		checksum   TEXT NOT NULL,
+		applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+	)`
+
 // Migration is one numbered, immutable schema change.
 type Migration struct {
 	Version  string
@@ -138,12 +147,7 @@ func Migrate(db *sql.DB) (result error) {
 }
 
 func migrateLocked(conn *sql.Conn) error {
-	if _, err := conn.ExecContext(context.Background(), `CREATE TABLE IF NOT EXISTS `+ledgerTable+` (
-		version    TEXT PRIMARY KEY,
-		filename   TEXT NOT NULL,
-		checksum   TEXT NOT NULL,
-		applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
-	)`); err != nil {
+	if _, err := conn.ExecContext(context.Background(), ledgerDDL); err != nil {
 		return fmt.Errorf("create migration ledger: %w", err)
 	}
 

@@ -215,6 +215,9 @@ var Policies = []TablePolicy{
 	{Table: "subscriptions", Action: Retain,
 		Reason: "financial record required for tax and accounting obligations; " +
 			"retained against the tombstoned id, not the person"},
+	{Table: "billing_checkouts", Action: Retain,
+		Reason: "payment record (Paystack reference, amount, currency) required " +
+			"for tax, chargeback and accounting obligations; holds no content"},
 	{Table: "consent_records", Action: Retain,
 		Reason: "proof that consent was obtained and later withdrawn; erasing it " +
 			"would destroy the evidence that the deletion itself was lawful"},

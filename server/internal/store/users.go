@@ -125,15 +125,16 @@ func (s *UserStore) SubscriptionRecord(ctx context.Context, userID string) (*mod
 		storeEnv   sql.NullString
 		autoRenew  sql.NullBool
 		verifiedAt sql.NullString
+		token      sql.NullString
 	)
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, user_id, plan, status, started_at, ends_at, created_at, updated_at,
 		        provider, provider_transaction_id, original_transaction_id, product_id,
-		        store_environment, auto_renew, last_verified_at
+		        store_environment, auto_renew, last_verified_at, purchase_token
 		   FROM subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT 1`,
 		userID).Scan(
 		&sub.ID, &sub.UserID, &sub.Plan, &sub.Status, &startedAt, &endsAt, &sub.CreatedAt, &updatedAt,
-		&provider, &providerTX, &originalTX, &productID, &storeEnv, &autoRenew, &verifiedAt)
+		&provider, &providerTX, &originalTX, &productID, &storeEnv, &autoRenew, &verifiedAt, &token)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -149,6 +150,7 @@ func (s *UserStore) SubscriptionRecord(ctx context.Context, userID string) (*mod
 	sub.ProductID = productID.String
 	sub.StoreEnvironment = storeEnv.String
 	sub.LastVerifiedAt = verifiedAt.String
+	sub.PurchaseToken = token.String
 	if autoRenew.Valid {
 		value := autoRenew.Bool
 		sub.AutoRenew = &value

@@ -1007,55 +1007,6 @@ export function SupportConsole() {
   );
 }
 
-/* Billing / plans */
-export function BillingConsole() {
-  const plans = useAdminResource<any>("/admin/plans");
-  const [msg, setMsg] = useState("");
-  const { token } = useAuth();
-  const [form, setForm] = useState({ id: "pro", name: "Pro", price_cents: 999, interval: "month", features: "offline,audio" });
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await adminApi("/admin/plans", token, { method: "PUT", body: { ...form, price_cents: Number(form.price_cents), features: form.features.split(",").map((s) => s.trim()).filter(Boolean) } });
-    setMsg(res.ok ? "Plan saved" : res.message);
-    if (res.ok) plans.reload();
-  };
-
-  return (
-    <>
-      <h1 className="adm-title">Billing & Plans</h1>
-      <p className="adm-lede">Pricing plans are admin-editable. Billing actions are audited. Subscriptions are per-user.</p>
-      {msg && <div className="adm-note">{msg}</div>}
-      <div className="adm-grid">
-        <section className="adm-card">
-          <h3>Plans</h3>
-          <div className="adm-table-wrap">
-            <table className="adm-table">
-              <thead><tr><th>ID</th><th>Name</th><th>Price</th><th>Interval</th></tr></thead>
-              <tbody>
-                {(plans.data?.plans || plans.data || []).map((p: any) => (
-                  <tr key={p.id}><td className="adm-kbd">{p.id}</td><td>{p.name}</td><td>${(p.price_cents / 100).toFixed(2)}</td><td>{p.interval}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <section className="adm-card">
-          <h3>Upsert plan</h3>
-          <form onSubmit={save} style={{ display: "grid", gap: 10 }}>
-            <input className="adm-input" placeholder="ID" value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} />
-            <input className="adm-input" placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <input className="adm-input" type="number" placeholder="Price cents" value={form.price_cents as any} onChange={(e) => setForm({ ...form, price_cents: Number(e.target.value) as any })} />
-            <input className="adm-input" placeholder="Interval" value={form.interval} onChange={(e) => setForm({ ...form, interval: e.target.value })} />
-            <input className="adm-input" placeholder="Features comma separated" value={form.features} onChange={(e) => setForm({ ...form, features: e.target.value })} />
-            <button className="btn btn-primary btn-sm" type="submit">Save plan</button>
-          </form>
-        </section>
-      </div>
-    </>
-  );
-}
-
 /* Audit */
 export function AuditConsole() {
   const { token } = useAuth();

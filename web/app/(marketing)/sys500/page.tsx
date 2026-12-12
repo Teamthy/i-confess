@@ -1,2 +1,3 @@
+import { StatusPage } from "@/components/marketing";
 export const metadata = { title: "Server error" };
-export default function Page() { return (<section className="section container" style={{ paddingTop: "calc(var(--header-h) + 80px)", textAlign: "center" }}><span className="eyebrow" style={{ justifyContent: "center" }}>500</span><h1 className="h-display" style={{ marginTop: 14 }}>Something went <span className="accent">quiet.</span></h1><p className="lede" style={{ margin: "16px auto", maxWidth: "42ch" }}>An internal error. Your words are safe — try again in a moment.</p><a className="btn btn-primary" style={{ marginTop: 20 }} href="/" >Back home</a></section>); }
+export default function Page() { return <StatusPage icon="info" title="Something went wrong on our side" sub="Your words are safe. Please try again in a moment." actions={<a className="btn btn-primary" href="/">Back to home</a>} />; }
