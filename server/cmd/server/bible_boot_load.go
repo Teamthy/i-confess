@@ -127,7 +127,7 @@ func runBibleBootLoad(ctx context.Context, conn *db.DB, dsn, importer string, ve
 		log.Printf("bible-boot-load: %v; nothing loaded", err)
 		return
 	}
-	defer os.RemoveAll(sources)
+	defer func() { _ = os.RemoveAll(sources) }()
 
 	log.Printf("bible-boot-load: loading %d translation(s), %d already loaded", len(todo), len(versions)-len(todo))
 	var ok, failed []string
