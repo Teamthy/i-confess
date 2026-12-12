@@ -1,6 +1,6 @@
 # Handoff — Remember me and server-checked password strength
 
-**Date:** 2026-12-12 · **Branch:** `claude/project-thread-0effzt` · **PR:** see the PR for this branch
+**Date:** 2026-12-12 · **Branch:** `claude/remember-me-password-strength-1797075861` · **PR:** see the PR for this branch
 
 ## Goal
 
