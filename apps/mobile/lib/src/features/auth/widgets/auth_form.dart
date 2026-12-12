@@ -826,7 +826,7 @@ class BrandMark extends StatelessWidget {
           Text(
             'I CONFESS',
             style: (large ? IConfess.display : IConfess.heading)
-                .copyWith(color: ink, letterSpacing: 1.2),
+                .copyWith(color: ink, fontFamily: 'Montserrat', fontWeight: FontWeight.w600, letterSpacing: 1.2),
           ),
           const SizedBox(height: IConfess.space1),
           Text(

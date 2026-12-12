@@ -345,14 +345,14 @@
   {
     "method": "GET",
     "path": "/admin/consistency",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin,content_admin",
     "summary": "Consistency engine summary, rules and ladder",
     "tag": "admin-consistency"
   },
   {
     "method": "GET",
     "path": "/admin/consistency/gifts",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin,content_admin",
     "summary": "Gift rewards waiting to be sent, or sent",
     "tag": "admin-consistency"
   },
@@ -366,7 +366,7 @@
   {
     "method": "GET",
     "path": "/admin/consistency/profiles",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin,content_admin",
     "summary": "Search consistency profiles; flagged and hidden lists",
     "tag": "admin-consistency"
   },
@@ -2760,14 +2760,14 @@
   {
     "method": "GET",
     "path": "/v1/admin/consistency",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin,content_admin",
     "summary": "Consistency engine summary, rules and ladder",
     "tag": "admin-consistency"
   },
   {
     "method": "GET",
     "path": "/v1/admin/consistency/gifts",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin,content_admin",
     "summary": "Gift rewards waiting to be sent, or sent",
     "tag": "admin-consistency"
   },
@@ -2781,7 +2781,7 @@
   {
     "method": "GET",
     "path": "/v1/admin/consistency/profiles",
-    "auth": "support_admin",
+    "auth": "support_admin,analytics_admin,content_admin",
     "summary": "Search consistency profiles; flagged and hidden lists",
     "tag": "admin-consistency"
   },
