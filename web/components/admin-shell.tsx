@@ -62,6 +62,17 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { me } = useAdminMe();
   const active = sectionFor(path)?.href;
   const role = me?.access === "granted" ? me.role : null;
+  // Groups fold so the rail stays short: the group holding the current page is
+  // always open, the rest remember what the admin last chose.
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem("ic-adm-groups") || "null"); if (saved && typeof saved === "object") setOpenGroups(saved); } catch { }
+  }, []);
+  const toggle = (label: string) => setOpenGroups((g) => {
+    const next = { ...g, [label]: !g[label] };
+    try { localStorage.setItem("ic-adm-groups", JSON.stringify(next)); } catch { }
+    return next;
+  });
 
   return (
     <aside className={"adm-sidebar" + (open ? " open" : "")} aria-label="Admin sections">
@@ -82,9 +93,17 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
           // empty rail; once known, show only what this role can open.
           const items = role ? group.sections.filter((s) => canOpen(s, role)) : group.sections;
           if (!items.length) return null;
+          const holdsActive = items.some((s) => s.href === active);
+          const open = holdsActive || items.length === 1 || !!openGroups[group.label];
+          const bodyId = "adm-group-" + group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
           return (
-            <div key={group.label} className="adm-nav-group">
-              <span className="adm-nav-label">{group.label}</span>
+            <div key={group.label} className={"adm-nav-group" + (open ? " open" : "")}>
+              <button type="button" className="adm-nav-label adm-nav-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => toggle(group.label)}>
+                <span>{group.label}</span>
+                <span className="adm-nav-count">{items.length}</span>
+                <Icon n="chevR" s={12} />
+              </button>
+              <div id={bodyId} className="adm-nav-body" hidden={!open}>
               {items.map((s) => (
                 <Link
                   key={s.href}
@@ -98,6 +117,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                   {s.slot && <em className="adm-nav-soon">Soon</em>}
                 </Link>
               ))}
+              </div>
             </div>
           );
         })}

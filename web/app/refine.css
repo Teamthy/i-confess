@@ -460,3 +460,44 @@
 @media (prefers-reduced-motion:reduce){.site-shell .tcard:hover,.site-shell .j-card:hover,.trust-card:hover{transform:none}.site-shell .j-card:hover .j-media img,.trust-card:hover .tc-photo,.app-shell .wf-tile:hover img{transform:none}}
 .tcard .t-art .t-cat-ic svg{position:static;inset:auto;width:18px;height:18px}
 .site-shell .band-card{bottom:48px}
+
+/* ---- App sidebar: grouped, collapsible sections ---- */
+.side-section{gap:0}
+.side-section-head{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:8px;background:transparent;color:rgba(255,255,255,.88);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.side-section-head:hover{background:rgba(255,255,255,.07);color:#fff}
+.side-section-head:focus-visible{outline:2px solid var(--tint2);outline-offset:1px}
+.side-section-head .side-chev{margin-left:auto;display:grid;place-items:center;color:rgba(255,255,255,.5);transition:transform .2s var(--ease)}
+.side-section.open>.side-section-head .side-chev{transform:rotate(90deg)}
+.side-section-body{padding:2px 0 6px 14px;margin-left:12px;border-left:1px solid rgba(255,255,255,.1)}
+.side-section-body nav a{font-size:13.5px}
+.side-recent-group{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.side-recent-group .side-group-title{margin:4px 0 4px;padding:0 8px}
+.side-scroll{gap:6px}
+.side-tour{display:flex;align-items:center;gap:8px;margin:0 14px 10px;padding:10px 10px 10px 12px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.side-tour a{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-decoration:none;color:#fff}
+.side-tour .st-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#fff;color:var(--navy);flex:none}
+.side-tour b{display:block;font-size:13px;font-weight:600}
+.side-tour em{display:block;font-style:normal;font-size:12px;color:rgba(255,255,255,.62)}
+.side-tour button{width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:rgba(255,255,255,.6);display:grid;place-items:center;cursor:pointer;flex:none}
+.side-tour button:hover{background:rgba(255,255,255,.1);color:#fff}
+.rail-collapsed .side-section-head{justify-content:center;padding:10px 0}
+.rail-collapsed .side-section-head .side-chev,.rail-collapsed .side-section-head .side-label{display:none}
+.rail-collapsed .side-section-head{display:none}
+.rail-collapsed .side-section-body{margin-left:0;padding-left:0;border-left:0;border-top:1px solid rgba(255,255,255,.08);padding-top:6px}
+
+/* ---- Admin sidebar: collapsible groups ---- */
+.adm-nav-toggle{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;cursor:pointer;font:inherit;text-align:left;padding:8px 10px;border-radius:8px}
+.adm-nav-toggle:hover{background:rgba(255,255,255,.06)}
+.adm-nav-toggle:focus-visible{outline:2px solid var(--tint2);outline-offset:1px}
+.adm-nav-toggle .adm-nav-count{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:0;color:rgba(255,255,255,.5)}
+.adm-nav-toggle svg{color:rgba(255,255,255,.5);transition:transform .2s var(--ease)}
+.adm-nav-group.open>.adm-nav-toggle svg{transform:rotate(90deg)}
+.adm-nav-body{display:flex;flex-direction:column;gap:2px;padding-bottom:6px}
+.adm-nav-body[hidden],.side-section-body[hidden]{display:none}
+.adm-nav-toggle{font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+.adm-nav-toggle:hover{color:#fff}
+.adm-nav-group.open>.adm-nav-toggle{color:#fff}
+.adm-nav-item.active{background:rgba(255,255,255,.12);color:#fff}
+/* Admin wordmark uses the same lockup type as the site logo */
+.adm-brand span{font-family:"Montserrat",var(--font);font-weight:600;letter-spacing:.05em}
+.adm-brand span b{font-family:var(--font);font-weight:600;letter-spacing:0;margin-left:4px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.12);font-size:11px;text-transform:uppercase;vertical-align:2px}
