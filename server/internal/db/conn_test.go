@@ -121,9 +121,9 @@ func TestPostgresSchemaLoads(t *testing.T) {
 	// real PostgreSQL on 2026-12-10: the 129/165 that briefly replaced this
 	// was counted by hand and never run. 127 after 0040 (voice_profiles,
 	// voice_feeder_runs, voice_feeder_events: the minister voice feeder engine);
-	// 128 after 0041 (billing_checkouts).
-	if tables != 128 {
-		t.Errorf("expected 128 tables, got %d", tables)
+	// 128 after 0041 (billing_checkouts); 129 after 0042 (site_content).
+	if tables != 129 {
+		t.Errorf("expected 129 tables, got %d", tables)
 	}
 
 	var fks int

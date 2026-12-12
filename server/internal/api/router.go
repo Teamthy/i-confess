@@ -89,6 +89,8 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /confessions", "public", "content", "Library index: every published confession with its slug and text", nil, h.libraryIndex)
 	h.route(mux, "GET /confessions/{id}", "public", "content", "One confession", nil, h.getConfession)
 	h.route(mux, "GET /voices", "public", "content", "Available voices (cached SWR 5m)", nil, h.cachedListVoices)
+	h.route(mux, "GET /site/catalogue", "public", "content", "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions", nil, h.siteCatalogueHandler)
+	h.route(mux, "GET /sessions/options", "public", "sessions", "Session builder duration presets, strategies and limits", nil, h.sessionOptions)
 
 	// Authenticated user routes
 	// Every authenticated route validates the session server-side, so logout,
@@ -268,6 +270,7 @@ func (h *Handler) Routes() http.Handler {
 	bibleSearchLimit := perIP(ratelimit.BibleSearch, "bible-search")
 	h.route(mux, "GET /v1/bible/structure", "public", "bible", "Canonical Bible structure: testaments, sections, books, chapters and reference verse counts", nil, h.bibleStructure)
 	h.route(mux, "GET /v1/bible/languages", "public", "bible", "Available Bible languages", nil, h.bibleLanguages)
+	h.route(mux, "GET /v1/bible/registry", "public", "bible", "Every reviewed Bible edition with its source file, digest and licence", nil, h.bibleRegistry)
 	h.route(mux, "GET /v1/bible/translations", "public", "bible", "Approved Bible translations with provenance and rights", nil, h.bibleTranslations)
 	h.route(mux, "GET /v1/bible/translations/{id}", "public", "bible", "One translation and its licensing metadata", nil, h.bibleTranslation)
 	h.route(mux, "GET /v1/bible/books", "public", "bible", "Books available in a translation", nil, h.bibleBooks)
@@ -502,6 +505,8 @@ func (h *Handler) Routes() http.Handler {
 	h.route(mux, "GET /v1/confessions", "public", "content", "Library index: every published confession with its slug and text", nil, h.libraryIndex)
 	h.route(mux, "GET /v1/confessions/{id}", "public", "content", "One confession", nil, h.getConfession)
 	h.route(mux, "GET /v1/voices", "public", "content", "Available voices (cached SWR 5m)", nil, h.cachedListVoices)
+	h.route(mux, "GET /v1/site/catalogue", "public", "content", "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions", nil, h.siteCatalogueHandler)
+	h.route(mux, "GET /v1/sessions/options", "public", "sessions", "Session builder duration presets, strategies and limits", nil, h.sessionOptions)
 	// Health versioned
 	h.route(mux, "GET /v1/healthz", "public", "ops", "Liveness", nil, h.livez)
 	h.route(mux, "GET /v1/health/live", "public", "ops", "Liveness", nil, h.livez)

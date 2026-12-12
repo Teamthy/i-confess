@@ -61,14 +61,14 @@ func (s *ContentStore) CreateCategory(ctx context.Context, c *models.Category) e
 	}
 	c.CreatedAt, c.UpdatedAt = now(), now()
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO categories (id,name,slug,description,icon,premium,status,sort_order,created_at,updated_at)
-		 VALUES (?,?,?,?,?,?,?,?,?,?)`,
-		c.ID, c.Name, c.Slug, c.Description, c.Icon, boolInt(c.Premium), c.Status, c.SortOrder, c.CreatedAt, c.UpdatedAt)
+		`INSERT INTO categories (id,name,slug,description,tagline,icon,premium,status,sort_order,created_at,updated_at)
+		 VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+		c.ID, c.Name, c.Slug, c.Description, c.Tagline, c.Icon, boolInt(c.Premium), c.Status, c.SortOrder, c.CreatedAt, c.UpdatedAt)
 	return err
 }
 
 func (s *ContentStore) ListCategories(ctx context.Context, includeUnpublished bool) ([]models.Category, error) {
-	q := `SELECT id,name,slug,COALESCE(description,''),COALESCE(icon,''),premium,status,sort_order,created_at,updated_at FROM categories WHERE deleted_at IS NULL`
+	q := `SELECT id,name,slug,COALESCE(description,''),COALESCE(tagline,''),COALESCE(icon,''),premium,status,sort_order,created_at,updated_at FROM categories WHERE deleted_at IS NULL`
 	if !includeUnpublished {
 		q += ` AND status = 'published'`
 	}
@@ -81,7 +81,7 @@ func (s *ContentStore) ListCategories(ctx context.Context, includeUnpublished bo
 	out := make([]models.Category, 0)
 	for rows.Next() {
 		var c models.Category
-		if err := rows.Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.Icon, &c.Premium, &c.Status, &c.SortOrder, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.Tagline, &c.Icon, &c.Premium, &c.Status, &c.SortOrder, &c.CreatedAt, &c.UpdatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -92,8 +92,8 @@ func (s *ContentStore) ListCategories(ctx context.Context, includeUnpublished bo
 func (s *ContentStore) CategoryByID(ctx context.Context, id string) (*models.Category, error) {
 	var c models.Category
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id,name,slug,COALESCE(description,''),COALESCE(icon,''),premium,status,sort_order,created_at,updated_at FROM categories WHERE id = ? AND deleted_at IS NULL`, id).
-		Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.Icon, &c.Premium, &c.Status, &c.SortOrder, &c.CreatedAt, &c.UpdatedAt)
+		`SELECT id,name,slug,COALESCE(description,''),COALESCE(tagline,''),COALESCE(icon,''),premium,status,sort_order,created_at,updated_at FROM categories WHERE id = ? AND deleted_at IS NULL`, id).
+		Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.Tagline, &c.Icon, &c.Premium, &c.Status, &c.SortOrder, &c.CreatedAt, &c.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

@@ -62,8 +62,10 @@ func TestEveryApplicationTableHasRetentionAndVersionColumns(t *testing.T) {
 	// voice_feeder_events for the minister voice feeder engine.
 	// 128 since 0041 added billing_checkouts: the web (Paystack) checkout
 	// that ties a payment reference to the account that started it.
-	if count != 128 {
-		t.Errorf("application table count=%d, want 128", count)
+	// 129 since 0042 added site_content: the website's journal, FAQ, rails
+	// and featured sessions used to be bundled in the web client.
+	if count != 129 {
+		t.Errorf("application table count=%d, want 129", count)
 	}
 }
 

@@ -77,7 +77,7 @@ func EnsureContent(ctx context.Context, conn *db.DB) (categories, confessions in
 		}
 		c := &models.Category{
 			Name: canon.Name, Slug: canon.Slug, Description: canon.Description,
-			Icon: canon.Icon, Status: "published", SortOrder: i + 1,
+			Tagline: canon.Tagline, Icon: canon.Icon, Status: "published", SortOrder: i + 1,
 		}
 		if err := content.CreateCategory(ctx, c); err != nil {
 			return categories, confessions, fmt.Errorf("create category %q: %w", canon.Slug, err)

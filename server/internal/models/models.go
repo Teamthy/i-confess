@@ -24,6 +24,7 @@ type Category struct {
 	Name        string `json:"name"`
 	Slug        string `json:"slug"`
 	Description string `json:"description,omitempty"`
+	Tagline     string `json:"tagline,omitempty"`
 	Icon        string `json:"icon,omitempty"`
 	Premium     bool   `json:"premium"`
 	Status      string `json:"status"`

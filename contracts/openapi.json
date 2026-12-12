@@ -12126,6 +12126,40 @@
         ]
       }
     },
+    "/bible/registry": {
+      "get": {
+        "operationId": "getBibleRegistry",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limited; honour Retry-After"
+          }
+        },
+        "summary": "Every reviewed Bible edition with its source file, digest and licence",
+        "tags": [
+          "bible"
+        ]
+      }
+    },
     "/bible/search": {
       "get": {
         "operationId": "getBibleSearch",
@@ -19716,6 +19750,50 @@
         ]
       }
     },
+    "/sessions/options": {
+      "get": {
+        "operationId": "getSessionsOptions",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Requires a subscription"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limited; honour Retry-After"
+          }
+        },
+        "summary": "Session builder duration presets, strategies and limits",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/sessions/preview": {
       "post": {
         "operationId": "postSessionsPreview",
@@ -20761,6 +20839,40 @@
         "summary": "Start a session (DRAFT→ACTIVE)",
         "tags": [
           "sessions"
+        ]
+      }
+    },
+    "/site/catalogue": {
+      "get": {
+        "operationId": "getSiteCatalogue",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limited; honour Retry-After"
+          }
+        },
+        "summary": "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions",
+        "tags": [
+          "content"
         ]
       }
     },
@@ -34231,6 +34343,40 @@
         ]
       }
     },
+    "/v1/bible/registry": {
+      "get": {
+        "operationId": "getV1BibleRegistry",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limited; honour Retry-After"
+          }
+        },
+        "summary": "Every reviewed Bible edition with its source file, digest and licence",
+        "tags": [
+          "bible"
+        ]
+      }
+    },
     "/v1/bible/search": {
       "get": {
         "operationId": "getV1BibleSearch",
@@ -41821,6 +41967,50 @@
         ]
       }
     },
+    "/v1/sessions/options": {
+      "get": {
+        "operationId": "getV1SessionsOptions",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Requires a subscription"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limited; honour Retry-After"
+          }
+        },
+        "summary": "Session builder duration presets, strategies and limits",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/v1/sessions/preview": {
       "post": {
         "operationId": "postV1SessionsPreview",
@@ -42866,6 +43056,40 @@
         "summary": "Start a session (DRAFT→ACTIVE)",
         "tags": [
           "sessions"
+        ]
+      }
+    },
+    "/v1/site/catalogue": {
+      "get": {
+        "operationId": "getV1SiteCatalogue",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limited; honour Retry-After"
+          }
+        },
+        "summary": "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions",
+        "tags": [
+          "content"
         ]
       }
     },

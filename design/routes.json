@@ -1247,6 +1247,13 @@
   },
   {
     "method": "GET",
+    "path": "/bible/registry",
+    "auth": "public",
+    "summary": "Every reviewed Bible edition with its source file, digest and licence",
+    "tag": "bible"
+  },
+  {
+    "method": "GET",
     "path": "/bible/search",
     "auth": "public",
     "summary": "Search scripture or resolve a Bible reference",
@@ -2100,6 +2107,13 @@
     "tag": "sessions"
   },
   {
+    "method": "GET",
+    "path": "/sessions/options",
+    "auth": "public",
+    "summary": "Session builder duration presets, strategies and limits",
+    "tag": "sessions"
+  },
+  {
     "method": "POST",
     "path": "/sessions/preview",
     "auth": "user",
@@ -2182,6 +2196,13 @@
     "auth": "user",
     "summary": "Start a session (DRAFT→ACTIVE)",
     "tag": "sessions"
+  },
+  {
+    "method": "GET",
+    "path": "/site/catalogue",
+    "auth": "public",
+    "summary": "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions",
+    "tag": "content"
   },
   {
     "method": "GET",
@@ -3585,6 +3606,13 @@
   },
   {
     "method": "GET",
+    "path": "/v1/bible/registry",
+    "auth": "public",
+    "summary": "Every reviewed Bible edition with its source file, digest and licence",
+    "tag": "bible"
+  },
+  {
+    "method": "GET",
     "path": "/v1/bible/search",
     "auth": "public",
     "summary": "Search scripture or resolve a Bible reference",
@@ -4438,6 +4466,13 @@
     "tag": "sessions"
   },
   {
+    "method": "GET",
+    "path": "/v1/sessions/options",
+    "auth": "public",
+    "summary": "Session builder duration presets, strategies and limits",
+    "tag": "sessions"
+  },
+  {
     "method": "POST",
     "path": "/v1/sessions/preview",
     "auth": "user",
@@ -4520,6 +4555,13 @@
     "auth": "user",
     "summary": "Start a session (DRAFT→ACTIVE)",
     "tag": "sessions"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/site/catalogue",
+    "auth": "public",
+    "summary": "Everything the website shows as content: categories, library, voices, plans, journal, FAQ, rails, featured sessions",
+    "tag": "content"
   },
   {
     "method": "GET",
