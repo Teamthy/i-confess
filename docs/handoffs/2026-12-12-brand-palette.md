@@ -50,3 +50,31 @@ The owner sent the official palette as two images: five primary swatches and fou
   matches too. The welcome golden was regenerated.
 - **Checks:** tsc clean, eslint 0 errors, design check passed, flutter analyze 0 errors/warnings, flutter test
   255 pass. Screens are in project files `ui-redesign/round9-categories/`.
+
+## Second follow-up: lockup, app pages, Explore moments
+
+- **Logo:** new `Lockup` in `web/components/ui.tsx` (mark, Montserrat 600 wordmark, tagline set to the
+  wordmark's width), the same lockup as the mobile splash and `design/brand/source-lockup.jpg`. It is used by
+  `Logo` (footer, app sidebar, final CTA), the site header and both logo links in `app/(auth)/layout.tsx`.
+  Sizing lives in `refine.css` under "Official lockup". The auth thread was told about the layout.tsx change.
+- **Stray icon in the app sidebar:** it was the Next.js dev indicator ("N") over the account avatar.
+  `devIndicators: false` in `next.config.mjs`. Production never showed it.
+- **App pages:** `web/components/app-pages.tsx` (styles: `refine.css` "App pages", prefix `.ap-`) replaces
+  Home, Explore, Search, Categories, Sessions, the session detail, Downloads, History and Favorites.
+  `WfCard`, `WfTile`, `Head` and `HandoffCard` are now exported from `app.tsx` for it (a circular import, which is
+  fine for render-time use). Old `ExploreWf`, `AppHome`, `SearchPage`, `DownloadsPage`, `AppSession` and
+  their helpers were removed.
+  - Explore moments are photo cards (`MomentCard`, photos and icons in `MOMENT_META`). Mood cards follow, then session cards.
+  - Search is an in-page search: confessions, areas, sessions and Scripture by book/chapter, with tab filters,
+    recent and suggested searches, and an empty state. The query is kept in `?q=`.
+  - Sessions show one card per area with 5/10/15 length pickers, instead of three rows per area.
+  - `MixBtn` gained `small` and `light` props.
+- **Bible home** inside the app shell: hero on the prayer photo, sections aligned to the page column (CSS only).
+- **Mobile:** `core/widgets/moment_card.dart` (the same four moments) as a rail on Explore. A tap opens the
+  lead area, because mobile has no mix queue yet. Search is restyled (filters, suggestions, result cards, empty
+  and error states). Downloads has a gradient hero with a slot meter and a proper empty state.
+- **Go build:** main was red with `undefined: admin` in router.go. That fix belongs to PR 146 (auth thread),
+  so it is not on this branch.
+- **Checks:** tsc clean, eslint 0 errors, design and IA checks passed, flutter analyze 0 errors/warnings,
+  flutter test 255 pass. Screens: project files `ui-redesign/round10-app-pages/`. Not checked: real devices,
+  and the mobile screens with real images (the test harness doesn't render assets).
