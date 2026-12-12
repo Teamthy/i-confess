@@ -4,7 +4,7 @@
 
 - **iconfess-api**: the Go API built from `server/Dockerfile`, as
   `ENV=staging` with `STAGING_PREVIEW=true`.
-- **iconfess-redis**: a free Render Key Value (Redis-compatible) instance on
+- **iconfess-redis**: a Render Key Value (Redis-compatible, Starter plan) instance on
   Render's private network, wired to `REDIS_URL` (its `connectionString`; the server derives the address from it). No external Redis account
   and no `REDIS_TLS` are needed while it is inside Render.
 
@@ -55,7 +55,8 @@ generated audio disappears on redeploy.
   about a minute. The web form waits 15 s and then says the server can't be
   reached, so the first try after a sleep can fail. Upgrade the service to a
   paid instance to remove the sleep.
-- Free Key Value has no persistence. Losing it only resets rate-limit counters
+- Key Value is on the paid Starter plan (a workspace gets only one free Key
+  Value, and this one was taken). Losing its data only resets rate-limit counters
   and cache signals.
 
 ## Moving to the full setup

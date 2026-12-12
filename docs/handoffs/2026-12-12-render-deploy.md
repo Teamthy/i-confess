@@ -26,6 +26,13 @@ Supabase database, and point the Vercel site (`iconfessmain`) at it.
 - Supabase `iconfess.schema_migrations` is at `0041`, so `0042_consistency`
   applies at boot (`DB_SCHEMA_MODE=migrate`). Not yet observed.
 
+## Update: Key Value plan
+
+- After #144 and #146 (main build fix) merged, the Blueprint planned cleanly
+  and was approved, but the sync failed: a Render workspace may have only one
+  free Key Value, and the owner's is already used by another app. The owner
+  chose the paid Starter plan, so `render.yaml` now says `plan: starter`.
+
 ## Open items
 
 - After #144 merges: `plan_blueprint`, then approve with `DATABASE_URL`

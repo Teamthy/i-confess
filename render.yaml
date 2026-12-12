@@ -72,6 +72,8 @@ services:
   - type: keyvalue
     name: iconfess-redis
     region: frankfurt
-    plan: free
+    # Starter, not free: a workspace may have only one free Key Value and the
+    # owner's is already in use (owner chose the paid plan, 2026-12-12).
+    plan: starter
     maxmemoryPolicy: allkeys-lru
     ipAllowList: [] # private network only
