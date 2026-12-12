@@ -14,6 +14,7 @@
     "test:safe-next": "tsc --module commonjs --target es2020 --skipLibCheck --outDir node_modules/.cache/safe-next-test lib/safe-next.ts && node --test tests/safe-next.test.cjs",
     "test:landing": "tsc --module commonjs --target es2020 --skipLibCheck --outDir node_modules/.cache/landing-test lib/auth-client.ts && node --test tests/landing.test.cjs",
     "test:member-gate": "tsc --module commonjs --target es2020 --skipLibCheck --outDir node_modules/.cache/member-gate-test lib/member-gate.ts && node --test tests/member-gate.test.cjs",
+    "test:admin-nav": "tsc --module commonjs --target es2020 --skipLibCheck --outDir node_modules/.cache/admin-nav-test lib/admin-nav.ts && node --test tests/admin-nav.test.cjs",
     "test:session-token": "tsc --module commonjs --target es2020 --lib es2020,dom --skipLibCheck --outDir node_modules/.cache/session-token-test lib/session-token.ts && node --test tests/session-token.test.cjs"
   },
   "dependencies": {

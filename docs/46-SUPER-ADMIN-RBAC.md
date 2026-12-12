@@ -181,6 +181,35 @@ All pages use `AdminGate` which checks token and shows admin role.
 - **Token binding**: JWT contains session ID; `ValidateSession` checks revocation, expiry, account status, and returns authoritative role.
 - **No client-side gate**: UI shows role badges but API enforces; 403 is rendered as message, not hidden.
 
+## Custom roles: what they open (Dec 2026)
+
+Custom roles used to be stored and assignable but grant nothing: every admin
+route admitted only the built-in role names in its level. They now go through
+the same rulebook as everything else.
+
+- Each role level in the route table has an entry in `levelPermissions`
+  (`server/internal/api/route_auth.go`): a read permission (GET/HEAD) and a
+  write permission (other methods). `auth.RequireLevel` admits a built-in role
+  by name, as before, and otherwise admits an account whose custom roles grant
+  the permission the entry asks for. The second-factor rule applies the same way.
+- `admin` (super admin only) admits no custom role, so roles, erasure,
+  impersonation, pricing and flags stay with super admins whatever is ticked.
+- Startup refuses a role level with no rulebook entry. `TestCustomRoleRulebook`
+  checks every built-in role a level names holds its read permission, so a
+  custom role with the same permissions as a built-in role opens at least the
+  pages that role reads. `TestCustomRoleOpensExactlyWhatItGrants` sweeps every
+  role-level route with a custom role.
+- Permissions are read from the database on each request
+  (`RBACStore.CustomPermissions`), so editing or removing a role takes effect
+  at once. `*` and unknown names in a stored role are ignored.
+- The console: `/admin/me` grants access to a custom-role-only account and
+  returns `custom_permissions`; sign-in returns `admin_role: "custom"` so the
+  web app lands it in the console. The sidebar shows sections whose `perms`
+  (web/lib/admin-nav.ts) match.
+- Not covered: in-handler extras keyed on built-in role names (voice-generation
+  priority and licence detail in `isVoiceAdmin`, impersonation) still need the
+  built-in role.
+
 ## Future Work
 
 - Custom roles currently validated only against system permissions; could support permission inheritance.
