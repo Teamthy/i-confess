@@ -197,6 +197,9 @@ func Load() Config {
 	}
 	cfg.StagingPreview = boolEnv("STAGING_PREVIEW", false)
 	cfg.RedisTLS = boolEnv("REDIS_TLS", false)
+	if cfg.RedisAddr == "" {
+		applyRedisURL(&cfg, os.Getenv("REDIS_URL"))
+	}
 	cfg.AdminMFARequired = boolEnv("ADMIN_MFA_REQUIRED", !cfg.unsafeDefaultsAllowed())
 	if cfg.DatabaseURL == "" && cfg.unsafeDefaultsAllowed() {
 		cfg.DatabaseURL = "host=127.0.0.1 port=5432 user=iconfess password=iconfess dbname=iconfess sslmode=disable"
@@ -410,4 +413,28 @@ func boolEnv(k string, def bool) bool {
 		return def
 	}
 	return b
+}
+
+// applyRedisURL fills the Redis settings from a redis:// or rediss:// URL
+// (REDIS_URL), the form hosts such as Render Key Value hand out. REDIS_ADDR
+// wins when both are set; an explicit REDIS_PASSWORD or REDIS_TLS=true is kept.
+func applyRedisURL(cfg *Config, raw string) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || (u.Scheme != "redis" && u.Scheme != "rediss") {
+		return
+	}
+	cfg.RedisAddr = u.Host
+	if u.Port() == "" {
+		cfg.RedisAddr = u.Host + ":6379"
+	}
+	if pw, ok := u.User.Password(); ok && cfg.RedisPassword == "" {
+		cfg.RedisPassword = pw
+	}
+	if u.Scheme == "rediss" {
+		cfg.RedisTLS = true
+	}
 }
